@@ -371,6 +371,8 @@ une release ne se remplace pas. Pour essayer une version sur émulateur **avant*
 arrive sur les téléphones : pousser le code avec `[skip ci]` dans le message (aucun
 workflow ne part), puis un commit qui ne touche que `verif-noms/` — lui seul déclenche la
 vérification, sur le code de la branche. Le commit suivant, sans `[skip ci]`, publie.
+Le lancement manuel par l'API n'est pas une solution pour un workflow neuf : il répond
+404 tant que le fichier n'existe pas sur la branche par défaut (constaté le 2026-12-02).
 
 **Captures d'écran d'un émulateur de GitHub.** `verif-noms/verifier.py` écrit chaque
 capture dans le journal du run, en base64 entre deux repères ; `verif-noms/extraire.py`

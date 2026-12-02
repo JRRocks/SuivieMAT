@@ -10,9 +10,9 @@ import java.nio.charset.CodingErrorAction
  *
  * Un .csv qui revient d'un tableur n'est pas forcement en UTF-8. Excel l'enregistre en
  * Windows-1252 (« CSV separateur point-virgule »), en UTF-8 avec BOM (« CSV UTF-8 ») ou
- * en UTF-16 (« Texte Unicode ») selon le type choisi. Lu en UTF-8 sans precaution, un
- * « é » en Windows-1252 devient un caractere de remplacement : le nom importe serait
- * faux sans que rien ne le signale.
+ * en UTF-16 (« Texte Unicode ») selon le type choisi. Lue en UTF-8 sans precaution, une
+ * lettre accentuee en Windows-1252 devient un caractere de remplacement : le nom importe
+ * serait faux sans que rien ne le signale.
  */
 object CsvText {
 

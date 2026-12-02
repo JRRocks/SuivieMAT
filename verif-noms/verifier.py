@@ -109,12 +109,6 @@ def expected_version():
 def launch():
     adb("shell", "am", "start", "-W", "-n", ACTIVITY)
     expect("Nouveau scan", timeout=60)
-    # La version precedente propose la suivante des qu'elle est publiee : ce n'est pas
-    # ce chemin-la qu'on verifie ici.
-    time.sleep(3)
-    if find("Mise à jour disponible") is not None:
-        tap_text("Plus tard")
-        time.sleep(1)
 
 
 def open_folder(name):
@@ -144,6 +138,10 @@ def prepare_screen():
     adb("shell", "settings", "put", "secure", "show_ime_with_hard_keyboard", "1")
     adb("shell", "settings", "put", "global", "package_verifier_enable", "0")
     adb("shell", "settings", "put", "global", "verifier_verify_adb_installs", "0")
+    # Sans reseau, l'application ne propose pas de mise a jour au milieu du parcours :
+    # la version precedente verrait la suivante des sa publication. La mise a jour
+    # integree a sa propre verification (verif-maj/).
+    adb("shell", "cmd", "connectivity", "airplane-mode", "enable", check=False)
 
 
 def fill_old_database():
@@ -290,8 +288,11 @@ def main():
     with open(local, "wb") as csv:
         csv.write(("\r\n".join(lines) + "\r\n").encode("cp1252"))
     adb("push", local, f"/sdcard/Download/{FICHIER}")
+    # Le selecteur de fichiers lit l'index des medias : le fichier doit y entrer.
     adb("shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE",
         "-d", f"file:///sdcard/Download/{FICHIER}", check=False)
+    adb("shell", "content", "call", "--uri", "content://media", "--method", "scan_file",
+        "--arg", f"/sdcard/Download/{FICHIER}", check=False)
     time.sleep(2)
     tap_text("Importer des noms")
     time.sleep(2)
@@ -338,6 +339,7 @@ def main():
             fail(f"le fichier exporte ne contient pas « {expected_line} »")
 
     # 9. Comparer n'a pas change : la liste de reference porte les numeros, pas les noms.
+    adb("shell", "input", "keyevent", "KEYCODE_HOME")
     adb("shell", "am", "force-stop", APP)
     launch()
     tap_text("Comparer")

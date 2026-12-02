@@ -21,7 +21,7 @@ object NameSuggestions {
      */
     fun suggest(known: List<String>, typed: String, limit: Int = LIMIT): List<String> {
         val current = AssignedName.normalize(typed)
-        // Force primaire : « Léa » et « LEA » se classent au meme endroit.
+        // Force primaire : ni la casse ni les accents ne comptent dans le classement.
         val collator = Collator.getInstance(Locale.FRENCH).apply { strength = Collator.PRIMARY }
         return known.asSequence()
             .filter { it != current }
