@@ -27,9 +27,11 @@ le détail est au journal de `consignes/workflow.md` § 7.
 
 ## Lancer la vérification
 
-**Sur GitHub** : onglet *Actions* › *Verification de la mise a jour sur emulateur* ›
-*Run workflow*. Elle part aussi quand un fichier de ce dossier change. Il faut qu'une
-release existe déjà : la lancer **après** la compilation qui l'a publiée.
+**Sur GitHub** : elle part quand un fichier de ce dossier change, sur la branche de
+travail. Le lancement à la main (bouton *Run workflow* de l'onglet *Actions*, ou l'API)
+ne marche que pour un workflow présent sur la branche par défaut, ce qui n'est pas le
+cas de celui-ci : l'API répond 404 (constaté le 2026-12-02). Il faut qu'une release
+existe déjà : la lancer **après** la compilation qui l'a publiée.
 
 **Sur un émulateur local** (anglais, API 30 ou plus) :
 
