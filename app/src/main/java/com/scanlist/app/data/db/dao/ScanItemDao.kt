@@ -5,6 +5,7 @@ import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import com.scanlist.app.data.db.entity.ScanItemEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -37,6 +38,26 @@ interface ScanItemDao {
 
     @Delete
     suspend fun delete(item: ScanItemEntity)
+
+    /** [name] nul retire le nom. Renvoie le nombre de lignes touchees (0 ou 1). */
+    @Query("UPDATE scan_items SET assignedName = :name WHERE id = :id")
+    suspend fun setAssignedName(id: Long, name: String?): Int
+
+    /**
+     * Applique un import de noms d'un seul tenant : une coupure au milieu ne doit pas
+     * laisser un dossier a moitie renseigne.
+     */
+    @Transaction
+    suspend fun setAssignedNames(names: Map<Long, String>) {
+        names.forEach { (id, name) -> setAssignedName(id, name) }
+    }
+
+    /**
+     * Les noms deja saisis, tous dossiers confondus, sans doublon : ils sont proposes a
+     * la saisie d'un nom. L'ordre d'affichage est decide par NameSuggestions.
+     */
+    @Query("SELECT DISTINCT assignedName FROM scan_items WHERE assignedName IS NOT NULL")
+    fun observeAssignedNames(): Flow<List<String>>
 
     @Query("DELETE FROM scan_items WHERE folderId = :folderId")
     suspend fun deleteByFolder(folderId: Long)

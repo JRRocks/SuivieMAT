@@ -62,6 +62,39 @@
     <string name="item_deleted">Ligne supprimée</string>
     <string name="item_copy">Copier la valeur</string>
     <string name="item_copied">Valeur copiée</string>
+
+    <!-- Noms attribués aux numéros : qui a quoi (décision 36) -->
+    <string name="name_add">Ajouter un nom</string>
+    <string name="name_dialog_title">Attribuer un nom</string>
+    <string name="name_field_label">Nom</string>
+    <string name="name_clear">Effacer le nom</string>
+    <string name="name_known">Déjà saisis</string>
+    <string name="names_import">Importer des noms</string>
+    <string name="names_import_confirm">Importer</string>
+    <string name="names_import_nothing">Aucun nom à importer.</string>
+    <string name="names_import_unreadable">Fichier illisible ou vide.</string>
+    <string name="names_import_spreadsheet">Ce fichier est un classeur Excel. Enregistre-le au format .csv, puis réimporte-le.</string>
+    <string name="names_import_no_column">Aucune colonne « nom » dans ce fichier.</string>
+    <plurals name="names_import_add">
+        <item quantity="one">nom à ajouter</item>
+        <item quantity="other">noms à ajouter</item>
+    </plurals>
+    <plurals name="names_import_replace">
+        <item quantity="one">nom à remplacer par celui du fichier</item>
+        <item quantity="other">noms à remplacer par ceux du fichier</item>
+    </plurals>
+    <plurals name="names_import_unknown">
+        <item quantity="one">numéro absent du dossier : ignoré</item>
+        <item quantity="other">numéros absents du dossier : ignorés</item>
+    </plurals>
+    <plurals name="names_import_more">
+        <item quantity="one">et %1$d autre</item>
+        <item quantity="other">et %1$d autres</item>
+    </plurals>
+    <plurals name="names_imported">
+        <item quantity="one">%1$d nom importé</item>
+        <item quantity="other">%1$d noms importés</item>
+    </plurals>
     <string name="action_more">Plus d\'options</string>
     <string name="action_undo">Annuler</string>
 
@@ -131,7 +164,7 @@
     <string name="export_final_name">Fichier : %1$s</string>
     <string name="export_no_app">Aucune application capable d\'envoyer le fichier n\'a été trouvée.</string>
     <string name="export_failed">Impossible de créer le fichier d\'export.</string>
-    <string name="export_columns">Colonnes : valeur, mode, symbologie, date_scan</string>
+    <string name="export_columns">Colonnes : valeur, nom, mode, symbologie, date_scan</string>
 
     <!-- Préférences d'envoi -->
     <string name="settings_email_title">Préférences d\'envoi</string>

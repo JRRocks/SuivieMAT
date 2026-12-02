@@ -3,9 +3,9 @@
 > **Fichier de mémoire longue durée.** À relire en priorité après un `/clear` ou au démarrage
 > d'une nouvelle session. À mettre à jour à chaque évolution majeure du périmètre fonctionnel.
 >
-> Dernière mise à jour : 2026-11-09 — *Son réservé aux scans réussis (décision 33), mise à
-> jour intégrée par les releases GitHub (décision 34), moteur OCR comparé à un moteur en
-> Rust et conservé (décision 35)*
+> Dernière mise à jour : 2026-12-02 — *Noms attribués aux numéros, « qui a quoi », avec
+> import depuis un .csv (décision 36) ; texte des boutons en demi-gras, correction d'un
+> défaut de police (décision 37)*
 
 ---
 
@@ -129,6 +129,21 @@ longue et le bandeau.)*
 - Les éléments scannés sont regroupés en **dossiers** consultables.
 - Un scan antérieur peut être **repris** pour incrémenter une liste existante.
 
+### 3.5 bis Noms attribués : « qui a quoi » *(ajouté le 2026-12-02, décision 36)*
+
+- Chaque numéro d'un dossier peut recevoir **un nom** : la personne qui détient le
+  matériel. Le but est d'obtenir la liste de qui a quoi.
+- **Toucher une ligne** — sur la fiche du dossier ou dans Consulter — ouvre la fenêtre
+  « Attribuer un nom ». Les noms déjà saisis, tous dossiers confondus, y sont proposés :
+  un appui sur l'un d'eux l'attribue. Champ vidé puis « Valider » : le nom est retiré.
+- **Le nom passe avant le numéro** : nom en gras, numéro en petit dessous. Un numéro
+  sans nom s'affiche comme avant, avec « Ajouter un nom ».
+- **Import** : « Importer des noms », sur la fiche du dossier, relit le `.csv` exporté
+  du dossier une fois sa colonne « nom » remplie dans un tableur. Un résumé précède
+  toute écriture ; un numéro du fichier absent du dossier est ignoré et signalé.
+- Le scan et la fonction Comparer **ne changent pas** : ils continuent de ne connaître
+  que les numéros.
+
 ### 3.6 Export
 
 - Export de n'importe quel dossier au format **`.csv`**.
@@ -195,6 +210,11 @@ MENU PRINCIPAL
 > dernière comparaison et « Reprendre ». « Lancer le Scan » et le choix du mode sont
 > inchangés. Choix de l'utilisateur, ici encore en connaissance de cause.
 
+> **Depuis le 2026-12-02 (décision 36), la fiche d'un dossier porte une quatrième
+> commande, « Importer des noms »**, sous « Consulter » et « Exporter en .csv ». Les trois
+> entrées de la spécification sont inchangées ; toucher une valeur, sur la fiche ou dans
+> Consulter, lui attribue un nom.
+
 ## 5. Décisions validées avec l'utilisateur
 
 | # | Question | Décision retenue | Date |
@@ -235,6 +255,8 @@ MENU PRINCIPAL
 | 33 | **Le son est réservé aux scans réussis** *(révise le volet sonore des décisions 14 et 18)* | Demandé par l'utilisateur : « retire les effets sonores des scans échoués et ne garde que ceux des scans réussis ». **Seul un scan pris en compte s'entend** : valeur enregistrée dans un dossier, ou entrée de référence passée au vert (bip bref, inchangé). **Ne s'entendent plus** : le doublon et l'entrée déjà validée (ancien double bip), la lecture hors liste en comparaison (ancien bip grave). Un bip veut donc toujours dire « pris en compte ». **Conservés, car ce ne sont pas des sons** — choix du développeur, à retirer sur simple demande : les vibrations, qui gardent leurs trois signatures (courte = réussi, double = doublon ou déjà validé, longue = hors liste), et les bandeaux gris. Sans elles, une lecture sans effet ne se percevrait plus qu'en regardant l'écran. | 2026-11-09 |
 | 34 | **Mise à jour intégrée par les releases GitHub** *(nuance le « 100 % hors-ligne » du § 2)* | Demandé par l'utilisateur : « un système de mise à jour via release GitHub ». **Côté dépôt** : chaque compilation de la branche de travail publie une **release** `v<versionName>` portant l'APK (`SuivieMAT-<version>-arm64-v8a.apk`) ; une version déjà publiée n'est jamais remplacée, il faut monter `versionCode` et `versionName` pour qu'une compilation arrive sur les téléphones. **Côté application** : au lancement, au plus une fois toutes les six heures, elle demande à GitHub la dernière release ; si elle est plus récente, une fenêtre « Mise à jour disponible » propose **Installer** ou **Plus tard**, uniquement sur les trois onglets (jamais par-dessus la caméra). « Installer » télécharge l'APK, le contrôle (taille et empreinte SHA-256 annoncées par GitHub, identifiant, version et signature de l'APK), puis ouvre l'installateur d'Android, qui demande toujours confirmation. Au pied de l'onglet Nouveau scan : la version installée et **« Rechercher une mise à jour »**, qui répond toujours. Hors connexion, la recherche automatique ne dit rien (règle « sur erreur, ne rien faire »). **Conséquences assumées par la demande** : l'application déclare `INTERNET` et `REQUEST_INSTALL_PACKAGES` ; le réseau ne sert qu'à cela, le scan, l'OCR, les dossiers et la comparaison n'y touchent pas. **Constat fait à cette occasion** : l'APK déclarait déjà `INTERNET` et `ACCESS_NETWORK_STATE`, apportées par ML Kit (télémétrie de Google) — la mention « aucune permission réseau » des consignes était inexacte, voir `outils.md` § 5. **Choix du développeur, à revoir sur demande** : l'emplacement (pied de l'onglet, fenêtre simple, sans passer par cinq variantes), la cadence de six heures, et le fait de proposer sans jamais installer d'office. **Limite** : ces APK sont signés par la clé de debug publique ; avant toute distribution aux magasiniers, voir `plan-suivimat.md` § 0. | 2026-11-09 |
 | 35 | **Moteur de lecture OCR : comparé à un moteur en Rust, conservé tel quel** | Demandé par l'utilisateur : « le moteur de lecture OCR serait-il plus performant s'il était codé en Rust, ou dans un autre langage ? Fais le test de comparaison sur émulateur, pousse le plus efficient. » La reconnaissance est déjà du code natif **C++** (ML Kit) ; seul le tri du texte reconnu est en Kotlin. Les deux ont été mis en face de leur équivalent Rust sur un émulateur (banc `ocrbench/`, 32 étiquettes dessinées). **Résultat : la combinaison actuelle est la plus efficiente, rien n'est changé dans l'application.** Le moteur OCR en Rust (`ocrs`) met 1,2 à 2 fois le temps de ML Kit sur chacune des 32 images (médiane ×1,64), à précision égale à une étiquette près, avec une lecture fausse et 6 Mo de plus. Le traitement Kotlin réécrit en Rust est 13 fois plus rapide, mais sur une étape qui pèse 0,005 % du temps d'une image (17 µs gagnées). Le vrai levier est la résolution d'analyse, et le 720p actuel est le meilleur compromis mesuré. Chiffres et limites (émulateur x86_64, étiquettes dessinées) : `outils.md` § 2 bis. **À refaire sur le Galaxy S25 pour une mesure qui fasse foi** ; le banc s'y relance tel quel. | 2026-11-09 |
+| 36 | **Noms attribués aux numéros : « qui a quoi »** | Demandé par l'utilisateur, capture de la fiche d'un dossier à l'appui : « permet moi d'attribuer un numéro à un nom par un simple clique. Le nom s'affiche en priorité au numéro scanner. L'idée est de pouvoir créer une liste de qui a quoi. » et « Permet l'import d'une liste également, exemple, je scan tout les numéros, je renseigne les noms sur tableau excel puis re-importe pour avoir les noms sur l'application ». Limite posée par lui : « Depuis le menu "Dossier", comparer ou scanner reste inchangée. » Quatre choix présentés sur aperçus à la taille de son téléphone (`docs/previews/noms/`), tous tranchés par lui : **affichage — A**, le nom en gras et l'heure sur la première ligne, le numéro en petit dessous, jamais coupé (écartées : B, le nom seul ; C, le numéro gardé en grand) ; **saisie — A**, une petite fenêtre comme « Renommer le dossier » (écartée : B, une feuille montant du bas) ; **import — A**, un bouton « Importer des noms » sur la fiche, sous « Exporter en .csv » (écartées : B, dans le menu ⋮ ; C, dans l'écran d'export) ; **numéro du fichier absent du dossier — A**, ignoré et signalé (écartée : B, ajouté au dossier). **Ce qui en découle** : toucher une ligne, sur la fiche ou dans Consulter, ouvre « Attribuer un nom » ; les noms déjà saisis dans tous les dossiers sont proposés et se filtrent à la frappe, un appui attribue et ferme ; champ vidé puis « Valider » retire le nom ; un numéro sans nom garde son affichage et gagne « Ajouter un nom ». L'export gagne une colonne **`nom`, juste après le numéro** ; l'import relit ce fichier, montre un résumé (noms à ajouter, noms à remplacer, numéros absents) et n'écrit rien avant « Importer » ; le fichier l'emporte sur un nom déjà présent, une case vide n'efface rien, un classeur `.xlsx` est refusé avec un message. **Choix du développeur, à revoir sur demande** : les colonnes du fichier sont repérées par leur en-tête ; l'encodage d'Excel est toléré (Windows-1252, UTF-8, UTF-16) ainsi que les zéros de tête qu'un tableur retire ; un nom fait au plus 60 caractères ; huit noms proposés au plus, par ordre alphabétique ; majuscule automatique en début de mot ; attribuer un nom fait remonter le dossier dans les listes par date. **Conséquence signalée à l'utilisateur** : un fichier exporté d'un dossier puis importé dans Comparer montre désormais le nom sous le numéro, là où il montrait le mode — l'import de référence lit la deuxième colonne comme libellé, et n'a pas été modifié. La base passe en version 2 ; la table dormante `intruder_entries` part à cette occasion, comme prévu par la décision 15. | 2026-12-02 |
+| 37 | **Le texte des boutons est en demi-gras** *(correction d'un défaut, style de la décision 27 inchangé)* | Constaté sur la capture d'écran envoyée par l'utilisateur (Galaxy S25, version 1.12) : le texte des boutons — « Reprendre le scan », « Consulter », « Tout voir » — sortait en trait très fin, alors que le style choisi le prévoit en demi-gras. Présenté sur aperçu avant et après ; **choix de l'utilisateur : corriger** (écartée : ne rien toucher). Le défaut touchait tout le demi-gras de Source Sans 3, donc les boutons de toute l'application ; cause et correctif dans `outils.md` § 4. | 2026-12-02 |
 
 ## 6. Hors périmètre (non demandé)
 

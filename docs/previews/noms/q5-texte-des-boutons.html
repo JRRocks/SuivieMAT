@@ -1,0 +1,67 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=384"><title>Q5 · Texte des boutons</title>
+<style>
+@font-face{font-family:SourceSans3;src:url('../../../app/src/main/res/font/source_sans_3.ttf');font-weight:200 900;}
+@font-face{font-family:SourceCodePro;src:url('../../../app/src/main/res/font/source_code_pro.ttf');font-weight:200 900;}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#05070d}
+.t{min-width:0}
+.t-headlineLarge{font-family:SourceSans3;font-weight:700;font-size:34.000px;line-height:40.000px;padding-block:4.208px;}
+.t-headlineMedium{font-family:SourceSans3;font-weight:700;font-size:30.000px;line-height:36.000px;padding-block:3.360px;}
+.t-headlineSmall{font-family:SourceSans3;font-weight:700;font-size:26.000px;line-height:31.200px;padding-block:2.912px;}
+.t-titleLarge{font-family:SourceSans3;font-weight:700;font-size:23.500px;line-height:29.909px;padding-block:1.777px;}
+.t-titleMedium{font-family:SourceSans3;font-weight:200;font-size:19.800px;line-height:26.400px;padding-block:0.898px;}
+.t-titleSmall{font-family:SourceSans3;font-weight:700;font-size:17.250px;line-height:23.000px;padding-block:0.782px;}
+.t-bodyLarge{font-family:SourceSans3;font-weight:400;font-size:18.950px;line-height:25.638px;padding-block:0.673px;}
+.t-bodyMedium{font-family:SourceSans3;font-weight:400;font-size:17.250px;line-height:24.150px;padding-block:0.207px;}
+.t-bodySmall{font-family:SourceSans3;font-weight:400;font-size:16.400px;line-height:22.257px;padding-block:0.548px;}
+.t-labelLarge{font-family:SourceSans3;font-weight:200;font-size:18.100px;line-height:22.625px;padding-block:1.575px;}
+.t-labelMedium{font-family:SourceSans3;font-weight:200;font-size:16.400px;line-height:21.086px;padding-block:1.134px;}
+.t-labelSmall{font-family:SourceSans3;font-weight:200;font-size:13.800px;line-height:18.400px;padding-block:0.626px;}
+.t-scanValue{font-family:SourceCodePro;font-weight:600;font-size:20.800px;line-height:28.463px;margin-block:-1.159px;}
+.t-pattern{font-family:SourceCodePro;font-weight:500;font-size:18.950px;line-height:26.753px;margin-block:-1.466px;}
+.t-nameBold{font-family:SourceSans3;font-weight:700;font-size:19.800px;line-height:26.400px;padding-block:0.898px;}
+.t-valueSmall{font-family:SourceCodePro;font-weight:500;font-size:16.400px;line-height:22.257px;margin-block:-0.821px;}
+
+.screen{width:384px;background:var(--background);color:var(--onSurface);position:relative;overflow:hidden;font-family:SourceSans3}
+.col{display:flex;flex-direction:column}
+.row{display:flex;flex-direction:row}
+.shell{background:var(--shell);color:var(--shellContent)}
+.iconrow{height:56px;padding:0 4px;display:flex;align-items:center}
+.iconbtn{width:48px;height:48px;display:flex;align-items:center;justify-content:center}
+.btn{display:flex;align-items:center;justify-content:center;border-radius:16px}
+.btn .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn-primary{min-height:56px;padding:0 16px;background:var(--primary);color:var(--onPrimary)}
+.btn-secondary{min-height:50px;padding:0 12px;background:var(--secondaryContainer);color:var(--onSecondaryContainer)}
+.card{background:var(--surface);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
+.divider{height:1px;background:var(--outlineVariant)}
+.textbtn{min-height:48px;padding:0 12px;display:flex;align-items:center;color:var(--primary)}
+
+.planche{width:384px;background:#000;color:#fff;font-family:SourceSans3}
+.pq{padding:20px 16px 14px;background:#000}
+.pq h1{font:700 23px/28px SourceSans3;margin-bottom:6px}
+.pq p{font:400 15.5px/21px SourceSans3;color:#c3c9d6}
+.pv{padding:18px 16px 8px;background:#000}
+.pv .let{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;padding:0 9px;border-radius:15px;background:#fff;color:#000;font:700 17px/1 SourceSans3;margin-right:9px;vertical-align:middle}
+.pv .let.now{background:#3a4152;color:#fff;font-size:13px;letter-spacing:.04em}
+.pv .nom{font:700 18px/24px SourceSans3;vertical-align:middle}
+.pv .rec{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:10px;background:#1f6f3c;color:#fff;font:700 12.5px/18px SourceSans3;vertical-align:middle}
+.pv p{font:400 15px/20px SourceSans3;color:#c3c9d6;margin-top:7px}
+.frag{background:var(--background);color:var(--onSurface);padding:14px 16px;position:relative}
+.frag.plein{padding:0}
+.fin{height:18px;background:#000}
+.note{padding:10px 16px 0;background:#000;font:400 14px/19px SourceSans3;color:#9aa3b5}
+.semi .t-labelLarge{font-weight:600}body{margin:0}</style>
+<div id="cap" class="planche" style="--background:#0F1422;--surface:#171D2E;--onSurface:#E6EAF4;--onSurfaceVariant:#A9B3CC;--primary:#AFC2F5;--onPrimary:#10224D;--primaryContainer:#2B3F75;--onPrimaryContainer:#DCE3F8;--secondaryContainer:#2B3F75;--onSecondaryContainer:#DCE3F8;--outline:#8790A8;--outlineVariant:#2C3550;--shell:#1C2C5A;--shellContent:#FFFFFF;--shellVariant:#B9C5E6;--surfaceContainerLow:#141A2A;--surfaceContainer:#171D2E;--surfaceContainerHigh:#1E2537;--surfaceContainerHighest:#252D42;--error:#FFB4AB;--scrim:rgba(0,0,0,0.32);--inverseSurface:#E6EAF4;--inverseOnSurface:#121A2E;--shadow:0 1px 2px rgba(0,0,0,.5);--fieldBg:var(--background);"><div class="pq"><h1>Q5 · Je corrige aussi le texte des boutons ?</h1><p>Pourquoi : sur ta capture, le texte des boutons sort en trait très fin. Ce n’est pas le style prévu : c’est un défaut de police, jamais vu faute d’écran réel. Il touche les boutons de toute l’application.</p></div>
+<div class="pv"><span class="let now">AUJOURD’HUI</span><span class="nom">Trait très fin</span></div>
+<div class="frag" style=""><div class="col" style="gap:8px"><div class="btn btn-primary"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M14 10H3v2h11v-2zm0-4H3v2h11V6zm4 8v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zM3 16h7v-2H3v2z"/></svg><div style="width:8px;flex:none"></div><div class="t t-labelLarge" style="">Reprendre le scan</div></div>
+    <div class="row" style="gap:8px"><div style="flex:1;min-width:0"><div class="btn btn-secondary" style="padding:0 8px;"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg><div style="width:8px;flex:none"></div><div class="t t-labelLarge" style="">Consulter</div></div></div><div style="flex:1;min-width:0"><div class="btn btn-secondary" style="padding:0 8px;"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M16 5l-1.42 1.42-1.59-1.59V16h-1.98V4.83L9.42 6.42 8 5l4-4 4 4zm4 5v11c0 1.1-.9 2-2 2H6c-1.11 0-2-.9-2-2V10c0-1.11.89-2 2-2h3v2H6v11h12V10h-3V8h3c1.1 0 2 .89 2 2z"/></svg><div style="width:8px;flex:none"></div><div class="t t-labelLarge" style="">Exporter en .csv</div></div></div></div>
+    <div class="row" style="padding-top:12px;align-items:center">
+    <div class="t t-titleSmall" style="color:var(--onSurfaceVariant);flex:1;padding-left:4px">Dernières valeurs</div>
+    <div class="textbtn"><div class="t t-labelLarge" style="">Tout voir</div></div></div></div></div>
+<div class="pv"><span class="let">A</span><span class="nom">Corrigé : demi-gras, comme prévu</span><span class="rec">recommandé</span><p>Plus lisible à bout de bras. Rien d’autre ne change.</p></div>
+<div class="frag" style=""><div class="semi"><div class="col" style="gap:8px"><div class="btn btn-primary"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M14 10H3v2h11v-2zm0-4H3v2h11V6zm4 8v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zM3 16h7v-2H3v2z"/></svg><div style="width:8px;flex:none"></div><div class="t t-labelLarge" style="">Reprendre le scan</div></div>
+    <div class="row" style="gap:8px"><div style="flex:1;min-width:0"><div class="btn btn-secondary" style="padding:0 8px;"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg><div style="width:8px;flex:none"></div><div class="t t-labelLarge" style="">Consulter</div></div></div><div style="flex:1;min-width:0"><div class="btn btn-secondary" style="padding:0 8px;"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M16 5l-1.42 1.42-1.59-1.59V16h-1.98V4.83L9.42 6.42 8 5l4-4 4 4zm4 5v11c0 1.1-.9 2-2 2H6c-1.11 0-2-.9-2-2V10c0-1.11.89-2 2-2h3v2H6v11h12V10h-3V8h3c1.1 0 2 .89 2 2z"/></svg><div style="width:8px;flex:none"></div><div class="t t-labelLarge" style="">Exporter en .csv</div></div></div></div>
+    <div class="row" style="padding-top:12px;align-items:center">
+    <div class="t t-titleSmall" style="color:var(--onSurfaceVariant);flex:1;padding-left:4px">Dernières valeurs</div>
+    <div class="textbtn"><div class="t t-labelLarge" style="">Tout voir</div></div></div></div></div></div>
+<div class="pv"><span class="let">B</span><span class="nom">Ne rien toucher</span><p>Les boutons restent comme sur ta capture.</p></div><div class="fin"></div></div></html>

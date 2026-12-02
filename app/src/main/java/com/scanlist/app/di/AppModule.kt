@@ -1,7 +1,6 @@
 package com.scanlist.app.di
 
 import android.content.Context
-import androidx.room.Room
 import com.scanlist.app.data.db.ScanListDatabase
 import com.scanlist.app.data.db.dao.ComparisonDao
 import com.scanlist.app.data.db.dao.FolderDao
@@ -21,8 +20,7 @@ object AppModule {
     @Provides
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): ScanListDatabase =
-        Room.databaseBuilder(context, ScanListDatabase::class.java, ScanListDatabase.NAME)
-            .build()
+        ScanListDatabase.open(context)
 
     @Provides
     fun provideFolderDao(db: ScanListDatabase): FolderDao = db.folderDao()

@@ -4,8 +4,8 @@
 > **Règle absolue :** mettre à jour le tableau d'avancement (§ 6) et le journal (§ 7)
 > à chaque évolution majeure, et systématiquement avant/après un `/clear`.
 >
-> Dernière mise à jour : 2026-11-09 — *Son réservé aux scans réussis, mise à jour intégrée
-> par les releases GitHub (1.12), moteur OCR comparé sur émulateur et conservé*
+> Dernière mise à jour : 2026-12-02 — *Noms attribués aux numéros et import depuis un
+> .csv, base en version 2, texte des boutons en demi-gras (1.13)*
 
 ---
 
@@ -49,6 +49,9 @@ com.scanlist.app
 │   ├── db          (ScanListDatabase, entity/Entities.kt, dao/, Converters)
 │   ├── prefs       (SettingsDataStore, EmailPrefs)
 │   ├── csv         (CsvCodec RFC 4180, ScanCsvBuilder, CompareCsvBuilder)  ✅ phase 8
+│   │                (CsvText : des octets d'un fichier à son texte, encodage
+│   │                d'Excel compris ; NameCsv : lecture du fichier de noms,
+│   │                colonnes repérées par leur en-tête)                  ✅ 2026-12-02
 │   └── repository  (Folder / Scan / RegexRule / Compare)
 ├── domain
 │   ├── model       (Enums : ScanMode, FolderKind, MatchState… + ScanValue)
@@ -60,6 +63,10 @@ com.scanlist.app
 │   ├── folders     (FolderTimeline : période et moment d'activité d'un dossier,
 │   │                semaine du lundi — pur, testable)                   ✅ 2026-10-27
 │   ├── nfc         (NfcValue : choix NDEF/UID, decodage RTD_TEXT — pur, testable)
+│   ├── names       (AssignedName : mise en forme d'un nom ; NameImport :
+│   │                rapprochement d'un fichier de noms avec un dossier, plan
+│   │                d'import ; NameSuggestions : noms proposés à la saisie
+│   │                — pur, testable)                                    ✅ 2026-12-02
 │   └── update      (AppVersion : comparaison numérique des versions ;
 │                    ReleaseCatalog : ReleaseParser [réponse de GitHub],
 │                    UpdateResolver [proposer ou non, quel APK], UpdatePolicy
@@ -87,6 +94,9 @@ com.scanlist.app
 │   │                propre fichier, avec les échantillons d'étiquette dessinés ;
 │   │                TimelineRow, lignes des listes par date de Dossiers et Comparer)
 │   ├── folders     (liste filtrable, actions, détail, export + VM)      ✅ phase 6
+│   │                (AssignedNames : « Ajouter un nom », fenêtre « Attribuer
+│   │                un nom », résumé d'import ; NameImportViewModel,
+│   │                décision 36)                                        ✅ 2026-12-02
 │   ├── scan        (CameraPreview [réticule à remplissage progressif],
 │   │                CameraPermissionGate, ScanViewModel, ScanScreens,
 │   │                OcrPanel [PatternPill + CaptureToggleButton +
@@ -107,13 +117,22 @@ com.scanlist.app
                      contrôlé, intention d'installation — seul code réseau) ✅ 2026-11-09
 ```
 
-Hors de l'application, à la racine du dépôt : `ocrbench/` (banc de mesure OCR, § 3 ter)
-et `verif-maj/` (vérification de la mise à jour sur émulateur, § 3 quater).
+Hors de l'application, à la racine du dépôt : `ocrbench/` (banc de mesure OCR, § 3 ter),
+`verif-maj/` (vérification de la mise à jour sur émulateur, § 3 quater) et `verif-noms/`
+(mise à jour par-dessus la version précédente, puis attribution et import des noms, sur
+émulateur). `docs/previews/` garde les aperçus soumis à l'utilisateur avant le code.
 
 > `CameraPreview` vit dans `ui/scan` et non dans `scanner/` : c'est un composable Compose,
 > alors que `scanner/` ne contient que du code sans dépendance à l'UI.
 
 ## 2. Modèle de données (Room)
+
+> **Version 2 de la base depuis l'application 1.13** (2026-12-02). La migration 1 → 2
+> (`ScanListDatabase.MIGRATION_1_2`) ajoute `scan_items.assignedName` et retire la table
+> dormante `intruder_entries`. Elle est écrite à la main, sans repli destructif : une
+> migration manquante doit se voir, jamais effacer les dossiers du téléphone.
+> `DatabaseMigrationTest` reconstruit la base de la version 1 d'après son schéma exporté
+> (`app/schemas/…/1.json`) et l'ouvre par le chemin de l'application.
 
 > **Décision d'implémentation :** les entités Room servent directement de modèles
 > métier (`data/db/entity/Entities.kt`). Une couche de mapping entité ↔ modèle
@@ -141,6 +160,7 @@ et `verif-maj/` (vérification de la mise à jour sur émulateur, § 3 quater).
 | `symbology` | String? | `EAN_13`, `CODE_128`, `QR_CODE`… ; en NFC, `NDEF` ou `UID` |
 | `regexRuleId` | Long? | regex ayant produit la valeur (OCR) |
 | `scannedAt` | Long | epoch ms |
+| `assignedName` | String? | nom attribué au numéro, « qui a quoi » (décision 36) ; `null` tant que personne n'est désigné. **Mis en forme à l'écriture** par `AssignedName.normalize`, pour la saisie comme pour l'import |
 
 > **Index unique `(folderId, value)`** : la règle « pas de doublon, par dossier » est
 > appliquée par SQLite. L'insertion utilise `OnConflictStrategy.IGNORE` ; un doublon
@@ -180,11 +200,10 @@ et `verif-maj/` (vérification de la mise à jour sur émulateur, § 3 quater).
 > moteur renvoie `"BAT 001"`, aucun passage au vert ne serait jamais persisté. C'est le
 > genre de défaut qui ne se voit qu'à l'usage — d'où la règle.
 
-### `intruder_entries` — **table dormante**
-Plus jamais alimentée depuis la décision 14 : une valeur lue hors référence n'est pas
-prise en compte. La table reste déclarée dans le schéma pour ne pas imposer de migration
-destructive à l'application déjà installée ; elle disparaîtra au prochain changement de
-version de base.
+### `intruder_entries` — **retirée en version 2**
+Elle n'était plus alimentée depuis la décision 14 (une valeur lue hors référence n'est
+pas prise en compte) et ne restait dans le schéma que pour éviter une migration. La
+migration 1 → 2 l'a supprimée, comme le prévoyait la décision 15.
 
 ## 3. Pipeline de scan (cœur de l'application)
 
@@ -414,9 +433,14 @@ Chargement référence (dossier local OU CSV importé)
 **Export** — UTF-8 avec BOM (compatibilité Excel FR), séparateur `;`, échappement RFC 4180 :
 
 ```csv
-valeur;mode;symbologie;date_scan
-BAT-2024-0001;QR_CODE;QR_CODE;2026-08-20 10:42:13
+valeur;nom;mode;symbologie;date_scan
+BAT-2024-0001;DURAND Paul;Code 2D;QR_CODE;2026-08-20 10:42:13
+BAT-2024-0002;;Code 2D;QR_CODE;2026-08-20 10:42:15
 ```
+
+La colonne `nom` (décision 36, 1.13) vient **juste après le numéro** : c'est celle que
+l'utilisateur remplit dans un tableur avant de réimporter le fichier. Vide tant qu'aucun
+nom n'est attribué.
 
 **Export d'une session de comparaison** (`CompareCsvBuilder`) — les manquants d'abord,
 comme à l'écran :
@@ -430,9 +454,27 @@ BAT-0002;TROUVE;Rack A - travée 2;2026-08-21 14:40:00
 C'est le **seul document qui porte les manquants**. Le dossier de résultat, lui, ne
 contient que les éléments réellement lus.
 
-**Import** — tolérant : détection automatique du séparateur (`;` ou `,`), BOM optionnel,
-en-tête optionnel. **Première colonne = valeur de référence**, deuxième colonne si présente
-= libellé. Lignes vides ignorées.
+**Import d'une liste de référence** (Comparer) — tolérant : détection automatique du
+séparateur (`;` ou `,`), BOM optionnel, en-tête optionnel. **Première colonne = valeur de
+référence**, deuxième colonne si présente = libellé. Lignes vides ignorées. Décodé en
+UTF-8 seulement (constat C2 de `plan-suivimat.md`, toujours ouvert).
+
+**Import des noms d'un dossier** (décision 36) — `NameCsv`, puis `NameImport` :
+
+- **encodage** (`CsvText`) : UTF-8 avec ou sans BOM, UTF-16 avec BOM, sinon
+  Windows-1252 — ce qu'Excel écrit selon le type d'enregistrement choisi. Un classeur
+  (`.xlsx`, `.xls`) est reconnu à sa signature et refusé avec un message ;
+- **colonnes repérées par leur en-tête** : `nom` (ou « Noms », « NOM Prénom »,
+  « Détenteur »…) et `valeur` (ou « numéro », « code »…), où qu'elles soient. Sans
+  en-tête : numéro en première colonne, nom en deuxième. Un en-tête sans colonne de nom
+  est refusé ;
+- **rapprochement** avec les numéros du dossier, du plus strict au plus tolérant :
+  identique, puis à la casse près, puis aux espaces et aux zéros de tête près (Excel
+  réécrit `01234` en `1234`). Les deux derniers ne valent que s'ils désignent une seule
+  ligne : un numéro ambigu est signalé absent plutôt que deviné ;
+- **règles** : le nom du fichier remplace un nom différent ; une case vide n'efface
+  rien ; un numéro absent du dossier est ignoré et listé dans le résumé ; rien n'est
+  écrit avant « Importer ».
 
 ## 6. Étapes de développement
 
@@ -451,12 +493,14 @@ en-tête optionnel. **Première colonne = valeur de référence**, deuxième col
 | 10 | **Build & test terrain** | APK debug, installation sur Galaxy S25, test sur 10 batteries | ⬜ À faire |
 | 11 | **Refonte de l'interface** (décision 27) | Style uniforme en 7 étapes, 5 variantes par étape soumises à l'utilisateur sur le canevas de maquettes : 1 style global ✅ (C, « Bleu de travail ») · 2 menu principal ✅ (E, barre de navigation, décision 28) · 3 choix du mode ✅ (E, échantillons d'étiquette) · 4 écran de scan ✅ (B, caméra pleine et tiroir, décision 29) · 5 dossiers ✅ (B, liste par date et boutons) · 6 comparer ✅ (G, mélange de B et C : avancement dans la liste, décision 30) · 7 export et fenêtres de formules ✅ (A pour l'export, inchangé ; C pour les formules, décision 31) | ✅ Terminée (7/7) — non vérifiée sur téléphone |
 | 12 | **Mise à jour intégrée** (décision 34) | Release GitHub par version publiée par la CI ; recherche au lancement et à la demande, fenêtre « Mise à jour disponible », téléchargement contrôlé, installation par Android ; pied de l'onglet Nouveau scan avec la version. Voir § 3 quater | ✅ Fait (2026-11-09, 1.12) — **vérifié de bout en bout sur émulateur** (Android 14, release réelle) ; non vérifié sur téléphone |
+| 14 | **Noms attribués : « qui a quoi »** (décisions 36 et 37) | Nom par numéro (`scan_items.assignedName`, base en version 2), fenêtre « Attribuer un nom » ouverte en touchant une ligne, noms déjà saisis proposés, colonne `nom` à l'export, « Importer des noms » avec résumé avant écriture ; texte des boutons en demi-gras (défaut de police corrigé). Voir § 2 et § 5 | ✅ Fait (2026-12-02, 1.13) — vérification sur émulateur : voir le journal ; non vérifié sur téléphone |
 | 13 | **Comparaison des moteurs OCR** (décision 35) | Banc `ocrbench/` : ML Kit (C++) contre `ocrs` (Rust), traitement Kotlin contre son portage Rust, ML Kit à trois résolutions ; exécuté sur émulateur par GitHub Actions. Voir § 3 ter et `outils.md` § 2 bis | ✅ Fait (2026-11-09) — moteur actuel conservé ; à refaire sur le S25 en phase 10 |
 
 ## 7. Journal des évolutions
 
 | Date | Évolution | Fichiers de consignes impactés |
 |---|---|---|
+| 2026-12-02 | **Noms attribués aux numéros, « qui a quoi », et texte des boutons en demi-gras (décisions 36 et 37, 1.13).** *Entrée écrite par Claude (session cloud).* Demandé par l'utilisateur sur capture de la fiche d'un dossier. **Aperçus avant le code** : cinq planches à la taille de son téléphone (`docs/previews/noms/`, pages statiques et PNG), l'écran actuel reconstruit d'après le code puis contrôlé contre sa capture ; cinq choix, tous tranchés par lui en A. La capture a servi d'étalon : son écran fait **384 dp de large, police à 115 %**, thème sombre (`outils.md` § 1 bis) — un numéro de 21 caractères ne tenait pas à côté de l'heure dans la première version de la variante A, vue et corrigée avant de lui être montrée. **Données** : `scan_items.assignedName`, base en version 2, migration écrite à la main (`MIGRATION_1_2`), `intruder_entries` retirée (décision 15) ; `ScanListDatabase.open` devient le seul chemin d'ouverture. **Domaine** (`domain/names`, pur) : `AssignedName` (mise en forme, 60 caractères), `NameImport` (rapprochement et plan d'import), `NameSuggestions` (noms proposés). **Fichiers** (`data/csv`) : `CsvText` (encodage d'Excel, classeur reconnu et refusé), `NameCsv` (colonnes par en-tête) ; `ScanCsvBuilder` exporte `valeur;nom;mode;symbologie;date_scan`. **Interface** : `AssignedNames.kt` (invitation « Ajouter un nom », fenêtre « Attribuer un nom », résumé d'import), lignes de la fiche et de Consulter, bouton « Importer des noms », `NameImportViewModel`. **Défaut de police** (décision 37) : sur le téléphone, le demi-gras de Source Sans 3 sortait en trait très fin. Cause lue dans le code de Compose (ui-text 1.7.2) et d'Android 14, puis **reproduite par un test** (`FontWeightsTest`, échec sur l'ancien chargeur : demi-gras mesuré plus étroit que le normal) ; correctif : un chargeur de polices propre à l'application (`VariableFontLoader`), détail dans `outils.md` § 4. **Outillage** : Robolectric entre dans les tests unitaires (`outils.md` § 6 quater) — test de migration (`DatabaseMigrationTest`, qui rejette une migration faussée exprès), import de bout en bout (`NameImportViewModelTest`), rendu des écrans en PNG (`capture/FolderCapturesTest`, écrans conformes aux aperçus validés). Trouvé par ce rendu avant toute livraison : la fenêtre du nom plantait à l'ouverture (focus demandé avant que le champ existe), corrigé. Nouveau dossier `verif-noms/` et son workflow, pour la mise à jour par-dessus la 1.12 et le parcours complet sur émulateur. `versionName` 1.13 (`versionCode` 14). **307 tests, 0 échec** (68 nouveaux), aucun avertissement. Contrôle « dépôt public » fait avant le commit : noms et numéros des aperçus et des tests inventés, capture de l'utilisateur non versionnée. **Non vérifié sur téléphone** : la saisie au clavier de One UI, le sélecteur de fichiers de Samsung, un fichier réellement passé par Excel, le rendu des boutons en demi-gras. **Limites connues** : un tableur abîme sans retour possible un numéro de plus de 15 chiffres ou qui ressemble à une date (il est alors signalé absent) ; l'import de référence de Comparer reste en UTF-8 seul (C2). | `contexte.md`, `outils.md`, `workflow.md`, `plan-suivimat.md`, `CLAUDE.md` |
 | 2026-11-09 | **Moteur OCR : comparé à un moteur en Rust sur émulateur, conservé (décision 35).** Demandé par l'utilisateur (« serait-il plus performant en Rust ? »). La reconnaissance est déjà native (ML Kit, C++) ; seul le tri du texte est en Kotlin. Nouveau dossier `ocrbench/`, hors de l'application : générateur de 32 étiquettes dessinées à valeur connue (Python, polices du dépôt, quatre niveaux de difficulté, trois résolutions), bibliothèque Rust (`postprocess.rs`, portage ligne à ligne de `RegexRuleEngine.extract`, `ScanConsensus` et `ScanDebouncer`, 8 tests ; `engine.rs`, moteur `ocrs` 0.14), pont JNI, test instrumenté `OcrBenchmark` branché sur `:app` par un script d'initialisation Gradle. Pas d'émulateur en session cloud (pas de KVM) : **le banc tourne sur un émulateur accéléré de GitHub Actions** (workflow `ocr-bench.yml`), premier usage d'un émulateur depuis une session cloud. Quatre exécutions : Pillow sans paquet pour Python 3.14 ; sources du banc absentes de l'APK de test (`kotlin.srcDir` ignoré depuis un script d'initialisation, corrigé par `java.srcDir`) ; premier passage complet, **trompeur** (ML Kit mesuré en premier sur un émulateur encore chargé paraissait plus lent) ; passage équitable, moteurs alternés sur chaque image après retour au calme. **Résultat** : ML Kit 355 ms par image contre 589 ms pour `ocrs` (plus lent sur les 32 images, médiane ×1,64), 25 contre 26 lectures justes, 0 contre 1 lecture fausse, 12 contre 18 Mo ; traitement Kotlin 18,9 µs contre 1,41 µs en Rust par JNI, soit 0,005 % du temps d'une image ; 720p meilleur compromis que 540p et 1080p. **Rien n'est changé dans l'application.** Trouvé en chemin : le seuil de détection d'origine d'`ocrs` (0,2) tombe sur le niveau du fond avec les modèles publiés et ne lit rien — confirmé avec ONNX Runtime — relevé à 0,5 en sa faveur. Limites : émulateur x86_64, étiquettes dessinées. | `contexte.md`, `outils.md`, `workflow.md`, `CLAUDE.md` |
 | 2026-11-09 | **Mise à jour intégrée par les releases GitHub (décision 34, 1.12).** Demandé par l'utilisateur. **CI** : `build-debug-apk.yml` publie, après le dépôt dans `release/`, une release `v<versionName>` portant `SuivieMAT-<version>-arm64-v8a.apk` (version lue dans l'APK par `aapt2`, texte tiré de `.github/release-notes.md`) ; une version déjà publiée n'est pas remplacée (avertissement), et seule la branche de travail publie. **Application** : `domain/update` (pur) — `AppVersion` compare les versions numériquement (`1.10` > `1.9`), `ReleaseParser` lit la réponse de `releases/latest` et écarte tout APK hors de la page de releases du dépôt, `UpdateResolver` décide s'il y a lieu de proposer et quel APK prendre selon l'architecture, `UpdatePolicy` fixe la cadence (six heures) ; `update/UpdateRepository` interroge GitHub et télécharge par `HttpURLConnection` (aucune dépendance ajoutée à l'APK), contrôle la taille, l'empreinte SHA-256 annoncée, puis l'identifiant, le `versionCode` et la signature de l'APK reçu, et prépare l'intention d'installation (`FileProvider`, nouveau chemin `cache/updates/`) ; `ui/update` porte la fenêtre (`UpdateHost`, à la racine de la navigation, muette hors des trois onglets) et le pied de l'onglet Nouveau scan (`AppVersionFooter` : version installée, « Rechercher une mise à jour »). Fenêtres sans animation (décision 32). Manifeste : `INTERNET` et `REQUEST_INSTALL_PACKAGES`. **Constat** : l'APK 1.11 déclarait déjà `INTERNET` et `ACCESS_NETWORK_STATE`, apportées par ML Kit — les consignes disaient le contraire (`outils.md` § 5, `plan-suivimat.md` C8). **31 tests ajoutés** (`AppVersionTest`, `ReleaseParserTest`, `UpdateResolverTest`) ; `org.json:json` en dépendance de test seulement. Outillage de vérification sur émulateur : `verif-maj/`. `versionName` 1.12 (`versionCode` 13). **237 tests, 0 échec**, aucun avertissement, APK debug et optimisé compilés. **Vérifié de bout en bout le jour même** : la CI a publié la release `v1.12` (exécution n° 18), puis le workflow `verif-mise-a-jour.yml` (exécution n° 2, émulateur Android 14) a installé une « version 0.1 » de l'application compilée en optimisé (R8) et déroulé le parcours en lisant l'écran — fenêtre « Mise à jour disponible » au lancement (« La version 1.12 est disponible (20 Mo). Tu utilises la 0.1. »), « Plus tard », pied de l'onglet, recherche à la demande, téléchargement (fenêtre relevée à 68 %), confirmation d'Android (« Do you want to update this app? »), version installée **1.12**, puis « SuivieMAT est à jour (version 1.12). ». La première exécution avait échoué sur l'outillage seul (le faux numéro de version n'était pas appliqué). La réponse réelle de GitHub est versionnée comme jeu d'essai (`app/src/test/resources/github-release-latest.json`, 2 tests de plus : **239 tests**). **Non vérifié** : le Galaxy S25 et l'habillage One UI de l'installateur, l'écran d'autorisation « installer des applications inconnues » (accordée d'avance sur l'émulateur), une coupure réseau en cours de téléchargement. | `contexte.md`, `outils.md`, `workflow.md`, `plan-suivimat.md`, `CLAUDE.md` |
 | 2026-11-09 | **Le son est réservé aux scans réussis (décision 33).** Demandé par l'utilisateur. `ScanFeedback.duplicate()` et `outOfList()` ne jouent plus de son : seul `success()` garde son bip (valeur enregistrée, référence passée au vert). Les trois vibrations sont conservées, avec leurs signatures distinctes, ainsi que les bandeaux — choix du développeur, signalé à l'utilisateur. Aucun test ne couvre `ScanFeedback` (classe Android, son et vibration) : à l'oreille sur le téléphone. | `contexte.md`, `workflow.md`, `CLAUDE.md` |

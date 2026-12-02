@@ -1,3 +1,5 @@
+import com.android.build.api.variant.HostTestBuilder
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -20,8 +22,8 @@ android {
         applicationId = "com.suiviemat.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 13
-        versionName = "1.12"
+        versionCode = 14
+        versionName = "1.13"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -105,6 +107,23 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+
+    testOptions {
+        unitTests {
+            // Robolectric lit les ressources de l'application (polices, textes, theme).
+            isIncludeAndroidResources = true
+        }
+    }
+}
+
+// Les tests Robolectric de rendu d'ecran s'appuient sur ui-test-manifest, qui n'existe
+// qu'en debug : les tests unitaires ne tournent donc que sur cette variante.
+androidComponents {
+    beforeVariants { variant ->
+        if (variant.buildType != "debug") {
+            variant.hostTests[HostTestBuilder.UNIT_TEST_TYPE]?.enable = false
+        }
+    }
 }
 
 // Schemas Room exportes : necessaires pour tester les migrations futures.
@@ -161,6 +180,10 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.org.json)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.room.testing)

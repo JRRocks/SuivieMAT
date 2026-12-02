@@ -1,6 +1,9 @@
 package com.scanlist.app.ui.folders
 
 import android.content.ActivityNotFoundException
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -22,6 +25,7 @@ import androidx.compose.material.icons.filled.Compare
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DriveFileRenameOutline
+import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.IosShare
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
@@ -51,7 +55,9 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -74,6 +80,8 @@ import com.scanlist.app.ui.common.TimelineRow
 import com.scanlist.app.ui.common.icon
 import com.scanlist.app.ui.common.label
 import com.scanlist.app.ui.common.momentLabel
+import com.scanlist.app.ui.theme.AssignedNameTextStyle
+import com.scanlist.app.ui.theme.ScanValueSmallTextStyle
 import com.scanlist.app.ui.theme.ScanValueTextStyle
 import java.text.SimpleDateFormat
 import java.time.ZoneId
@@ -220,6 +228,9 @@ private fun FolderRow(
  * l'utilisateur) : c'est le geste le plus frequent sur un dossier existant. Renommer et
  * supprimer sont relegues au menu de la barre : ce sont des operations de maintenance,
  * pas des etapes du flux de travail decrit dans la specification.
+ *
+ * Depuis la decision 36, toucher une valeur lui attribue un nom, et « Importer des noms »
+ * relit le .csv du dossier une fois sa colonne « nom » remplie dans un tableur.
  */
 @Composable
 fun FolderActionsScreen(
@@ -228,13 +239,39 @@ fun FolderActionsScreen(
     onExport: () -> Unit,
     onResume: () -> Unit,
     viewModel: FolderDetailViewModel = hiltViewModel(),
+    importViewModel: NameImportViewModel = hiltViewModel(),
 ) {
     val folder by viewModel.folder.collectAsStateWithLifecycle()
     val count by viewModel.itemCount.collectAsStateWithLifecycle()
     val items by viewModel.items.collectAsStateWithLifecycle()
+    val knownNames by viewModel.knownNames.collectAsStateWithLifecycle()
+    val importReview by importViewModel.review.collectAsStateWithLifecycle()
+    val importError by importViewModel.error.collectAsStateWithLifecycle()
+    val imported by importViewModel.imported.collectAsStateWithLifecycle()
 
     var renaming by remember { mutableStateOf(false) }
     var confirmingDelete by remember { mutableStateOf(false) }
+    var naming by remember { mutableStateOf<ScanItemEntity?>(null) }
+
+    val pickNames = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) importViewModel.open(uri)
+    }
+
+    val snackbarHost = LocalSnackbarHostState.current
+    val importErrorText = importError?.let { stringResource(it) }
+    LaunchedEffect(importErrorText) {
+        importErrorText?.let {
+            snackbarHost.showSnackbar(it)
+            importViewModel.consumeError()
+        }
+    }
+    val importedText = imported?.let { pluralStringResource(R.plurals.names_imported, it, it) }
+    LaunchedEffect(importedText) {
+        importedText?.let {
+            snackbarHost.showSnackbar(it)
+            importViewModel.consumeImported()
+        }
+    }
 
     ScanListScaffold(
         title = folder?.name ?: stringResource(R.string.folders_title),
@@ -286,6 +323,16 @@ fun FolderActionsScreen(
                     modifier = Modifier.weight(1f),
                 )
             }
+            SecondaryButton(
+                text = stringResource(R.string.names_import),
+                icon = Icons.Default.FileDownload,
+                // Les memes types que l'import de reference : un tableur ne declare pas
+                // toujours text/csv pour le fichier qu'il enregistre.
+                onClick = { pickNames.launch(NAME_FILE_TYPES) },
+                // Sans numero, il n'y a rien a nommer.
+                enabled = items.isNotEmpty(),
+                modifier = Modifier.fillMaxWidth(),
+            )
 
             if (items.isEmpty()) {
                 EmptyState(
@@ -309,9 +356,30 @@ fun FolderActionsScreen(
                         Text(stringResource(R.string.folder_see_all))
                     }
                 }
-                RecentValues(items.take(RECENT_VALUES))
+                RecentValues(items.take(RECENT_VALUES), onItemClick = { naming = it })
             }
         }
+    }
+
+    naming?.let { item ->
+        AssignNameDialog(
+            value = item.value,
+            currentName = item.assignedName,
+            knownNames = knownNames,
+            onConfirm = { name ->
+                viewModel.assignName(item, name)
+                naming = null
+            },
+            onDismiss = { naming = null },
+        )
+    }
+
+    importReview?.let { review ->
+        NameImportDialog(
+            review = review,
+            onConfirm = importViewModel::confirm,
+            onDismiss = importViewModel::dismiss,
+        )
     }
 
     if (renaming) {
@@ -342,9 +410,17 @@ fun FolderActionsScreen(
 /** Nombre de valeurs montrees sur la fiche ; le reste est dans Consulter. */
 private const val RECENT_VALUES = 5
 
-/** Apercu des dernieres valeurs lues, la plus recente en tete, en lecture seule. */
+/** Types proposes au selecteur de fichiers pour l'import des noms. */
+private val NAME_FILE_TYPES =
+    arrayOf("text/csv", "text/comma-separated-values", "text/plain", "*/*")
+
+/**
+ * Apercu des dernieres valeurs lues, la plus recente en tete. Toucher une ligne ouvre
+ * l'attribution de son nom.
+ */
 @Composable
-private fun RecentValues(items: List<ScanItemEntity>) {
+private fun RecentValues(items: List<ScanItemEntity>, onItemClick: (ScanItemEntity) -> Unit) {
+    val nameAction = stringResource(R.string.name_dialog_title)
     Surface(
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
@@ -352,26 +428,83 @@ private fun RecentValues(items: List<ScanItemEntity>) {
     ) {
         Column {
             items.forEachIndexed { index, item ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 52.dp)
-                        .padding(horizontal = 18.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(item.value, style = ScanValueTextStyle, modifier = Modifier.weight(1f))
-                    Text(
-                        ITEM_TIME_FORMAT.format(Date(item.scannedAt)),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                RecentValueRow(
+                    item = item,
+                    modifier = Modifier.clickable(
+                        onClickLabel = nameAction,
+                        role = Role.Button,
+                        onClick = { onItemClick(item) },
+                    ),
+                )
                 if (index < items.lastIndex) {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 }
             }
         }
     }
+}
+
+/**
+ * Une valeur de la fiche. Avec un nom (variante A, choisie le 2026-12-02) : le nom et
+ * l'heure sur la premiere ligne, le numero en petit dessous, sur toute la largeur — il
+ * n'est jamais coupe, et la ligne garde la hauteur qu'elle avait sans nom. Sans nom :
+ * le numero comme avant, et l'invitation a en donner un.
+ */
+@Composable
+private fun RecentValueRow(item: ScanItemEntity, modifier: Modifier = Modifier) {
+    val time = ITEM_TIME_FORMAT.format(Date(item.scannedAt))
+    val name = item.assignedName
+    if (name == null) {
+        Row(
+            modifier = modifier
+                .fillMaxWidth()
+                .heightIn(min = 52.dp)
+                .padding(horizontal = 18.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(item.value, style = ScanValueTextStyle)
+                AddNameHint()
+            }
+            ItemTime(time)
+        }
+    } else {
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .heightIn(min = 52.dp)
+                .padding(horizontal = 18.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    name,
+                    style = AssignedNameTextStyle,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .weight(1f)
+                        .alignByBaseline(),
+                )
+                ItemTime(time, modifier = Modifier.alignByBaseline())
+            }
+            Text(
+                item.value,
+                style = ScanValueSmallTextStyle,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ItemTime(time: String, modifier: Modifier = Modifier) {
+    Text(
+        time,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier,
+    )
 }
 
 @Composable
@@ -470,6 +603,9 @@ fun FolderDetailScreen(
     val folder by viewModel.folder.collectAsStateWithLifecycle()
     val items by viewModel.items.collectAsStateWithLifecycle()
     val lastDeleted by viewModel.lastDeleted.collectAsStateWithLifecycle()
+    val knownNames by viewModel.knownNames.collectAsStateWithLifecycle()
+
+    var naming by remember { mutableStateOf<ScanItemEntity?>(null) }
 
     val clipboard = LocalClipboardManager.current
     val snackbarHost = LocalSnackbarHostState.current
@@ -525,6 +661,7 @@ fun FolderDetailScreen(
                     items(items, key = { it.id }) { item ->
                         ScanItemRow(
                             item = item,
+                            onName = { naming = item },
                             onCopy = {
                                 clipboard.setText(AnnotatedString(item.value))
                                 scope.launch { snackbarHost.showSnackbar(copiedMessage) }
@@ -537,24 +674,64 @@ fun FolderDetailScreen(
             }
         }
     }
+
+    naming?.let { item ->
+        AssignNameDialog(
+            value = item.value,
+            currentName = item.assignedName,
+            knownNames = knownNames,
+            onConfirm = { name ->
+                viewModel.assignName(item, name)
+                naming = null
+            },
+            onDismiss = { naming = null },
+        )
+    }
 }
 
+/**
+ * Une ligne de Consulter. Meme principe que sur la fiche : le nom, quand il y en a un,
+ * passe devant le numero, qui se replie dessous en petit. Toucher la ligne ouvre le nom ;
+ * copier et supprimer gardent leurs boutons.
+ */
 @Composable
 private fun ScanItemRow(
     item: ScanItemEntity,
+    onName: () -> Unit,
     onCopy: () -> Unit,
     onDelete: () -> Unit,
 ) {
+    val name = item.assignedName
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clickable(
+                onClickLabel = stringResource(R.string.name_dialog_title),
+                role = Role.Button,
+                onClick = onName,
+            )
             .heightIn(min = 68.dp)
             .padding(start = 20.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            // Chasse fixe : evite toute confusion O/0 et I/l/1 a la relecture.
-            Text(item.value, style = ScanValueTextStyle)
+            if (name != null) {
+                Text(
+                    name,
+                    style = AssignedNameTextStyle,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    item.value,
+                    style = ScanValueSmallTextStyle,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                // Chasse fixe : evite toute confusion O/0 et I/l/1 a la relecture.
+                Text(item.value, style = ScanValueTextStyle)
+                AddNameHint()
+            }
             Text(
                 buildString {
                     append(item.mode.label)

@@ -17,7 +17,7 @@ on:
       - claude/init-xyw7gc
       - claude/remove-scanlist-history-a5bqzh
     # Le commit de l'APK lui-meme ne doit pas relancer une compilation. Le banc de
-    # mesure OCR et la verification de la mise a jour non plus : rien de ces dossiers
+    # mesure OCR et les verifications sur emulateur non plus : rien de ces dossiers
     # n'entre dans l'APK, et chacun a son propre workflow.
     paths-ignore:
       - 'release/**'
@@ -25,6 +25,8 @@ on:
       - '.github/workflows/ocr-bench.yml'
       - 'verif-maj/**'
       - '.github/workflows/verif-mise-a-jour.yml'
+      - 'verif-noms/**'
+      - '.github/workflows/verif-noms.yml'
 
 permissions:
   # Ecriture : necessaire au depot de l'APK dans release/.

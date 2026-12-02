@@ -1,6 +1,9 @@
 package com.scanlist.app.ui.theme
 
 import android.app.Activity
+import android.content.Context
+import android.graphics.Paint
+import android.graphics.Typeface
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -15,9 +18,11 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.AndroidFont
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.font.FontLoadingStrategy
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -171,18 +176,54 @@ val LocalCompareColors = staticCompositionLocalOf { LightCompareColors }
  * Polices embarquees (res/font, licence OFL dans assets/licences) : l'application est
  * hors-ligne, une police telechargeable a la volee n'y aurait pas sa place. Fichiers
  * variables : la graisse declaree ne fait que choisir l'entree de la famille, c'est
- * variationSettings qui regle l'axe "wght" du fichier. Sans lui, Android dessine
- * l'instance par defaut du fichier, la plus fine (ExtraLight), quelle que soit la
- * graisse demandee : tous les titres sortaient en trait fin (corrige en 1.9).
+ * l'axe "wght" du fichier qui la dessine. Sans lui, Android dessine l'instance par
+ * defaut du fichier, la plus fine (ExtraLight), quelle que soit la graisse demandee :
+ * tous les titres sortaient en trait fin (corrige en 1.9).
  */
-// FontVariation.weight est encore marque experimental en Compose 1.7, mais c'est le seul
-// moyen de regler la graisse d'un fichier variable lu depuis les ressources.
-@OptIn(ExperimentalTextApi::class)
-private fun variable(resId: Int, weight: FontWeight) = Font(
-    resId = resId,
-    weight = weight,
-    variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)),
-)
+
+/**
+ * Une graisse d'un fichier de police variable des ressources, chargee par
+ * [VariableFontLoader] et non par Compose.
+ *
+ * Le chargeur de Compose (ui-text 1.7) regle l'axe "wght" avec un Paint qu'il garde
+ * d'un appel au suivant. Or Paint.setFontVariationSettings ne fait rien quand on lui
+ * redonne le reglage qu'il porte deja : la deuxieme police chargee avec une graisse
+ * donnee revenait donc dans son instance par defaut. La chasse fixe en 600 puis Source
+ * Sans 3 en 600, et tout le demi-gras de l'application — le texte des boutons —
+ * sortait en trait tres fin sur le telephone (constate sur capture le 2026-12-02,
+ * decision 37, reproduit par FontWeightsTest).
+ */
+private class VariableFont(
+    val resId: Int,
+    override val weight: FontWeight,
+) : AndroidFont(FontLoadingStrategy.Blocking, VariableFontLoader, FontVariation.Settings()) {
+
+    override val style: FontStyle get() = FontStyle.Normal
+
+    // Compose garde les polices chargees dans un cache dont cette egalite est la cle.
+    override fun equals(other: Any?): Boolean =
+        other is VariableFont && other.resId == resId && other.weight == weight
+
+    override fun hashCode(): Int = 31 * resId + weight.weight
+}
+
+private object VariableFontLoader : AndroidFont.TypefaceLoader {
+
+    override fun loadBlocking(context: Context, font: AndroidFont): Typeface? {
+        if (font !is VariableFont) return null
+        // Un Paint neuf a chaque graisse : c'est tout le correctif. Il ne porte aucun
+        // reglage anterieur, donc celui-ci est toujours applique.
+        val paint = Paint()
+        paint.typeface = context.resources.getFont(font.resId)
+        paint.fontVariationSettings = "'wght' " + font.weight.weight
+        return paint.typeface
+    }
+
+    override suspend fun awaitLoad(context: Context, font: AndroidFont): Typeface? =
+        loadBlocking(context, font)
+}
+
+private fun variable(resId: Int, weight: FontWeight): Font = VariableFont(resId, weight)
 
 private val SourceSans3 = FontFamily(
     variable(R.font.source_sans_3, FontWeight.Normal),
@@ -247,6 +288,28 @@ val ScanValueTextStyle = TextStyle(
     fontWeight = FontWeight.SemiBold,
     fontSize = 19.sp,
     lineHeight = 26.sp,
+)
+
+/**
+ * Numero rappele sous le nom de la personne qui le detient : la chasse fixe des valeurs,
+ * en plus petit. Il reste entier et lisible, mais c'est le nom qui se lit d'abord.
+ */
+val ScanValueSmallTextStyle = TextStyle(
+    fontFamily = ValueFontFamily,
+    fontWeight = FontWeight.Medium,
+    fontSize = 14.sp,
+    lineHeight = 19.sp,
+)
+
+/**
+ * Nom attribue a un numero (decision 36). En gras et dans la police du texte courant :
+ * un nom n'est pas une valeur scannee, il n'a pas a se lire caractere par caractere.
+ */
+val AssignedNameTextStyle = TextStyle(
+    fontFamily = SourceSans3,
+    fontWeight = FontWeight.Bold,
+    fontSize = 18.sp,
+    lineHeight = 24.sp,
 )
 
 /** Saisie d'une formule regex : meme chasse fixe que les valeurs, sans la graisse. */

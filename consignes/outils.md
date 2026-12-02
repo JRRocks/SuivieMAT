@@ -25,6 +25,23 @@
 > définir `JAVA_HOME` sur le JBR d'Android Studio, ou passer par `local.properties` /
 > l'IDE. Voir `workflow.md` § Build.
 
+## 1 bis. L'écran du téléphone de référence (mesuré le 2026-12-02)
+
+Mesuré sur une capture d'écran du Galaxy S25 envoyée par l'utilisateur (1080 × 2340 px),
+en confrontant la position des blocs et la hauteur des caractères aux valeurs du code :
+
+| Réglage | Valeur | Ce que cela change |
+|---|---|---|
+| Largeur | **384 dp** (densité 2,8125, soit 450 dpi) | et non les 360 dp d'un téléphone « par défaut » |
+| Taille de police | **115 %** | mise à l'échelle **non linéaire** d'Android 14 : 14 sp → 16,4 dp, 19 sp → 20,8 dp, 25 sp → 26 dp, 30 sp et plus inchangés |
+| Thème | sombre | |
+| Barre d'état | 32,4 dp | |
+
+**Tout aperçu d'écran se dessine à ces mesures**, et tout texte nouveau s'y mesure : à
+115 %, un numéro de 21 caractères en chasse fixe de 14 sp fait 207 dp, il ne tient pas à
+côté d'une heure sur une ligne de 316 dp. Le rendu Robolectric (§ 6 quater) et la
+vérification sur émulateur (`verif-noms/`) reprennent ces réglages.
+
 ## 2. Choix de stack — décision et justification
 
 | Besoin | Techno retenue | Pourquoi ce choix |
@@ -181,6 +198,9 @@ qui n'existait pas le 2026-11-09).
 | Test | `junit:junit` | Tests unitaires (regex, CSV, déduplication, comparaison) |
 | Test | `org.jetbrains.kotlinx:kotlinx-coroutines-test` | Tests de flux |
 | Test | `androidx.room:room-testing` | Migrations |
+| Test | `org.robolectric:robolectric` 4.14.1 | Android simulé sur la JVM des tests unitaires : migration de la base, import par le `ContentResolver`, rendu des écrans en PNG (§ 6 quater). **Tests seulement**, rien n'entre dans l'APK |
+| Test | `androidx.test:core` 1.6.1 | `ApplicationProvider`, pour les tests Robolectric |
+| Test | `androidx.compose.ui:ui-test-junit4` (BOM) | Règle Compose des tests de rendu d'écran ; `ui-test-manifest` existait déjà en debug |
 | Test | `org.json:json` 20250517 | Implémentation de référence de `org.json`, **pour les tests unitaires seulement** : la classe fait partie d'Android, et `android.jar` n'en fournit que des coquilles vides sur la JVM. Sert à `ReleaseParserTest` (lecture de la release GitHub). Rien n'est ajouté à l'APK |
 
 **Polices embarquées** (depuis le 2026-10-26, décision 27) — ce ne sont pas des
@@ -197,6 +217,22 @@ licence pour une version **modifiée**). Embarquées plutôt que téléchargées
 est hors-ligne. Poids ajouté à l'APK : environ 0,85 Mo. Chaque graisse déclarée dans
 `Theme.kt` règle l'axe `wght` du même fichier (minSdk 26 : les polices variables sont
 prises en charge).
+
+> **Piège des polices variables, corrigé en 1.13 (décision 37).** Jusqu'à la 1.12, les
+> graisses passaient par `Font(resId, weight, variationSettings)` de Compose. Son
+> chargeur (ui-text 1.7.2, `TypefaceCompatApi26`) règle l'axe `wght` avec un `Paint`
+> **gardé d'un appel au suivant**, et `Paint.setFontVariationSettings` d'Android ne fait
+> rien quand on lui redonne le réglage qu'il porte déjà. Conséquence : la deuxième
+> police chargée avec une graisse donnée revient dans son instance par défaut, la plus
+> fine. La chasse fixe en 600 puis Source Sans 3 en 600, et **tout le demi-gras de
+> l'application — le texte des boutons — sortait en ExtraLight sur le téléphone**, sans
+> erreur ni avertissement. Vu sur une capture de l'utilisateur le 2026-12-02 ; les deux
+> bouts du mécanisme ont été relus dans le code compilé (Compose et Android 14), puis le
+> défaut reproduit par `FontWeightsTest`. Correctif : `VariableFont` et
+> `VariableFontLoader` (`Theme.kt`), un chargeur propre à l'application qui part d'un
+> `Paint` neuf pour chaque graisse. **Ne pas revenir à `Font(resId, …,
+> variationSettings)` avec deux fichiers variables** sans avoir vérifié que Compose a
+> corrigé son chargeur — `FontWeightsTest` le dirait.
 
 ## 5. Permissions Android
 
@@ -319,15 +355,28 @@ sur le commit compilé). C'est elle que lit la mise à jour intégrée de l'appl
   (`UpdateResolver.pickAsset`), ou un APK sans architecture dans son nom (universel).
 - L'étape est tentée même si le dépôt dans `release/` a échoué (`!cancelled()`).
 
-**Deux workflows de mesure et de vérification**, ajoutés le 2026-11-09. Ils ne
-produisent aucun APK et n'écrivent rien dans la branche ; `build-debug-apk.yml` ignore
-leurs dossiers (`paths-ignore`), un changement qui ne touche qu'eux ne recompile donc pas
-l'APK :
+**Trois workflows de mesure et de vérification**, les deux premiers ajoutés le
+2026-11-09, le troisième le 2026-12-02. Ils ne produisent aucun APK et n'écrivent rien
+dans la branche ; `build-debug-apk.yml` ignore leurs dossiers (`paths-ignore`), un
+changement qui ne touche qu'eux ne recompile donc pas l'APK :
 
 | Workflow | Dossier | Rôle |
 |---|---|---|
 | `ocr-bench.yml` — *Banc OCR sur emulateur* | `ocrbench/` | Compare les moteurs de lecture OCR, voir § 2 bis |
 | `verif-mise-a-jour.yml` — *Verification de la mise a jour sur emulateur* | `verif-maj/` | Déroule la mise à jour intégrée de bout en bout |
+| `verif-noms.yml` — *Verification des noms sur emulateur* | `verif-noms/` | Installe la version publiée précédente, lui donne un dossier, installe la version de la branche par-dessus, puis joue l'attribution, l'import et l'export des noms ; rend des captures d'écran dans son journal |
+
+**Vérifier avant de publier.** Un push qui touche l'application publie une release, et
+une release ne se remplace pas. Pour essayer une version sur émulateur **avant** qu'elle
+arrive sur les téléphones : pousser le code avec `[skip ci]` dans le message (aucun
+workflow ne part), puis un commit qui ne touche que `verif-noms/` — lui seul déclenche la
+vérification, sur le code de la branche. Le commit suivant, sans `[skip ci]`, publie.
+
+**Captures d'écran d'un émulateur de GitHub.** `verif-noms/verifier.py` écrit chaque
+capture dans le journal du run, en base64 entre deux repères ; `verif-noms/extraire.py`
+les en ressort. La session télécharge le journal par
+`gh api repos/<dépôt>/actions/jobs/<id>/logs`, sans artefact (donc sans toucher au quota
+de stockage du compte).
 
 Tous deux tournent sur un **émulateur accéléré** : les machines `ubuntu-latest` de GitHub
 donnent accès à KVM (une règle udev à poser, voir les fichiers), ce que les sessions
@@ -441,6 +490,42 @@ est à refaire dans une nouvelle. Pas d'émulateur **dans la session** pour auta
 téléphone, ou — **depuis le 2026-11-09** — sur un émulateur accéléré de GitHub Actions,
 que la session pilote en poussant un workflow et en lisant son journal (§ 6 bis).
 
+## 6 quater. Android simulé dans les tests unitaires : Robolectric (depuis le 2026-12-02)
+
+Trois choses ne se vérifiaient jusque-là que sur émulateur : la base, le
+`ContentResolver` et l'allure d'un écran. Robolectric 4.14.1 les fait tourner dans
+`testDebugUnitTest`, en session cloud comme en CI. Méthode reprise de la Library
+(`captures-compose-robolectric`).
+
+| Test | Ce qu'il vérifie |
+|---|---|
+| `DatabaseMigrationTest` | Une base de la version précédente, reconstruite d'après `app/schemas`, s'ouvre par `ScanListDatabase.open` sans rien perdre. Room contrôle lui-même le schéma obtenu ; le test échoue sur une migration faussée exprès (vérifié) |
+| `NameImportViewModelTest` | L'import des noms du fichier à la base, octets Windows-1252 compris |
+| `FontWeightsTest` | Les graisses réellement dessinées (voir le piège du § 4) |
+| `capture/FolderCapturesTest` | **Les écrans en PNG**, sous `app/build/captures/` : écran de 384 dp, police à 115 %, thème sombre et clair (§ 1 bis). À relire avec l'outil de lecture d'image avant de livrer un écran neuf |
+
+Réglages : `@Config(sdk = [34], application = Application::class)` — l'application de
+test n'est pas `ScanListApplication`, Hilt n'est donc pas initialisé et les ViewModels
+se construisent à la main, sur une base Room en mémoire. `testOptions.unitTests.
+isIncludeAndroidResources = true`. Les tests unitaires ne tournent que sur la variante
+debug (`ui-test-manifest` n'existe que là).
+
+**Limites constatées le 2026-12-02 :**
+
+- un **champ de saisie dans une fenêtre de dialogue** empêche Compose d'atteindre le
+  repos : le test attend soixante secondes puis échoue, même sur une fenêtre réduite à
+  un champ. La fenêtre « Attribuer un nom » se vérifie donc sur émulateur
+  (`verif-noms/`) ; une fenêtre sans champ se rend très bien (`ShadowDialog`) ;
+- le **défaut de graisse des polices** (§ 4) ne se voit pas sur un écran rendu seul :
+  il dépend de l'ordre dans lequel les polices ont été chargées depuis le lancement.
+  `FontWeightsTest` impose cet ordre ;
+- la **barre d'état** n'est pas dessinée.
+
+**En session cloud**, Robolectric télécharge lui-même son Android simulé, hors de
+Gradle, et Maven Central répond 429 : passer aux tests
+`-Drobolectric.dependency.repo.url=<miroir du § 6 ter>` (par un script d'initialisation
+hors du dépôt, `tasks.withType(Test) { systemProperty … }`). En CI, rien à régler.
+
 ## 7. Commandes utiles
 
 Compiler l'APK de debug :
@@ -494,6 +579,7 @@ préférences d'envoi, scan OCR (formule rechargée, bibliothèque, Regex Auto),
 
 | Vérification | Résultat | Date |
 |---|---|---|
+| `testDebugUnitTest` + `assembleOptimise` (session cloud), noms attribués, import, base en version 2, polices (décisions 36 et 37) | ✅ **307 tests, 0 échec** (68 nouveaux, dont 4 classes Robolectric : migration, import, graisses, rendu d'écran), sans avertissement ; `versionName` 1.13 ; écrans rendus en PNG conformes aux aperçus validés | 2026-12-02 |
 | Mise à jour intégrée, de bout en bout sur émulateur (workflow `verif-mise-a-jour.yml`, exécution n° 2, Android 14 x86_64, APK optimisé R8) | ✅ release `v1.12` réelle proposée au lancement, « Plus tard », recherche à la demande, téléchargement, confirmation d'Android, version installée 1.12, « à jour » ensuite. Détail : `workflow.md` § 7 | 2026-11-09 |
 | CI GitHub, première release (exécution n° 18, commit `7fbdd88`) | ✅ 237 tests, APK optimisé déposé dans `release/`, **release `v1.12` publiée** avec `SuivieMAT-1.12-arm64-v8a.apk` (21,4 Mo) ; téléchargement relu depuis la session : taille et SHA-256 identiques à ceux annoncés par l'API | 2026-11-09 |
 | Banc OCR sur émulateur (workflow `ocr-bench.yml`, exécution n° 4) | ✅ ML Kit 355 ms contre 589 ms pour le moteur Rust, traitement Kotlin 18,9 µs par image ; moteur actuel conservé. Détail : § 2 bis | 2026-11-09 |

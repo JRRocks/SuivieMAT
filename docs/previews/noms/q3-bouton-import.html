@@ -1,0 +1,132 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=384"><title>Q3 · Importer des noms</title>
+<style>
+@font-face{font-family:SourceSans3;src:url('../../../app/src/main/res/font/source_sans_3.ttf');font-weight:200 900;}
+@font-face{font-family:SourceCodePro;src:url('../../../app/src/main/res/font/source_code_pro.ttf');font-weight:200 900;}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#05070d}
+.t{min-width:0}
+.t-headlineLarge{font-family:SourceSans3;font-weight:700;font-size:34.000px;line-height:40.000px;padding-block:4.208px;}
+.t-headlineMedium{font-family:SourceSans3;font-weight:700;font-size:30.000px;line-height:36.000px;padding-block:3.360px;}
+.t-headlineSmall{font-family:SourceSans3;font-weight:700;font-size:26.000px;line-height:31.200px;padding-block:2.912px;}
+.t-titleLarge{font-family:SourceSans3;font-weight:700;font-size:23.500px;line-height:29.909px;padding-block:1.777px;}
+.t-titleMedium{font-family:SourceSans3;font-weight:200;font-size:19.800px;line-height:26.400px;padding-block:0.898px;}
+.t-titleSmall{font-family:SourceSans3;font-weight:700;font-size:17.250px;line-height:23.000px;padding-block:0.782px;}
+.t-bodyLarge{font-family:SourceSans3;font-weight:400;font-size:18.950px;line-height:25.638px;padding-block:0.673px;}
+.t-bodyMedium{font-family:SourceSans3;font-weight:400;font-size:17.250px;line-height:24.150px;padding-block:0.207px;}
+.t-bodySmall{font-family:SourceSans3;font-weight:400;font-size:16.400px;line-height:22.257px;padding-block:0.548px;}
+.t-labelLarge{font-family:SourceSans3;font-weight:200;font-size:18.100px;line-height:22.625px;padding-block:1.575px;}
+.t-labelMedium{font-family:SourceSans3;font-weight:200;font-size:16.400px;line-height:21.086px;padding-block:1.134px;}
+.t-labelSmall{font-family:SourceSans3;font-weight:200;font-size:13.800px;line-height:18.400px;padding-block:0.626px;}
+.t-scanValue{font-family:SourceCodePro;font-weight:600;font-size:20.800px;line-height:28.463px;margin-block:-1.159px;}
+.t-pattern{font-family:SourceCodePro;font-weight:500;font-size:18.950px;line-height:26.753px;margin-block:-1.466px;}
+.t-nameBold{font-family:SourceSans3;font-weight:700;font-size:19.800px;line-height:26.400px;padding-block:0.898px;}
+.t-valueSmall{font-family:SourceCodePro;font-weight:500;font-size:16.400px;line-height:22.257px;margin-block:-0.821px;}
+
+.screen{width:384px;background:var(--background);color:var(--onSurface);position:relative;overflow:hidden;font-family:SourceSans3}
+.col{display:flex;flex-direction:column}
+.row{display:flex;flex-direction:row}
+.shell{background:var(--shell);color:var(--shellContent)}
+.iconrow{height:56px;padding:0 4px;display:flex;align-items:center}
+.iconbtn{width:48px;height:48px;display:flex;align-items:center;justify-content:center}
+.btn{display:flex;align-items:center;justify-content:center;border-radius:16px}
+.btn .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn-primary{min-height:56px;padding:0 16px;background:var(--primary);color:var(--onPrimary)}
+.btn-secondary{min-height:50px;padding:0 12px;background:var(--secondaryContainer);color:var(--onSecondaryContainer)}
+.card{background:var(--surface);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
+.divider{height:1px;background:var(--outlineVariant)}
+.textbtn{min-height:48px;padding:0 12px;display:flex;align-items:center;color:var(--primary)}
+
+.planche{width:384px;background:#000;color:#fff;font-family:SourceSans3}
+.pq{padding:20px 16px 14px;background:#000}
+.pq h1{font:700 23px/28px SourceSans3;margin-bottom:6px}
+.pq p{font:400 15.5px/21px SourceSans3;color:#c3c9d6}
+.pv{padding:18px 16px 8px;background:#000}
+.pv .let{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;padding:0 9px;border-radius:15px;background:#fff;color:#000;font:700 17px/1 SourceSans3;margin-right:9px;vertical-align:middle}
+.pv .let.now{background:#3a4152;color:#fff;font-size:13px;letter-spacing:.04em}
+.pv .nom{font:700 18px/24px SourceSans3;vertical-align:middle}
+.pv .rec{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:10px;background:#1f6f3c;color:#fff;font:700 12.5px/18px SourceSans3;vertical-align:middle}
+.pv p{font:400 15px/20px SourceSans3;color:#c3c9d6;margin-top:7px}
+.frag{background:var(--background);color:var(--onSurface);padding:14px 16px;position:relative}
+.frag.plein{padding:0}
+.fin{height:18px;background:#000}
+.note{padding:10px 16px 0;background:#000;font:400 14px/19px SourceSans3;color:#9aa3b5}
+.semi .t-labelLarge{font-weight:600}body{margin:0}</style>
+<div id="cap" class="planche" style="--background:#0F1422;--surface:#171D2E;--onSurface:#E6EAF4;--onSurfaceVariant:#A9B3CC;--primary:#AFC2F5;--onPrimary:#10224D;--primaryContainer:#2B3F75;--onPrimaryContainer:#DCE3F8;--secondaryContainer:#2B3F75;--onSecondaryContainer:#DCE3F8;--outline:#8790A8;--outlineVariant:#2C3550;--shell:#1C2C5A;--shellContent:#FFFFFF;--shellVariant:#B9C5E6;--surfaceContainerLow:#141A2A;--surfaceContainer:#171D2E;--surfaceContainerHigh:#1E2537;--surfaceContainerHighest:#252D42;--error:#FFB4AB;--scrim:rgba(0,0,0,0.32);--inverseSurface:#E6EAF4;--inverseOnSurface:#121A2E;--shadow:0 1px 2px rgba(0,0,0,.5);--fieldBg:var(--background);"><div class="pq"><h1>Q3 · Où mettre « Importer des noms » ?</h1><p>Pourquoi : après Excel, il faut un endroit où redonner le fichier à l’application. Le nouveau bouton est entouré de pointillés.</p></div>
+<div class="pv"><span class="let">A</span><span class="nom">Un bouton sur la fiche du dossier</span><span class="rec">recommandé</span><p>Toujours visible, juste sous « Exporter en .csv ». La liste descend d’une ligne.</p></div>
+<div class="frag plein" style=""><div class="screen col" style="height:452px">
+  <div class="shell col">
+  <div style="height:12px"></div>
+  <div class="iconrow"><div class="iconbtn"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></div><div style="flex:1"></div><div class="iconbtn"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg></div></div>
+  <div class="row" style="padding:0 20px 16px 20px;align-items:flex-end">
+    <div class="col" style="flex:1;min-width:0"><div class="t t-headlineSmall" style="">Radios</div><div class="t t-bodyLarge" style="color:var(--shellVariant);">Créé le 02/12/2026 à 08h15 · OCR</div></div>
+    <div style="width:12px;flex:none"></div><div class="col" style="align-items:flex-end;flex:none"><div class="t t-headlineMedium" style="">3</div><div class="t t-bodyMedium" style="color:var(--shellVariant);">éléments</div></div>
+  </div>
+</div>
+  <div class="col" style="padding:16px;gap:8px">
+    <div class="btn btn-primary"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M14 10H3v2h11v-2zm0-4H3v2h11V6zm4 8v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zM3 16h7v-2H3v2z"/></svg><div style="width:8px;flex:none"></div><div class="t t-labelLarge" style="">Reprendre le scan</div></div>
+    <div class="row" style="gap:8px"><div style="flex:1;min-width:0"><div class="btn btn-secondary" style="padding:0 8px;"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg><div style="width:8px;flex:none"></div><div class="t t-labelLarge" style="">Consulter</div></div></div><div style="flex:1;min-width:0"><div class="btn btn-secondary" style="padding:0 8px;"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M16 5l-1.42 1.42-1.59-1.59V16h-1.98V4.83L9.42 6.42 8 5l4-4 4 4zm4 5v11c0 1.1-.9 2-2 2H6c-1.11 0-2-.9-2-2V10c0-1.11.89-2 2-2h3v2H6v11h12V10h-3V8h3c1.1 0 2 .89 2 2z"/></svg><div style="width:8px;flex:none"></div><div class="t t-labelLarge" style="">Exporter en .csv</div></div></div></div>
+    <div style="outline:2px dashed var(--primary);outline-offset:3px;border-radius:16px"><div class="btn btn-secondary" style="padding:0 12px;"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg><div style="width:8px;flex:none"></div><div class="t t-labelLarge" style="">Importer des noms</div></div></div>
+    <div class="row" style="padding-top:12px;align-items:center">
+    <div class="t t-titleSmall" style="color:var(--onSurfaceVariant);flex:1;padding-left:4px">Dernières valeurs</div>
+    <div class="textbtn"><div class="t t-labelLarge" style="">Tout voir</div></div></div>
+    
+    <div class="card col"><div class="col" style="min-height:52px;padding:10px 18px;justify-content:center">
+    <div class="row" style="align-items:flex-start;gap:12px"><div class="t t-nameBold" style="flex:1">DURAND Paul</div><div class="t t-bodyMedium" style="color:var(--onSurfaceVariant);flex:none;padding-top:3px">02/12 08:22:49</div></div>
+    <div class="t t-valueSmall" style="color:var(--onSurfaceVariant);">000 000 271 604 318 C</div></div></div>
+  </div>
+  
+</div></div>
+<div class="pv"><span class="let">B</span><span class="nom">Dans le menu ⋮</span><p>La fiche ne change pas, mais il faut savoir que c’est là.</p></div>
+<div class="frag plein" style=""><div class="screen col" style="height:394px">
+  <div class="shell col">
+  <div style="height:12px"></div>
+  <div class="iconrow"><div class="iconbtn"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></div><div style="flex:1"></div><div class="iconbtn"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg></div></div>
+  <div class="row" style="padding:0 20px 16px 20px;align-items:flex-end">
+    <div class="col" style="flex:1;min-width:0"><div class="t t-headlineSmall" style="">Radios</div><div class="t t-bodyLarge" style="color:var(--shellVariant);">Créé le 02/12/2026 à 08h15 · OCR</div></div>
+    <div style="width:12px;flex:none"></div><div class="col" style="align-items:flex-end;flex:none"><div class="t t-headlineMedium" style="">3</div><div class="t t-bodyMedium" style="color:var(--shellVariant);">éléments</div></div>
+  </div>
+</div>
+  <div class="col" style="padding:16px;gap:8px">
+    <div class="btn btn-primary"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M14 10H3v2h11v-2zm0-4H3v2h11V6zm4 8v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zM3 16h7v-2H3v2z"/></svg><div style="width:8px;flex:none"></div><div class="t t-labelLarge" style="">Reprendre le scan</div></div>
+    <div class="row" style="gap:8px"><div style="flex:1;min-width:0"><div class="btn btn-secondary" style="padding:0 8px;"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg><div style="width:8px;flex:none"></div><div class="t t-labelLarge" style="">Consulter</div></div></div><div style="flex:1;min-width:0"><div class="btn btn-secondary" style="padding:0 8px;"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M16 5l-1.42 1.42-1.59-1.59V16h-1.98V4.83L9.42 6.42 8 5l4-4 4 4zm4 5v11c0 1.1-.9 2-2 2H6c-1.11 0-2-.9-2-2V10c0-1.11.89-2 2-2h3v2H6v11h12V10h-3V8h3c1.1 0 2 .89 2 2z"/></svg><div style="width:8px;flex:none"></div><div class="t t-labelLarge" style="">Exporter en .csv</div></div></div></div>
+    
+    <div class="row" style="padding-top:12px;align-items:center">
+    <div class="t t-titleSmall" style="color:var(--onSurfaceVariant);flex:1;padding-left:4px">Dernières valeurs</div>
+    <div class="textbtn"><div class="t t-labelLarge" style="">Tout voir</div></div></div>
+    
+    <div class="card col"><div class="col" style="min-height:52px;padding:10px 18px;justify-content:center">
+    <div class="row" style="align-items:flex-start;gap:12px"><div class="t t-nameBold" style="flex:1">DURAND Paul</div><div class="t t-bodyMedium" style="color:var(--onSurfaceVariant);flex:none;padding-top:3px">02/12 08:22:49</div></div>
+    <div class="t t-valueSmall" style="color:var(--onSurfaceVariant);">000 000 271 604 318 C</div></div></div>
+  </div>
+  <div style="position:absolute;right:8px;top:80px;background:var(--surfaceContainer);border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.55);padding:8px 0;min-width:232px">
+    <div class="row" style="height:48px;padding:0 12px;align-items:center;gap:12px;background:var(--primaryContainer);"><div style="color:var(--onSurfaceVariant);display:flex"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg></div><div class="t t-labelLarge" style="color:var(--onSurface);">Importer des noms</div></div><div class="row" style="height:48px;padding:0 12px;align-items:center;gap:12px;"><div style="color:var(--onSurfaceVariant);display:flex"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></div><div class="t t-labelLarge" style="color:var(--onSurface);">Renommer le dossier</div></div><div class="row" style="height:48px;padding:0 12px;align-items:center;gap:12px;"><div style="color:var(--onSurfaceVariant);display:flex"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></div><div class="t t-labelLarge" style="color:var(--onSurface);">Supprimer le dossier</div></div></div>
+</div></div>
+<div class="pv"><span class="let">C</span><span class="nom">Dans l’écran « Exporter en .csv »</span><p>L’aller et le retour au même endroit. Un appui de plus pour y arriver.</p></div>
+<div class="frag plein" style=""><div class="screen col">
+    <div class="shell col">
+  <div style="height:12px"></div>
+  <div class="iconrow"><div class="iconbtn"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></div><div style="flex:1"></div></div>
+  <div class="row" style="padding:0 20px 16px 20px;align-items:flex-end">
+    <div class="col" style="flex:1;min-width:0"><div class="t t-headlineSmall" style="">Exporter en .csv</div><div class="t t-bodyLarge" style="color:var(--shellVariant);">Radios</div></div>
+    
+  </div>
+</div>
+    <div class="col" style="padding:16px;gap:12px;--fieldBg:var(--background)">
+      <div class="t t-bodySmall" style="color:var(--onSurfaceVariant);">3 ligne(s) à exporter</div>
+      <div><div style="position:relative;margin-top:8px">
+    <div style="border:1px solid var(--outline);border-radius:8px;min-height:56px;padding:0 16px;display:flex;align-items:center;gap:8px">
+      <div class="row" style="flex:1;min-width:0;align-items:center"><div class="t t-bodyLarge" style="">Radios_2026-12-02_0830</div></div>
+      
+    </div>
+    <div style="position:absolute;top:-10px;left:12px;padding:0 4px;background:var(--fieldBg);color:var(--onSurfaceVariant);font:400 13.8px/18px SourceSans3">Nom du fichier d’export</div>
+  </div><div class="t t-bodySmall" style="color:var(--onSurfaceVariant);padding-left:16px;margin-top:4px;font-size:13.8px">Fichier : Radios_2026-12-02_0830.csv</div></div>
+      <div class="t t-bodySmall" style="color:var(--onSurfaceVariant);">Colonnes : valeur, nom, mode, symbologie, date_scan</div>
+      <div class="card row" style="min-height:88px;padding:18px;align-items:center;gap:18px"><div style="color:var(--primary);display:flex"><svg class="ic" width="30" height="30" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M16 5l-1.42 1.42-1.59-1.59V16h-1.98V4.83L9.42 6.42 8 5l4-4 4 4zm4 5v11c0 1.1-.9 2-2 2H6c-1.11 0-2-.9-2-2V10c0-1.11.89-2 2-2h3v2H6v11h12V10h-3V8h3c1.1 0 2 .89 2 2z"/></svg></div><div class="col" style="flex:1;min-width:0"><div class="t t-titleLarge" style="">Configurer les préférences d’envoi</div><div class="t t-bodyLarge" style="color:var(--onSurfaceVariant);">Aucun destinataire par défaut — tu le choisiras dans ton client mail.</div></div></div>
+      <div class="btn btn-primary"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M16 5l-1.42 1.42-1.59-1.59V16h-1.98V4.83L9.42 6.42 8 5l4-4 4 4zm4 5v11c0 1.1-.9 2-2 2H6c-1.11 0-2-.9-2-2V10c0-1.11.89-2 2-2h3v2H6v11h12V10h-3V8h3c1.1 0 2 .89 2 2z"/></svg><div style="width:8px;flex:none"></div><div class="t t-labelLarge" style="">Envoyer par email</div></div>
+      <div style="border:2px dashed var(--primary);border-radius:20px;padding:12px;margin-top:6px" class="col">
+        <div class="t t-titleSmall" style="color:var(--onSurfaceVariant);padding-left:4px">Récupérer les noms</div>
+        <div class="t t-bodyMedium" style="color:var(--onSurfaceVariant);padding:4px 4px 10px">Remplis la colonne « nom » du fichier, puis réimporte-le.</div>
+        <div class="btn btn-secondary" style="padding:0 12px;"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg><div style="width:8px;flex:none"></div><div class="t t-labelLarge" style="">Importer des noms</div></div>
+      </div>
+    </div></div></div>
+<div class="note">Dans les trois cas, le bouton ouvre le choix du fichier d’Android, puis la fenêtre de résumé de la question 4.</div><div class="fin"></div></div></html>

@@ -15,6 +15,7 @@ class ScanCsvBuilderTest {
         mode: ScanMode = ScanMode.QR_CODE,
         symbology: String? = "QR_CODE",
         scannedAt: Long,
+        assignedName: String? = null,
     ) = ScanItemEntity(
         id = 0,
         folderId = 1,
@@ -23,6 +24,7 @@ class ScanCsvBuilderTest {
         mode = mode,
         symbology = symbology,
         scannedAt = scannedAt,
+        assignedName = assignedName,
     )
 
     @Test
@@ -30,7 +32,7 @@ class ScanCsvBuilderTest {
         val rows = ScanCsvBuilder.rows(emptyList())
 
         assertEquals(listOf(ScanCsvBuilder.HEADER), rows)
-        assertEquals(listOf("valeur", "mode", "symbologie", "date_scan"), rows.first())
+        assertEquals(listOf("valeur", "nom", "mode", "symbologie", "date_scan"), rows.first())
     }
 
     @Test
@@ -54,8 +56,8 @@ class ScanCsvBuilderTest {
             listOf(item("A", mode = ScanMode.BARCODE, symbology = "EAN_13", scannedAt = 1)),
         )
 
-        assertEquals("Code-barres", rows[1][1])
-        assertEquals("EAN_13", rows[1][2])
+        assertEquals("Code-barres", rows[1][2])
+        assertEquals("EAN_13", rows[1][3])
     }
 
     @Test
@@ -64,7 +66,20 @@ class ScanCsvBuilderTest {
             listOf(item("A", mode = ScanMode.OCR, symbology = null, scannedAt = 1)),
         )
 
-        assertEquals("", rows[1][2])
+        assertEquals("", rows[1][3])
+    }
+
+    @Test
+    fun `le nom attribue suit le numero et un numero sans nom laisse la cellule vide`() {
+        val rows = ScanCsvBuilder.rows(
+            listOf(
+                item("A", scannedAt = 1, assignedName = "DURAND Paul"),
+                item("B", scannedAt = 2),
+            ),
+        )
+
+        assertEquals(listOf("A", "DURAND Paul"), rows[1].take(2))
+        assertEquals(listOf("B", ""), rows[2].take(2))
     }
 
     @Test
@@ -72,8 +87,8 @@ class ScanCsvBuilderTest {
         val rows = ScanCsvBuilder.rows(listOf(item("A", scannedAt = 1_755_693_000_000L)))
 
         assertTrue(
-            "Format inattendu : " + rows[1][3],
-            Regex("\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}").matches(rows[1][3]),
+            "Format inattendu : " + rows[1][4],
+            Regex("\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}").matches(rows[1][4]),
         )
     }
 
@@ -82,13 +97,13 @@ class ScanCsvBuilderTest {
         val csv = ScanCsvBuilder.build(listOf(item("BAT-1", scannedAt = 1)))
 
         assertTrue(csv.startsWith(CsvCodec.BOM))
-        assertTrue(csv.contains("valeur;mode;symbologie;date_scan"))
+        assertTrue(csv.contains("valeur;nom;mode;symbologie;date_scan"))
         // La colonne "mode" porte le libelle du mode de scan, devenu "Code 2D" avec la
         // decision 21 : un export anterieur au 2026-09-15 dit "QR Code" a cet endroit.
         // La colonne "symbologie" reste, elle, QR_CODE : c'est elle qui identifie le
         // format lu, donc deux exports de part et d'autre du renommage restent
         // rapprochables sans perte d'information.
-        assertTrue(csv.contains("BAT-1;Code 2D;QR_CODE;"))
+        assertTrue(csv.contains("BAT-1;;Code 2D;QR_CODE;"))
     }
 
     @Test

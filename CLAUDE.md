@@ -155,17 +155,20 @@ cd "C:/Users/<utilisateur>/Desktop/Claude Code/SuivieMat/repo" && JAVA_HOME="/c/
 ui/          Compose : un écran = un composable + un ViewModel Hilt
 domain/      logique pure, testable sans Android (CompareEngine, RegexRuleEngine,
              RegexSuggester, ScanValue, FolderSearch, FolderTimeline, CompareOverview,
-             NfcValue, AppVersion, ReleaseParser, UpdateResolver) — c'est là que vivent
-             les tests
-data/        Room (entités = modèles métier), DataStore, CsvCodec, repositories
+             NfcValue, AppVersion, ReleaseParser, UpdateResolver, AssignedName,
+             NameImport, NameSuggestions) — c'est là que vivent les tests
+data/        Room (entités = modèles métier), DataStore, CsvCodec, CsvText, NameCsv,
+             repositories
 scanner/     CameraX + ML Kit + NFC, aucune dépendance à l'UI
 export/      écriture du .csv en cache + Intent de partage
 update/      mise à jour par les releases GitHub : le seul code qui touche au réseau
 ```
 
 Hors de l'application, à la racine du dépôt : `ocrbench/` (banc de mesure des moteurs
-OCR) et `verif-maj/` (vérification de la mise à jour sur émulateur). Chacun a son
-`README.md` et son workflow ; ni l'un ni l'autre n'entre dans l'APK.
+OCR), `verif-maj/` (vérification de la mise à jour sur émulateur) et `verif-noms/`
+(mise à jour par-dessus la version précédente, puis noms, sur émulateur). Chacun a son
+`README.md` et son workflow ; aucun n'entre dans l'APK. `docs/previews/` garde les
+aperçus soumis à l'utilisateur avant le code.
 
 Le détail complet (arbre des packages, schéma des tables, pipeline de scan) est dans
 `consignes/workflow.md`. Ce fichier-ci ne le duplique pas.
@@ -229,6 +232,21 @@ temps d'une image. Ne pas rouvrir ce chantier sans une mesure nouvelle — sur l
 le banc `ocrbench/`. Ce qui pèse vraiment, c'est la résolution d'analyse, et le 720p
 actuel est le meilleur compromis mesuré.
 
+### Un nom n'est jamais écrit par le scan
+
+Depuis la décision 36, chaque numéro peut porter un nom (`scan_items.assignedName`,
+« qui a quoi »). Il vient de la main de l'utilisateur ou d'un `.csv` importé, **jamais
+du scan** : le chemin critique n'en sait rien, et Scanner comme Comparer ne connaissent
+que les numéros — limite posée par l'utilisateur. Le nom est mis en forme à l'écriture
+(`AssignedName.normalize`), comme les valeurs. Un import montre toujours son résumé
+avant d'écrire, et un numéro du fichier absent du dossier n'y entre pas.
+
+### La base ne se vide jamais pour une mise à jour
+
+La base est en version 2 depuis la 1.13. Toute évolution du schéma passe par une
+migration écrite dans `ScanListDatabase.MIGRATIONS`, sans repli destructif, et par
+`DatabaseMigrationTest` : les dossiers du téléphone sont les seules copies.
+
 ### Le réseau ne sert qu'à la mise à jour
 
 L'application reste utilisable hors-ligne de bout en bout. `update/UpdateRepository` est
@@ -280,12 +298,19 @@ lorsqu'il y en a un. Plusieurs défauts réels n'ont été trouvés que comme ç
 débordement de `PreviewView`, la chasse fixe qui contaminait tous les champs de saisie, le
 snackbar en violet Material hors charte.
 
+**Sans émulateur du tout, un écran se voit quand même** (depuis le 2026-12-02) : les
+tests Robolectric le dessinent en PNG sous `app/build/captures/`
+(`capture/FolderCapturesTest`), à la taille du téléphone de référence — 384 dp, police à
+115 %, mesures dans `consignes/outils.md` § 1 bis, à reprendre pour tout aperçu. Limites
+dans `outils.md` § 6 quater.
+
 **Sans poste Windows, un émulateur existe quand même** (depuis le 2026-11-09) : les
 machines de GitHub Actions donnent accès à KVM, ce qu'une session cloud n'a pas. Un
 workflow y démarre un émulateur Android 14, y installe l'APK et pilote l'écran par
 `adb` ; `uiautomator dump` rend les textes affichés, que la session relit dans le journal
-du run. Deux exemples à reprendre : `verif-maj/` (parcours d'écrans, voir `ui.py`) et
-`ocrbench/` (test instrumenté). Méthode et pièges : `consignes/outils.md` § 6 bis.
+du run. Trois exemples à reprendre : `verif-maj/` (parcours d'écrans, voir `ui.py`),
+`verif-noms/` (base de la version précédente, captures d'écran rendues dans le journal)
+et `ocrbench/` (test instrumenté). Méthode et pièges : `consignes/outils.md` § 6 bis.
 
 `consignes/workflow.md` § 8 donne la méthode complète sur le poste (découverte du display,
 injection de données en base par `run-as` + `sqlite3`). Trois pièges à connaître :
@@ -315,9 +340,10 @@ mail, fonction Comparer complète, finitions de la phase 9 (permission caméra b
 rotation suivie par l'analyse, OCR au repos hors capture, icône à thème). Depuis la 1.12
 (2026-11-09) : **son réservé aux scans réussis** (décision 33) et **mise à jour intégrée
 par les releases GitHub** (décision 34, phase 12 de `workflow.md`) ; moteur OCR comparé
-à un moteur en Rust sur émulateur et **conservé** (décision 35, phase 13). **239 tests,
-0 échec, aucun avertissement de
-compilation** (vérifié le 2026-11-09). **Piège de navigation** : une route fixe ne doit
+à un moteur en Rust sur émulateur et **conservé** (décision 35, phase 13). Depuis la
+1.13 (2026-12-02) : **noms attribués aux numéros, « qui a quoi », avec import depuis un
+.csv** (décision 36, phase 14) et texte des boutons en demi-gras (décision 37). Nombre
+de tests et état de la chaîne : tableau du § 8 de `consignes/outils.md`, qui fait foi. **Piège de navigation** : une route fixe ne doit
 jamais correspondre au modèle d'une autre (`scan/new` ouvrait l'écran `scan/{mode}`,
 correctif 1.9) — `RoutesTest` le vérifie. Aucune coquille ne subsiste dans l'application.
 

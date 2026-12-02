@@ -168,11 +168,12 @@ object CsvCodec {
      * pratiquement jamais a "valeur" ou "reference", le faux positif est negligeable.
      */
     fun isLikelyHeader(row: List<String>): Boolean {
-        val first = row.firstOrNull()?.let(::normalize) ?: return false
+        val first = row.firstOrNull()?.let(::headerKey) ?: return false
         return first in HEADER_KEYWORDS
     }
 
-    private fun normalize(raw: String): String =
+    /** Intitule de colonne ramene a sa forme de comparaison : minuscules, sans accent. */
+    fun headerKey(raw: String): String =
         Normalizer.normalize(raw.trim().lowercase(), Normalizer.Form.NFD)
             .replace(Regex("\\p{InCombiningDiacriticalMarks}+"), "")
 

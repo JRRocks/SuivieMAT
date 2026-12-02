@@ -93,6 +93,15 @@ class FolderDetailViewModel @Inject constructor(
         lastDeletedState.value = null
     }
 
+    /** Noms deja saisis dans tous les dossiers, proposes a la saisie d'un nom. */
+    val knownNames: StateFlow<List<String>> = scanRepository.observeAssignedNames()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Attribue [name] a la ligne ; un nom vide le retire. */
+    fun assignName(item: ScanItemEntity, name: String) = viewModelScope.launch {
+        scanRepository.assignName(item, name)
+    }
+
     fun rename(name: String) = viewModelScope.launch {
         folderRepository.rename(folderId, name)
     }

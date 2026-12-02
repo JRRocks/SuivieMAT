@@ -13,7 +13,12 @@ import java.util.Locale
  */
 object ScanCsvBuilder {
 
-    val HEADER = listOf("valeur", "mode", "symbologie", "date_scan")
+    /**
+     * « nom » vient juste apres le numero (decision 36) : c'est la colonne que
+     * l'utilisateur remplit dans un tableur avant de reimporter le fichier, elle doit
+     * se trouver sous ses yeux, pas apres trois colonnes techniques.
+     */
+    val HEADER = listOf("valeur", "nom", "mode", "symbologie", "date_scan")
 
     /**
      * Format ISO plutot que le format francais : il se trie correctement dans un
@@ -31,6 +36,7 @@ object ScanCsvBuilder {
         listOf(HEADER) + items.sortedBy { it.scannedAt }.map { item ->
             listOf(
                 item.value,
+                item.assignedName.orEmpty(),
                 item.mode.label,
                 item.symbology.orEmpty(),
                 TIMESTAMP.format(Date(item.scannedAt)),

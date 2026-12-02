@@ -1,0 +1,149 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=384"><title>Q2 · Saisir le nom</title>
+<style>
+@font-face{font-family:SourceSans3;src:url('../../../app/src/main/res/font/source_sans_3.ttf');font-weight:200 900;}
+@font-face{font-family:SourceCodePro;src:url('../../../app/src/main/res/font/source_code_pro.ttf');font-weight:200 900;}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#05070d}
+.t{min-width:0}
+.t-headlineLarge{font-family:SourceSans3;font-weight:700;font-size:34.000px;line-height:40.000px;padding-block:4.208px;}
+.t-headlineMedium{font-family:SourceSans3;font-weight:700;font-size:30.000px;line-height:36.000px;padding-block:3.360px;}
+.t-headlineSmall{font-family:SourceSans3;font-weight:700;font-size:26.000px;line-height:31.200px;padding-block:2.912px;}
+.t-titleLarge{font-family:SourceSans3;font-weight:700;font-size:23.500px;line-height:29.909px;padding-block:1.777px;}
+.t-titleMedium{font-family:SourceSans3;font-weight:200;font-size:19.800px;line-height:26.400px;padding-block:0.898px;}
+.t-titleSmall{font-family:SourceSans3;font-weight:700;font-size:17.250px;line-height:23.000px;padding-block:0.782px;}
+.t-bodyLarge{font-family:SourceSans3;font-weight:400;font-size:18.950px;line-height:25.638px;padding-block:0.673px;}
+.t-bodyMedium{font-family:SourceSans3;font-weight:400;font-size:17.250px;line-height:24.150px;padding-block:0.207px;}
+.t-bodySmall{font-family:SourceSans3;font-weight:400;font-size:16.400px;line-height:22.257px;padding-block:0.548px;}
+.t-labelLarge{font-family:SourceSans3;font-weight:200;font-size:18.100px;line-height:22.625px;padding-block:1.575px;}
+.t-labelMedium{font-family:SourceSans3;font-weight:200;font-size:16.400px;line-height:21.086px;padding-block:1.134px;}
+.t-labelSmall{font-family:SourceSans3;font-weight:200;font-size:13.800px;line-height:18.400px;padding-block:0.626px;}
+.t-scanValue{font-family:SourceCodePro;font-weight:600;font-size:20.800px;line-height:28.463px;margin-block:-1.159px;}
+.t-pattern{font-family:SourceCodePro;font-weight:500;font-size:18.950px;line-height:26.753px;margin-block:-1.466px;}
+.t-nameBold{font-family:SourceSans3;font-weight:700;font-size:19.800px;line-height:26.400px;padding-block:0.898px;}
+.t-valueSmall{font-family:SourceCodePro;font-weight:500;font-size:16.400px;line-height:22.257px;margin-block:-0.821px;}
+
+.screen{width:384px;background:var(--background);color:var(--onSurface);position:relative;overflow:hidden;font-family:SourceSans3}
+.col{display:flex;flex-direction:column}
+.row{display:flex;flex-direction:row}
+.shell{background:var(--shell);color:var(--shellContent)}
+.iconrow{height:56px;padding:0 4px;display:flex;align-items:center}
+.iconbtn{width:48px;height:48px;display:flex;align-items:center;justify-content:center}
+.btn{display:flex;align-items:center;justify-content:center;border-radius:16px}
+.btn .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn-primary{min-height:56px;padding:0 16px;background:var(--primary);color:var(--onPrimary)}
+.btn-secondary{min-height:50px;padding:0 12px;background:var(--secondaryContainer);color:var(--onSecondaryContainer)}
+.card{background:var(--surface);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
+.divider{height:1px;background:var(--outlineVariant)}
+.textbtn{min-height:48px;padding:0 12px;display:flex;align-items:center;color:var(--primary)}
+
+.planche{width:384px;background:#000;color:#fff;font-family:SourceSans3}
+.pq{padding:20px 16px 14px;background:#000}
+.pq h1{font:700 23px/28px SourceSans3;margin-bottom:6px}
+.pq p{font:400 15.5px/21px SourceSans3;color:#c3c9d6}
+.pv{padding:18px 16px 8px;background:#000}
+.pv .let{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;padding:0 9px;border-radius:15px;background:#fff;color:#000;font:700 17px/1 SourceSans3;margin-right:9px;vertical-align:middle}
+.pv .let.now{background:#3a4152;color:#fff;font-size:13px;letter-spacing:.04em}
+.pv .nom{font:700 18px/24px SourceSans3;vertical-align:middle}
+.pv .rec{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:10px;background:#1f6f3c;color:#fff;font:700 12.5px/18px SourceSans3;vertical-align:middle}
+.pv p{font:400 15px/20px SourceSans3;color:#c3c9d6;margin-top:7px}
+.frag{background:var(--background);color:var(--onSurface);padding:14px 16px;position:relative}
+.frag.plein{padding:0}
+.fin{height:18px;background:#000}
+.note{padding:10px 16px 0;background:#000;font:400 14px/19px SourceSans3;color:#9aa3b5}
+.semi .t-labelLarge{font-weight:600}body{margin:0}</style>
+<div id="cap" class="planche" style="--background:#0F1422;--surface:#171D2E;--onSurface:#E6EAF4;--onSurfaceVariant:#A9B3CC;--primary:#AFC2F5;--onPrimary:#10224D;--primaryContainer:#2B3F75;--onPrimaryContainer:#DCE3F8;--secondaryContainer:#2B3F75;--onSecondaryContainer:#DCE3F8;--outline:#8790A8;--outlineVariant:#2C3550;--shell:#1C2C5A;--shellContent:#FFFFFF;--shellVariant:#B9C5E6;--surfaceContainerLow:#141A2A;--surfaceContainer:#171D2E;--surfaceContainerHigh:#1E2537;--surfaceContainerHighest:#252D42;--error:#FFB4AB;--scrim:rgba(0,0,0,0.32);--inverseSurface:#E6EAF4;--inverseOnSurface:#121A2E;--shadow:0 1px 2px rgba(0,0,0,.5);--fieldBg:var(--background);"><div class="pq"><h1>Q2 · Que se passe-t-il quand tu touches une ligne ?</h1><p>Pourquoi : donner un nom doit prendre un seul appui. Ici tu viens de toucher le numéro sans nom ; le clavier est ouvert.</p></div>
+<div class="pv"><span class="let">A</span><span class="nom">Une petite fenêtre</span><span class="rec">recommandé</span><p>Comme « Renommer le dossier ». Les noms déjà saisis sont proposés : un appui sur l’un d’eux l’attribue et ferme.</p></div>
+<div class="frag plein" style=""><div class="screen col" style="height:832px">
+  <div class="shell col">
+  <div style="height:32.4px"></div>
+  <div class="iconrow"><div class="iconbtn"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></div><div style="flex:1"></div><div class="iconbtn"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg></div></div>
+  <div class="row" style="padding:0 20px 16px 20px;align-items:flex-end">
+    <div class="col" style="flex:1;min-width:0"><div class="t t-headlineSmall" style="">Radios</div><div class="t t-bodyLarge" style="color:var(--shellVariant);">Créé le 02/12/2026 à 08h15 · OCR</div></div>
+    <div style="width:12px;flex:none"></div><div class="col" style="align-items:flex-end;flex:none"><div class="t t-headlineMedium" style="">3</div><div class="t t-bodyMedium" style="color:var(--shellVariant);">éléments</div></div>
+  </div>
+</div>
+  <div class="col" style="padding:16px;gap:8px">
+    <div class="btn btn-primary"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M14 10H3v2h11v-2zm0-4H3v2h11V6zm4 8v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zM3 16h7v-2H3v2z"/></svg><div style="width:8px;flex:none"></div><div class="t t-labelLarge" style="">Reprendre le scan</div></div>
+    <div class="row" style="gap:8px"><div style="flex:1;min-width:0"><div class="btn btn-secondary" style="padding:0 8px;"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg><div style="width:8px;flex:none"></div><div class="t t-labelLarge" style="">Consulter</div></div></div><div style="flex:1;min-width:0"><div class="btn btn-secondary" style="padding:0 8px;"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M16 5l-1.42 1.42-1.59-1.59V16h-1.98V4.83L9.42 6.42 8 5l4-4 4 4zm4 5v11c0 1.1-.9 2-2 2H6c-1.11 0-2-.9-2-2V10c0-1.11.89-2 2-2h3v2H6v11h12V10h-3V8h3c1.1 0 2 .89 2 2z"/></svg><div style="width:8px;flex:none"></div><div class="t t-labelLarge" style="">Exporter en .csv</div></div></div></div>
+    
+    <div class="row" style="padding-top:12px;align-items:center">
+    <div class="t t-titleSmall" style="color:var(--onSurfaceVariant);flex:1;padding-left:4px">Dernières valeurs</div>
+    <div class="textbtn"><div class="t t-labelLarge" style="">Tout voir</div></div></div>
+    
+    <div class="card col"><div class="col" style="min-height:52px;padding:10px 18px;justify-content:center">
+    <div class="row" style="align-items:flex-start;gap:12px"><div class="t t-nameBold" style="flex:1">DURAND Paul</div><div class="t t-bodyMedium" style="color:var(--onSurfaceVariant);flex:none;padding-top:3px">02/12 08:22:49</div></div>
+    <div class="t t-valueSmall" style="color:var(--onSurfaceVariant);">000 000 271 604 318 C</div></div><div class="divider"></div><div class="col" style="min-height:52px;padding:10px 18px;justify-content:center">
+    <div class="row" style="align-items:flex-start;gap:12px"><div class="t t-nameBold" style="flex:1">LEFEBVRE Jean-Baptiste</div><div class="t t-bodyMedium" style="color:var(--onSurfaceVariant);flex:none;padding-top:3px">02/12 08:15:50</div></div>
+    <div class="t t-valueSmall" style="color:var(--onSurfaceVariant);">000 000 271 604 325 C</div></div><div class="divider"></div><div class="row" style="min-height:52px;padding:8px 18px;align-items:center">
+    <div class="col" style="flex:1;min-width:0"><div class="t t-scanValue" style="">000 000 271 604 349 C</div><div class="row" style="align-items:center;gap:6px;color:var(--primary);padding-top:2px"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg><div class="t t-bodyMedium" style="">Ajouter un nom</div></div></div><div class="t t-bodyMedium" style="color:var(--onSurfaceVariant);flex:none">02/12 08:14:12</div></div></div>
+  </div>
+  <div style="position:absolute;inset:0;background:rgba(0,0,0,.6)"></div><div style="position:absolute;left:28px;top:150px;width:328px;background:var(--surfaceContainerHigh);--fieldBg:var(--surfaceContainerHigh);border-radius:28px;padding:24px;box-shadow:0 8px 24px rgba(0,0,0,.5)">
+    <div class="t t-headlineSmall" style="">Attribuer un nom</div>
+    <div class="t t-valueSmall" style="color:var(--onSurfaceVariant);margin-top:6px">000 000 271 604 349 C</div>
+    <div style="height:14px"></div>
+    <div style="position:relative;margin-top:8px">
+    <div style="border:2px solid var(--primary);border-radius:8px;min-height:56px;padding:0 15px;display:flex;align-items:center;gap:8px">
+      <div class="row" style="flex:1;min-width:0;align-items:center"><div class="t t-bodyLarge" style=""></div><div style="width:2px;height:22px;background:var(--primary);margin-left:1px"></div></div>
+      
+    </div>
+    <div style="position:absolute;top:-10px;left:12px;padding:0 4px;background:var(--fieldBg);color:var(--primary);font:400 13.8px/18px SourceSans3">Nom</div>
+  </div>
+    <div class="t t-bodySmall" style="color:var(--onSurfaceVariant);margin-top:14px">Déjà saisis</div>
+    <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:8px"><div style="height:32px;border:1px solid var(--outlineVariant);border-radius:14px;padding:0 14px;display:flex;align-items:center;color:var(--onSurfaceVariant)"><div class="t t-labelLarge" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">DURAND Paul</div></div><div style="height:32px;border:1px solid var(--outlineVariant);border-radius:14px;padding:0 14px;display:flex;align-items:center;color:var(--onSurfaceVariant)"><div class="t t-labelLarge" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">LEFEBVRE Jean-Baptiste</div></div><div style="height:32px;border:1px solid var(--outlineVariant);border-radius:14px;padding:0 14px;display:flex;align-items:center;color:var(--onSurfaceVariant)"><div class="t t-labelLarge" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">MOREAU Léa</div></div><div style="height:32px;border:1px solid var(--outlineVariant);border-radius:14px;padding:0 14px;display:flex;align-items:center;color:var(--onSurfaceVariant)"><div class="t t-labelLarge" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">DUBOIS Hugo</div></div></div>
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:20px;margin-right:-8px;margin-bottom:-6px"><div style="min-height:40px;padding:0 12px;display:flex;align-items:center;color:var(--primary)"><div class="t t-labelLarge" style="">Annuler</div></div><div style="min-height:40px;padding:0 12px;display:flex;align-items:center;color:var(--primary)"><div class="t t-labelLarge" style="">Valider</div></div></div></div><div style="position:absolute;left:0;right:0;bottom:0"><div class="col" style="height:262px;background:#14171d;padding:10px 4px 26px;gap:8px">
+    <div class="row" style="gap:5px;padding:0 0px;flex:1"><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div></div><div class="row" style="gap:5px;padding:0 0px;flex:1"><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div></div><div class="row" style="gap:5px;padding:0 34px;flex:1"><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div></div>
+    <div class="row" style="gap:5px;flex:1"><div style="flex:1.5;background:#2a2f3a;border-radius:6px"></div><div style="flex:5;background:#2a2f3a;border-radius:6px"></div><div style="flex:1.5;background:var(--primary);border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--onPrimary)"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div></div>
+  </div></div>
+</div></div>
+<div class="pv"><span class="let">B</span><span class="nom">Une feuille qui monte du bas</span><p>Comme les fenêtres de formules. Le champ est plus près du pouce ; elle cache davantage la liste.</p></div>
+<div class="frag plein" style=""><div class="screen col" style="height:832px">
+  <div class="shell col">
+  <div style="height:32.4px"></div>
+  <div class="iconrow"><div class="iconbtn"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></div><div style="flex:1"></div><div class="iconbtn"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg></div></div>
+  <div class="row" style="padding:0 20px 16px 20px;align-items:flex-end">
+    <div class="col" style="flex:1;min-width:0"><div class="t t-headlineSmall" style="">Radios</div><div class="t t-bodyLarge" style="color:var(--shellVariant);">Créé le 02/12/2026 à 08h15 · OCR</div></div>
+    <div style="width:12px;flex:none"></div><div class="col" style="align-items:flex-end;flex:none"><div class="t t-headlineMedium" style="">3</div><div class="t t-bodyMedium" style="color:var(--shellVariant);">éléments</div></div>
+  </div>
+</div>
+  <div class="col" style="padding:16px;gap:8px">
+    <div class="btn btn-primary"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M14 10H3v2h11v-2zm0-4H3v2h11V6zm4 8v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zM3 16h7v-2H3v2z"/></svg><div style="width:8px;flex:none"></div><div class="t t-labelLarge" style="">Reprendre le scan</div></div>
+    <div class="row" style="gap:8px"><div style="flex:1;min-width:0"><div class="btn btn-secondary" style="padding:0 8px;"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg><div style="width:8px;flex:none"></div><div class="t t-labelLarge" style="">Consulter</div></div></div><div style="flex:1;min-width:0"><div class="btn btn-secondary" style="padding:0 8px;"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M16 5l-1.42 1.42-1.59-1.59V16h-1.98V4.83L9.42 6.42 8 5l4-4 4 4zm4 5v11c0 1.1-.9 2-2 2H6c-1.11 0-2-.9-2-2V10c0-1.11.89-2 2-2h3v2H6v11h12V10h-3V8h3c1.1 0 2 .89 2 2z"/></svg><div style="width:8px;flex:none"></div><div class="t t-labelLarge" style="">Exporter en .csv</div></div></div></div>
+    
+    <div class="row" style="padding-top:12px;align-items:center">
+    <div class="t t-titleSmall" style="color:var(--onSurfaceVariant);flex:1;padding-left:4px">Dernières valeurs</div>
+    <div class="textbtn"><div class="t t-labelLarge" style="">Tout voir</div></div></div>
+    
+    <div class="card col"><div class="col" style="min-height:52px;padding:10px 18px;justify-content:center">
+    <div class="row" style="align-items:flex-start;gap:12px"><div class="t t-nameBold" style="flex:1">DURAND Paul</div><div class="t t-bodyMedium" style="color:var(--onSurfaceVariant);flex:none;padding-top:3px">02/12 08:22:49</div></div>
+    <div class="t t-valueSmall" style="color:var(--onSurfaceVariant);">000 000 271 604 318 C</div></div><div class="divider"></div><div class="col" style="min-height:52px;padding:10px 18px;justify-content:center">
+    <div class="row" style="align-items:flex-start;gap:12px"><div class="t t-nameBold" style="flex:1">LEFEBVRE Jean-Baptiste</div><div class="t t-bodyMedium" style="color:var(--onSurfaceVariant);flex:none;padding-top:3px">02/12 08:15:50</div></div>
+    <div class="t t-valueSmall" style="color:var(--onSurfaceVariant);">000 000 271 604 325 C</div></div><div class="divider"></div><div class="row" style="min-height:52px;padding:8px 18px;align-items:center">
+    <div class="col" style="flex:1;min-width:0"><div class="t t-scanValue" style="">000 000 271 604 349 C</div><div class="row" style="align-items:center;gap:6px;color:var(--primary);padding-top:2px"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg><div class="t t-bodyMedium" style="">Ajouter un nom</div></div></div><div class="t t-bodyMedium" style="color:var(--onSurfaceVariant);flex:none">02/12 08:14:12</div></div></div>
+  </div>
+  <div style="position:absolute;inset:0;background:rgba(0,0,0,.6)"></div><div style="position:absolute;left:0;right:0;bottom:0">
+    <div style="background:var(--surfaceContainerLow);--fieldBg:var(--surfaceContainerLow);border-radius:28px 28px 0 0;padding-top:10px">
+      <div style="width:32px;height:4px;border-radius:2px;background:var(--onSurfaceVariant);opacity:.4;margin:6px auto 12px"></div>
+      <div class="row" style="padding:0 8px 4px 20px;align-items:center"><div class="t t-nameBold" style="flex:1;font-size:19.8px">Attribuer un nom</div><div class="iconbtn"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></div></div>
+      <div style="padding:0 20px 12px">
+        <div class="t t-valueSmall" style="color:var(--onSurfaceVariant);">000 000 271 604 349 C</div>
+        <div style="height:10px"></div>
+        <div style="position:relative;margin-top:8px">
+    <div style="border:2px solid var(--primary);border-radius:8px;min-height:56px;padding:0 15px;display:flex;align-items:center;gap:8px">
+      <div class="row" style="flex:1;min-width:0;align-items:center"><div class="t t-bodyLarge" style=""></div><div style="width:2px;height:22px;background:var(--primary);margin-left:1px"></div></div>
+      
+    </div>
+    <div style="position:absolute;top:-10px;left:12px;padding:0 4px;background:var(--fieldBg);color:var(--primary);font:400 13.8px/18px SourceSans3">Nom</div>
+  </div>
+        <div class="t t-titleSmall" style="color:var(--onSurfaceVariant);margin-top:14px;padding-left:4px">Déjà saisis</div>
+      </div>
+      <div style="padding:0 16px 12px"><div class="card col"><div class="row" style="min-height:52px;padding:0 18px;align-items:center;gap:14px"><div style="color:var(--primary);display:flex"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg></div><div class="t t-bodyLarge" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1">DURAND Paul</div></div><div class="divider"></div><div class="row" style="min-height:52px;padding:0 18px;align-items:center;gap:14px"><div style="color:var(--primary);display:flex"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg></div><div class="t t-bodyLarge" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1">LEFEBVRE Jean-Baptiste</div></div><div class="divider"></div><div class="row" style="min-height:52px;padding:0 18px;align-items:center;gap:14px"><div style="color:var(--primary);display:flex"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg></div><div class="t t-bodyLarge" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1">MOREAU Léa</div></div></div></div>
+      <div class="divider"></div>
+      <div style="padding:12px 16px;background:var(--surface)"><div class="btn btn-primary"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg><div style="width:8px;flex:none"></div><div class="t t-labelLarge" style="">Valider</div></div></div>
+    </div>
+    <div class="col" style="height:262px;background:#14171d;padding:10px 4px 26px;gap:8px">
+    <div class="row" style="gap:5px;padding:0 0px;flex:1"><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div></div><div class="row" style="gap:5px;padding:0 0px;flex:1"><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div></div><div class="row" style="gap:5px;padding:0 34px;flex:1"><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div><div style="flex:1;background:#2a2f3a;border-radius:6px"></div></div>
+    <div class="row" style="gap:5px;flex:1"><div style="flex:1.5;background:#2a2f3a;border-radius:6px"></div><div style="flex:5;background:#2a2f3a;border-radius:6px"></div><div style="flex:1.5;background:var(--primary);border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--onPrimary)"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div></div>
+  </div>
+  </div>
+</div></div>
+<div class="note">Dans les deux cas : toucher une ligne qui a déjà un nom rouvre la même fenêtre, le nom déjà dedans, pour le corriger. Champ vidé puis « Valider » : le nom est retiré. Les noms proposés sont ceux déjà saisis dans tes dossiers ; ils se filtrent pendant la frappe.</div><div class="fin"></div></div></html>

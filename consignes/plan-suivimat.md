@@ -9,9 +9,9 @@
 > propositions du § 11 ci-dessous. Une proposition validée y est reportée **par ajout de
 > ligne**, jamais en réécrivant une décision existante.
 >
-> Créé le : 2026-09-24 — dernière mise à jour : 2026-11-09, *l'APK déclare des
-> permissions réseau depuis l'origine (ML Kit), constat C8 ; mise à jour intégrée par les
-> releases GitHub, à arbitrer avant distribution* (§ 0, § 2, § 10)
+> Créé le : 2026-09-24 — dernière mise à jour : 2026-12-02, *des noms de personnes
+> entrent dans les dossiers de scan (1.13) : C4 et le point RGPD s'y appliquent ; la
+> migration 1 → 2 est consommée* (§ 15)
 
 ---
 
@@ -290,6 +290,10 @@ Points de conception :
 Montée de version de la base **1 → 2**, avec migration (le schéma est exporté dans
 `app/schemas/` et `room-testing` est déjà en dépendance : la migration se teste). C'est
 aussi l'occasion prévue par la décision 15 de **supprimer `intruder_entries`**.
+
+> **Depuis le 2026-12-02, la base est déjà en version 2** (noms attribués, décision 36
+> de `contexte.md`) et `intruder_entries` est supprimée : lire ici « 2 → 3 ». La façon
+> de tester une migration est en place (`DatabaseMigrationTest`, `outils.md` § 6 quater).
 
 ### `referentiel_versions`
 | Colonne | Type | Note |
@@ -588,7 +592,7 @@ ont été supprimés du code avec leurs tests : cette voie est refermée.
 | S2 | **Prototype poste comptable** | Kit Excel sur fichiers spécimens, **testé sur le vrai poste** : import en texte, vérification de chaîne, continuité, tri, synthèse, génération du référentiel | S1 | M | ⬜ À faire |
 | S3 | **Correctifs du socle** | **C6 clé de signature (avant toute installation chez un magasinier)**, C1 injection CSV, C4 sauvegarde, C2 encodage d'import, C3 horodatage UTC, C7 ABI selon U9 | S0 | S | ⬜ À faire |
 | S4 | **Référentiel dans l'application** | Tables, import versionné et contrôlé, « Ouvrir avec », résumé avant remplacement, historique des versions | S1 | M | ⬜ À faire |
-| S5 | **Journal en ajout seul** | Table, triggers SQL, séquence, chaîne de hash, annulation, migration 1 → 2 (et retrait d'`intruder_entries`) | S1 | M | ⬜ À faire |
+| S5 | **Journal en ajout seul** | Table, triggers SQL, séquence, chaîne de hash, annulation, migration 1 → 2 (et retrait d'`intruder_entries`) — *devenue 2 → 3 le 2026-12-02, la table étant déjà retirée (§ 15)* | S1 | M | ⬜ À faire |
 | S6 | **Écran Inventaire** | Scan du parent → liste des enfants → saisie des quantités → clôture | S4, S5 | L | ⬜ À faire |
 | S7 | **Export par lots** | Plage de séquences, nommage, évènement `EXPORT`, envoi | S5 | S | ⬜ À faire |
 | S8 | **Enrôlement et sécurité** | Identifiant d'appareil, enrôlement de la carte (§ 10 ter), identification à l'ouverture de session, verrou applicatif (D15), contrôle de l'heure automatique (D16), clé HMAC (si D3 = 2), procédure de distribution et de sortie d'un magasinier | S0 | M | ⬜ À faire |
@@ -612,4 +616,5 @@ Ce qui est vérifiable où :
 | 2026-09-24 | **Premières réponses de l'utilisateur.** Téléphones **personnels** (Q1) ; VBA déjà utilisé et fonctionnel (Q4) ; `.csv` d'une messagerie personnelle vers Outlook pro vérifié (Q3, Q9) ; identification par **carte à puce**, sans clé privée, comme couche de vérification. Conséquences : nouvelle section § 10 bis (téléphones personnels : l'application porte seule les garanties qu'un MDM aurait imposées) et § 10 ter (identification par carte, trois niveaux — le défi-réponse ne demande **pas** de détenir la clé privée) ; C1 et C4 deviennent prioritaires ; deux nouveaux constats, **C6 (aucune clé de signature : chaque mise à jour effacerait le journal)** et C7 (release arm64 seulement) ; décisions D13–D17, questions Q10–Q11 et U9–U10 ajoutées ; Q7 caduque. S0 passe en cours. **Aucune décision validée, aucun code modifié.** |
 | 2026-09-24 à 25 | **Écran « Test du badge » : construit, testé, puis retiré.** À la demande de l'utilisateur, un écran de diagnostic (décision 22) a exploré une identification aux niveaux 2 (certificat) et 3 (défi-réponse) sur le badge des magasiniers, sans jamais envoyer de code PIN. Les tests physiques ont montré que ce badge est une **carte CIMS** (ministère des Armées) : son authenticité ne peut pas être vérifiée par cette application, l'IGC qui la gère étant interne au ministère. **Décision du 2026-09-25 : identification arrêtée au niveau 1** (lecture d'UID, via le mode NFC déjà existant, sans code nouveau), **écran de diagnostic et toute sa logique retirés du code** (`domain/card/`, `ui/cardtest/`, `scanner/CardTestReader.kt` supprimés). Voir § 10 ter. |
 | 2026-09-25 | **D10 validée : SuivieMAT devient une application distincte de ScanList.** L'utilisateur confirme que ScanList est une application indépendante, gardée en l'état — les deux se seraient superposées sous l'ancien `applicationId` hérité du projet d'origine. `applicationId` → `com.suiviemat.app`, nom affiché → « SuivieMAT » (décision 23 de `contexte.md`). |
+| 2026-12-02 | **Noms de personnes dans les dossiers de scan, et base en version 2.** La version 1.13 (décision 36 de `contexte.md`, demandée par l'utilisateur) permet d'attribuer un nom à chaque numéro d'un dossier et l'exporte dans le `.csv`. Trois conséquences pour ce plan, **sans qu'aucune de ses décisions ne soit modifiée** : (1) les dossiers de scan portent désormais des **données personnelles** : le constat C4 (`allowBackup`, la base part dans la sauvegarde Google du téléphone) et le point RGPD du § 10 ne concernent plus seulement le futur journal ; (2) la **migration 1 → 2 est consommée** par cette fonction, avec le retrait d'`intruder_entries` : le journal de l'étape S5 demandera une migration **2 → 3** ; (3) le constat **C2** (import décodé en UTF-8 seul) est levé pour l'import des noms, qui lit aussi le Windows-1252 et l'UTF-16 d'Excel (`CsvText`), mais **reste ouvert** pour l'import de référence de Comparer, laissé tel quel à la demande de l'utilisateur. |
 | 2026-11-09 | **Constat C8 et mise à jour intégrée.** En ajoutant une mise à jour de l'application par les releases GitHub (décision 34 de `contexte.md`, demandée par l'utilisateur), l'examen de l'APK 1.11 a montré qu'il déclarait **déjà** `INTERNET` et `ACCESS_NETWORK_STATE`, apportées par ML Kit : « aucune permission réseau » (§ 2, § 4.1) n'était vrai que du manifeste écrit. Notes de correction ajoutées aux § 2 et § 4.1, constat C8 au § 10, deux points au § 0 (permissions réseau de la version distribuée ; mise à jour intégrée face à la clé de release). **Aucune décision du plan n'est modifiée** : deux arbitrages de plus attendent l'utilisateur avant la distribution. |

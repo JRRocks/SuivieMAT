@@ -1,0 +1,85 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=384"><title>Q1 · Afficher le nom</title>
+<style>
+@font-face{font-family:SourceSans3;src:url('../../../app/src/main/res/font/source_sans_3.ttf');font-weight:200 900;}
+@font-face{font-family:SourceCodePro;src:url('../../../app/src/main/res/font/source_code_pro.ttf');font-weight:200 900;}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#05070d}
+.t{min-width:0}
+.t-headlineLarge{font-family:SourceSans3;font-weight:700;font-size:34.000px;line-height:40.000px;padding-block:4.208px;}
+.t-headlineMedium{font-family:SourceSans3;font-weight:700;font-size:30.000px;line-height:36.000px;padding-block:3.360px;}
+.t-headlineSmall{font-family:SourceSans3;font-weight:700;font-size:26.000px;line-height:31.200px;padding-block:2.912px;}
+.t-titleLarge{font-family:SourceSans3;font-weight:700;font-size:23.500px;line-height:29.909px;padding-block:1.777px;}
+.t-titleMedium{font-family:SourceSans3;font-weight:200;font-size:19.800px;line-height:26.400px;padding-block:0.898px;}
+.t-titleSmall{font-family:SourceSans3;font-weight:700;font-size:17.250px;line-height:23.000px;padding-block:0.782px;}
+.t-bodyLarge{font-family:SourceSans3;font-weight:400;font-size:18.950px;line-height:25.638px;padding-block:0.673px;}
+.t-bodyMedium{font-family:SourceSans3;font-weight:400;font-size:17.250px;line-height:24.150px;padding-block:0.207px;}
+.t-bodySmall{font-family:SourceSans3;font-weight:400;font-size:16.400px;line-height:22.257px;padding-block:0.548px;}
+.t-labelLarge{font-family:SourceSans3;font-weight:200;font-size:18.100px;line-height:22.625px;padding-block:1.575px;}
+.t-labelMedium{font-family:SourceSans3;font-weight:200;font-size:16.400px;line-height:21.086px;padding-block:1.134px;}
+.t-labelSmall{font-family:SourceSans3;font-weight:200;font-size:13.800px;line-height:18.400px;padding-block:0.626px;}
+.t-scanValue{font-family:SourceCodePro;font-weight:600;font-size:20.800px;line-height:28.463px;margin-block:-1.159px;}
+.t-pattern{font-family:SourceCodePro;font-weight:500;font-size:18.950px;line-height:26.753px;margin-block:-1.466px;}
+.t-nameBold{font-family:SourceSans3;font-weight:700;font-size:19.800px;line-height:26.400px;padding-block:0.898px;}
+.t-valueSmall{font-family:SourceCodePro;font-weight:500;font-size:16.400px;line-height:22.257px;margin-block:-0.821px;}
+
+.screen{width:384px;background:var(--background);color:var(--onSurface);position:relative;overflow:hidden;font-family:SourceSans3}
+.col{display:flex;flex-direction:column}
+.row{display:flex;flex-direction:row}
+.shell{background:var(--shell);color:var(--shellContent)}
+.iconrow{height:56px;padding:0 4px;display:flex;align-items:center}
+.iconbtn{width:48px;height:48px;display:flex;align-items:center;justify-content:center}
+.btn{display:flex;align-items:center;justify-content:center;border-radius:16px}
+.btn .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn-primary{min-height:56px;padding:0 16px;background:var(--primary);color:var(--onPrimary)}
+.btn-secondary{min-height:50px;padding:0 12px;background:var(--secondaryContainer);color:var(--onSecondaryContainer)}
+.card{background:var(--surface);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
+.divider{height:1px;background:var(--outlineVariant)}
+.textbtn{min-height:48px;padding:0 12px;display:flex;align-items:center;color:var(--primary)}
+
+.planche{width:384px;background:#000;color:#fff;font-family:SourceSans3}
+.pq{padding:20px 16px 14px;background:#000}
+.pq h1{font:700 23px/28px SourceSans3;margin-bottom:6px}
+.pq p{font:400 15.5px/21px SourceSans3;color:#c3c9d6}
+.pv{padding:18px 16px 8px;background:#000}
+.pv .let{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;padding:0 9px;border-radius:15px;background:#fff;color:#000;font:700 17px/1 SourceSans3;margin-right:9px;vertical-align:middle}
+.pv .let.now{background:#3a4152;color:#fff;font-size:13px;letter-spacing:.04em}
+.pv .nom{font:700 18px/24px SourceSans3;vertical-align:middle}
+.pv .rec{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:10px;background:#1f6f3c;color:#fff;font:700 12.5px/18px SourceSans3;vertical-align:middle}
+.pv p{font:400 15px/20px SourceSans3;color:#c3c9d6;margin-top:7px}
+.frag{background:var(--background);color:var(--onSurface);padding:14px 16px;position:relative}
+.frag.plein{padding:0}
+.fin{height:18px;background:#000}
+.note{padding:10px 16px 0;background:#000;font:400 14px/19px SourceSans3;color:#9aa3b5}
+.semi .t-labelLarge{font-weight:600}body{margin:0}</style>
+<div id="cap" class="planche" style="--background:#0F1422;--surface:#171D2E;--onSurface:#E6EAF4;--onSurfaceVariant:#A9B3CC;--primary:#AFC2F5;--onPrimary:#10224D;--primaryContainer:#2B3F75;--onPrimaryContainer:#DCE3F8;--secondaryContainer:#2B3F75;--onSecondaryContainer:#DCE3F8;--outline:#8790A8;--outlineVariant:#2C3550;--shell:#1C2C5A;--shellContent:#FFFFFF;--shellVariant:#B9C5E6;--surfaceContainerLow:#141A2A;--surfaceContainer:#171D2E;--surfaceContainerHigh:#1E2537;--surfaceContainerHighest:#252D42;--error:#FFB4AB;--scrim:rgba(0,0,0,0.32);--inverseSurface:#E6EAF4;--inverseOnSurface:#121A2E;--shadow:0 1px 2px rgba(0,0,0,.5);--fieldBg:var(--background);"><div class="pq"><h1>Q1 · Comment afficher le nom ?</h1><p>Pourquoi : tu veux lire « qui a quoi ». Trois numéros en exemple : un nom court, un nom long, et un numéro encore sans nom.</p></div>
+<div class="pv"><span class="let now">AUJOURD’HUI</span><span class="nom">Le numéro seul</span></div>
+<div class="frag" style=""><div class="card col"><div class="row" style="min-height:52px;padding:8px 18px;align-items:center">
+    <div class="t t-scanValue" style="flex:1">000 000 271 604 318 C</div><div class="t t-bodyMedium" style="color:var(--onSurfaceVariant);flex:none">02/12 08:22:49</div></div><div class="divider"></div><div class="row" style="min-height:52px;padding:8px 18px;align-items:center">
+    <div class="t t-scanValue" style="flex:1">000 000 271 604 325 C</div><div class="t t-bodyMedium" style="color:var(--onSurfaceVariant);flex:none">02/12 08:15:50</div></div><div class="divider"></div><div class="row" style="min-height:52px;padding:8px 18px;align-items:center">
+    <div class="t t-scanValue" style="flex:1">000 000 271 604 349 C</div><div class="t t-bodyMedium" style="color:var(--onSurfaceVariant);flex:none">02/12 08:14:12</div></div></div></div>
+<div class="pv"><span class="let">A</span><span class="nom">Nom en grand, numéro en petit</span><span class="rec">recommandé</span><p>On lit qui, puis quoi, et la ligne garde la hauteur d’aujourd’hui. Le numéro n’est jamais coupé.</p></div>
+<div class="frag" style=""><div class="card col"><div class="col" style="min-height:52px;padding:10px 18px;justify-content:center">
+    <div class="row" style="align-items:flex-start;gap:12px"><div class="t t-nameBold" style="flex:1">DURAND Paul</div><div class="t t-bodyMedium" style="color:var(--onSurfaceVariant);flex:none;padding-top:3px">02/12 08:22:49</div></div>
+    <div class="t t-valueSmall" style="color:var(--onSurfaceVariant);">000 000 271 604 318 C</div></div><div class="divider"></div><div class="col" style="min-height:52px;padding:10px 18px;justify-content:center">
+    <div class="row" style="align-items:flex-start;gap:12px"><div class="t t-nameBold" style="flex:1">LEFEBVRE Jean-Baptiste</div><div class="t t-bodyMedium" style="color:var(--onSurfaceVariant);flex:none;padding-top:3px">02/12 08:15:50</div></div>
+    <div class="t t-valueSmall" style="color:var(--onSurfaceVariant);">000 000 271 604 325 C</div></div><div class="divider"></div><div class="row" style="min-height:52px;padding:8px 18px;align-items:center">
+    <div class="col" style="flex:1;min-width:0"><div class="t t-scanValue" style="">000 000 271 604 349 C</div><div class="row" style="align-items:center;gap:6px;color:var(--primary);padding-top:2px"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg><div class="t t-bodyMedium" style="">Ajouter un nom</div></div></div><div class="t t-bodyMedium" style="color:var(--onSurfaceVariant);flex:none">02/12 08:14:12</div></div></div></div>
+<div class="pv"><span class="let">B</span><span class="nom">Le nom remplace le numéro</span><p>Le plus épuré. Mais le numéro ne se voit plus ici : il faut toucher la ligne ou ouvrir « Consulter ».</p></div>
+<div class="frag" style=""><div class="card col"><div class="row" style="min-height:52px;padding:10px 18px;align-items:center;gap:12px">
+    <div class="t t-nameBold" style="flex:1">DURAND Paul</div><div class="t t-bodyMedium" style="color:var(--onSurfaceVariant);flex:none">02/12 08:22:49</div></div><div class="divider"></div><div class="row" style="min-height:52px;padding:10px 18px;align-items:center;gap:12px">
+    <div class="t t-nameBold" style="flex:1">LEFEBVRE Jean-Baptiste</div><div class="t t-bodyMedium" style="color:var(--onSurfaceVariant);flex:none">02/12 08:15:50</div></div><div class="divider"></div><div class="row" style="min-height:52px;padding:8px 18px;align-items:center">
+    <div class="col" style="flex:1;min-width:0"><div class="t t-scanValue" style="">000 000 271 604 349 C</div><div class="row" style="align-items:center;gap:6px;color:var(--primary);padding-top:2px"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg><div class="t t-bodyMedium" style="">Ajouter un nom</div></div></div><div class="t t-bodyMedium" style="color:var(--onSurfaceVariant);flex:none">02/12 08:14:12</div></div></div></div>
+<div class="pv"><span class="let">C</span><span class="nom">Nom au-dessus, numéro gardé en grand</span><p>Le numéro reste lisible de loin. Chaque ligne prend plus de place.</p></div>
+<div class="frag" style=""><div class="card col"><div class="col" style="min-height:52px;padding:10px 18px;justify-content:center">
+    <div class="t t-nameBold" style="">DURAND Paul</div>
+    <div class="row" style="align-items:center"><div class="t t-scanValue" style="flex:1">000 000 271 604 318 C</div><div class="t t-bodyMedium" style="color:var(--onSurfaceVariant);flex:none">02/12 08:22:49</div></div></div><div class="divider"></div><div class="col" style="min-height:52px;padding:10px 18px;justify-content:center">
+    <div class="t t-nameBold" style="">LEFEBVRE Jean-Baptiste</div>
+    <div class="row" style="align-items:center"><div class="t t-scanValue" style="flex:1">000 000 271 604 325 C</div><div class="t t-bodyMedium" style="color:var(--onSurfaceVariant);flex:none">02/12 08:15:50</div></div></div><div class="divider"></div><div class="row" style="min-height:52px;padding:8px 18px;align-items:center">
+    <div class="col" style="flex:1;min-width:0"><div class="t t-scanValue" style="">000 000 271 604 349 C</div><div class="row" style="align-items:center;gap:6px;color:var(--primary);padding-top:2px"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg><div class="t t-bodyMedium" style="">Ajouter un nom</div></div></div><div class="t t-bodyMedium" style="color:var(--onSurfaceVariant);flex:none">02/12 08:14:12</div></div></div></div>
+<div class="pv"><span class="let">+</span><span class="nom">Dans « Consulter », la liste complète</span><p>Même présentation que la variante choisie (ici A). Toucher la ligne ouvre le nom ; copier et supprimer ne changent pas.</p></div>
+<div class="frag plein" style=""><div class="col"><div class="divider"></div><div class="row" style="min-height:68px;padding:8px 4px 8px 20px;align-items:center">
+    <div class="col" style="flex:1;min-width:0"><div class="t t-nameBold" style="">DURAND Paul</div><div class="t t-valueSmall" style="color:var(--onSurfaceVariant);">000 000 271 604 318 C</div><div class="t t-bodySmall" style="color:var(--onSurfaceVariant);">OCR · 02/12 08:22:49</div></div>
+    <div class="iconbtn" style="color:var(--onSurfaceVariant)"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg></div><div class="iconbtn" style="color:var(--onSurfaceVariant)"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></div></div><div class="divider"></div><div class="row" style="min-height:68px;padding:8px 4px 8px 20px;align-items:center">
+    <div class="col" style="flex:1;min-width:0"><div class="t t-scanValue" style="">000 000 271 604 349 C</div><div class="row" style="align-items:center;gap:6px;color:var(--primary);padding-top:2px"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg><div class="t t-bodyMedium" style="">Ajouter un nom</div></div><div class="t t-bodySmall" style="color:var(--onSurfaceVariant);">OCR · 02/12 08:14:12</div></div>
+    <div class="iconbtn" style="color:var(--onSurfaceVariant)"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg></div><div class="iconbtn" style="color:var(--onSurfaceVariant)"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></div></div><div class="divider"></div></div></div>
+<div class="note">Écrans reconstruits d’après le code et ta capture, à la largeur et à la taille de police de ton téléphone. Noms et numéros inventés.</div><div class="fin"></div></div></html>

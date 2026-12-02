@@ -66,6 +66,11 @@ data class ScanItemEntity(
     /** Regex ayant produit la valeur, en mode OCR. */
     val regexRuleId: Long? = null,
     val scannedAt: Long,
+    /**
+     * Nom attribue a ce numero : qui detient le materiel (decision 36). Saisi a la main
+     * ou importe d'un .csv, jamais par le scan ; null tant que personne n'est designe.
+     */
+    val assignedName: String? = null,
 )
 
 /** Formule regex saisie a la volee puis enregistree pour un futur scan OCR. */
@@ -118,40 +123,6 @@ data class ReferenceEntryEntity(
     val label: String? = null,
     val state: ReferenceState = ReferenceState.MISSING,
     val matchedAt: Long? = null,
-)
-
-/**
- * Table dormante.
- *
- * Elle recevait les valeurs lues hors de la liste de reference, du temps ou celles-ci
- * constituaient un troisieme etat. L'utilisateur a tranche : une valeur inconnue de la
- * liste n'est pas prise en compte, donc plus rien n'est ecrit ici.
- *
- * L'entite reste declaree pour ne pas changer l'empreinte du schema Room, ce qui
- * imposerait une migration destructive a l'application deja installee. A supprimer au
- * prochain changement de version de base.
- */
-@Entity(
-    tableName = "intruder_entries",
-    foreignKeys = [
-        ForeignKey(
-            entity = ComparisonSessionEntity::class,
-            parentColumns = ["id"],
-            childColumns = ["sessionId"],
-            onDelete = ForeignKey.CASCADE,
-        ),
-    ],
-    indices = [
-        Index(value = ["sessionId", "value"], unique = true),
-        Index(value = ["sessionId"]),
-    ],
-)
-data class IntruderEntryEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val sessionId: Long,
-    val value: String,
-    val mode: ScanMode,
-    val scannedAt: Long,
 )
 
 /** Projection d'un dossier enrichie de son nombre d'elements, pour la liste deroulante. */

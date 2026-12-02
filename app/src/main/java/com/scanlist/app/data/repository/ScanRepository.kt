@@ -5,6 +5,11 @@ import com.scanlist.app.data.db.dao.ScanItemDao
 import com.scanlist.app.data.db.entity.ScanItemEntity
 import com.scanlist.app.domain.model.ScanMode
 import com.scanlist.app.domain.model.ScanValue
+import com.scanlist.app.domain.names.AssignedName
+import com.scanlist.app.domain.names.NameImport
+import com.scanlist.app.domain.names.NameImportPlan
+import com.scanlist.app.domain.names.NameRow
+import com.scanlist.app.domain.names.NamedItem
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -114,6 +119,36 @@ class ScanRepository @Inject constructor(
         val id = scanItemDao.insertIgnore(item)
         if (id != -1L) folderDao.touch(item.folderId, System.currentTimeMillis())
         return id != -1L
+    }
+
+    /**
+     * Attribue un nom a une ligne ; un nom vide le retire. Le nom est mis en forme ici,
+     * a l'ecriture, comme les valeurs : la saisie et l'import produisent la meme chaine.
+     */
+    suspend fun assignName(item: ScanItemEntity, rawName: String?) {
+        val name = AssignedName.normalize(rawName)
+        if (name == item.assignedName) return
+        scanItemDao.setAssignedName(item.id, name)
+        folderDao.touch(item.folderId, System.currentTimeMillis())
+    }
+
+    /** Les noms deja saisis, tous dossiers confondus. */
+    fun observeAssignedNames(): Flow<List<String>> = scanItemDao.observeAssignedNames()
+
+    /** Ce qu'un import de noms ferait a ce dossier, sans rien ecrire. */
+    suspend fun planNameImport(folderId: Long, rows: List<NameRow>): NameImportPlan =
+        NameImport.plan(
+            scanItemDao.getByFolder(folderId).map { NamedItem(it.id, it.value, it.assignedName) },
+            rows,
+        )
+
+    /** Ecrit les noms d'un plan deja montre a l'utilisateur. Renvoie leur nombre. */
+    suspend fun applyNameImport(folderId: Long, plan: NameImportPlan): Int {
+        if (!plan.hasChanges) return 0
+        val names = plan.changes.associate { it.itemId to it.newName }
+        scanItemDao.setAssignedNames(names)
+        folderDao.touch(folderId, System.currentTimeMillis())
+        return names.size
     }
 
     suspend fun clearFolder(folderId: Long) {

@@ -104,9 +104,4 @@ interface ComparisonDao {
         "SELECT COUNT(*) FROM reference_entries WHERE sessionId = :sessionId AND state = 'FOUND'",
     )
     fun observeFoundCount(sessionId: Long): Flow<Int>
-
-    // La table intruder_entries n'est plus alimentee : une valeur lue hors de la liste
-    // de reference n'est pas prise en compte par la comparaison. Elle reste declaree
-    // dans le schema pour ne pas imposer une migration destructive aux installations
-    // existantes ; elle pourra disparaitre au prochain changement de version.
 }
