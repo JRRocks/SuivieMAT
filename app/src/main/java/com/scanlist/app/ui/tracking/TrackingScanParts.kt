@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -216,4 +218,41 @@ internal fun TrackedRow(movement: TrackedMovement) {
             overflow = TextOverflow.Ellipsis,
         )
     }
+}
+
+/**
+ * Un numero lu en perception n'est pas dans le dossier. L'utilisateur a choisi de l'y
+ * ajouter, mais sur confirmation : une lecture de travers creerait sinon un article
+ * toute seule. Le numero est montre en grand, dans la chasse fixe des valeurs, pour
+ * etre compare a l'etiquette avant d'appuyer.
+ */
+@Composable
+internal fun UnknownArticleDialog(
+    value: String,
+    holder: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            NoWindowAnimation()
+            Text(stringResource(R.string.tracking_add_title))
+        },
+        text = {
+            Column {
+                Text(value, style = ScanValueTextStyle, color = MaterialTheme.colorScheme.onSurface)
+                Spacer(Modifier.height(10.dp))
+                Text(stringResource(R.string.tracking_add_text, holder))
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(stringResource(R.string.tracking_add_confirm))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+        },
+    )
 }

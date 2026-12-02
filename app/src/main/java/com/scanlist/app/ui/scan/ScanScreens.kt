@@ -76,6 +76,7 @@ import com.scanlist.app.ui.theme.compareColors
 import com.scanlist.app.ui.tracking.HolderDialog
 import com.scanlist.app.ui.tracking.HolderStrip
 import com.scanlist.app.ui.tracking.TrackedRow
+import com.scanlist.app.ui.tracking.UnknownArticleDialog
 import com.scanlist.app.ui.tracking.labelRes
 import com.scanlist.app.ui.update.AppVersionFooter
 import java.text.SimpleDateFormat
@@ -173,6 +174,7 @@ fun ScanScreen(
     val askingHolder by viewModel.askingHolder.collectAsStateWithLifecycle()
     val tracked by viewModel.tracked.collectAsStateWithLifecycle()
     val knownNames by viewModel.knownNames.collectAsStateWithLifecycle()
+    val pendingAddition by viewModel.pendingAddition.collectAsStateWithLifecycle()
     val folderName by viewModel.folderName.collectAsStateWithLifecycle()
     val sessionName by viewModel.sessionName.collectAsStateWithLifecycle()
     val references by viewModel.references.collectAsStateWithLifecycle()
@@ -429,6 +431,15 @@ fun ScanScreen(
             onConfirm = viewModel::setHolder,
             // Sans nom, pas de perception : fermer la fenetre referme l'ecran.
             onDismiss = { if (!viewModel.dismissHolder()) onBack() },
+        )
+    }
+
+    pendingAddition?.let { pending ->
+        UnknownArticleDialog(
+            value = pending.value,
+            holder = pending.name,
+            onConfirm = viewModel::confirmAddition,
+            onDismiss = viewModel::dismissAddition,
         )
     }
 

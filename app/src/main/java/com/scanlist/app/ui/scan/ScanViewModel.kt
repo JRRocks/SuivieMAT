@@ -23,6 +23,7 @@ import com.scanlist.app.domain.model.MovementKind
 import com.scanlist.app.domain.model.ScanMode
 import com.scanlist.app.domain.names.AssignedName
 import com.scanlist.app.domain.regex.RegexRuleEngine
+import com.scanlist.app.domain.tracking.StockArticle
 import com.scanlist.app.domain.tracking.StockEngine
 import com.scanlist.app.domain.tracking.StockOutcome
 import com.scanlist.app.scanner.BarcodeAnalyzer
@@ -88,6 +89,18 @@ data class TrackedMovement(
     /** Rang dans ce scan : cle stable de la liste, un meme article pouvant y revenir. */
     val order: Int,
     val value: String,
+    val name: String,
+    val at: Long,
+)
+
+/**
+ * Un numero lu en perception et absent du dossier, en attente de la reponse de
+ * l'utilisateur : il n'entre dans le dossier que sur confirmation (decision 38).
+ */
+data class PendingAddition(
+    val value: String,
+    val symbology: String?,
+    /** La personne en cours au moment de la lecture : c'est a elle que partira l'article. */
     val name: String,
     val at: Long,
 )
@@ -217,6 +230,14 @@ class ScanViewModel @Inject constructor(
 
     /** Les mouvements poses pendant ce scan, le plus recent en tete. */
     val tracked: StateFlow<List<TrackedMovement>> = trackedState.asStateFlow()
+
+    private val pendingAdditionState = MutableStateFlow<PendingAddition?>(null)
+
+    /**
+     * Numero absent du dossier, lu en perception : la fenetre de confirmation est
+     * ouverte, et rien d'autre ne se lit tant qu'elle l'est.
+     */
+    val pendingAddition: StateFlow<PendingAddition?> = pendingAdditionState.asStateFlow()
 
     /**
      * Vrai quand une lecture peut devenir un mouvement. Volatile : ecrit depuis le
@@ -373,7 +394,7 @@ class ScanViewModel @Inject constructor(
         val fresh = confirmed.filter { debouncer.accept(it.value) }
         if (fresh.isEmpty()) return
         if (isTracking) {
-            launchTracking(fresh.map { it.value })
+            launchTracking(fresh)
             return
         }
 
@@ -402,7 +423,7 @@ class ScanViewModel @Inject constructor(
         if (isTracking && !trackingOpen) return
         if (!debouncer.accept(tag.value)) return
         if (isTracking) {
-            launchTracking(listOf(tag.value))
+            launchTracking(listOf(ConsensusCandidate(tag.value, tag.symbology)))
             return
         }
 
@@ -447,7 +468,7 @@ class ScanViewModel @Inject constructor(
         val fresh = confirmed.filter { debouncer.accept(it.value) }
         if (fresh.isEmpty()) return
         if (isTracking) {
-            launchTracking(fresh.map { it.value })
+            launchTracking(fresh)
             return
         }
 
@@ -535,31 +556,51 @@ class ScanViewModel @Inject constructor(
      * la lecture (« la date est automatique au moment du scan »), puis l'ecriture part
      * sur le scope du ViewModel.
      */
-    private fun launchTracking(values: List<String>) {
+    private fun launchTracking(reads: List<ConsensusCandidate>) {
         val kind = tracking ?: return
         val name = holderState.value
         val at = System.currentTimeMillis()
-        viewModelScope.launch { track(kind, values, name, at) }
+        viewModelScope.launch { track(kind, reads, name, at) }
     }
 
     /**
      * Le verdict est rendu en memoire, l'ecriture suit. Plusieurs articles dans la meme
      * image donnent plusieurs mouvements : « une ligne par code » vaut aussi ici.
      */
-    private suspend fun track(kind: MovementKind, values: List<String>, name: String?, at: Long) {
+    private suspend fun track(
+        kind: MovementKind,
+        reads: List<ConsensusCandidate>,
+        name: String?,
+        at: Long,
+    ) {
         val current = ensureStock() ?: return
         val outcomes = stockMutex.withLock {
-            values.map { value ->
+            reads.map { read ->
                 when (kind) {
-                    MovementKind.PERCEPTION -> current.perceive(value, name)
-                    MovementKind.REINTEGRATION -> current.reintegrate(value)
+                    MovementKind.PERCEPTION -> current.perceive(read.value, name)
+                    MovementKind.REINTEGRATION -> current.reintegrate(read.value)
                 }
             }
         }
         outcomes.forEach { outcome ->
             trackingRepository.persist(initialFolderId, outcome, at = at)
         }
-        publishTracking(outcomes, at)
+        if (publishTracking(outcomes, at)) return
+
+        // Aucun mouvement dans cette image. En perception, un numero absent du dossier
+        // peut y entrer, mais seulement si l'utilisateur le confirme (decision 38) : une
+        // lecture de travers ne doit pas creer un article toute seule. Un seul a la fois.
+        if (kind != MovementKind.PERCEPTION || name == null) return
+        val index = outcomes.indexOfFirst { it is StockOutcome.Unknown }
+        if (index < 0) return
+        val unknown = outcomes[index] as StockOutcome.Unknown
+        pendingAdditionState.value = PendingAddition(
+            value = unknown.value,
+            symbology = reads[index].symbology,
+            name = name,
+            at = at,
+        )
+        refreshTrackingGate()
     }
 
     /**
@@ -575,15 +616,16 @@ class ScanViewModel @Inject constructor(
      * Signature de retour d'une lecture du suivi. Un seul signal par image, comme
      * ailleurs : un mouvement pose s'entend et se lit, c'est la confirmation attendue.
      */
-    private fun publishTracking(outcomes: List<StockOutcome>, at: Long) {
+    private fun publishTracking(outcomes: List<StockOutcome>, at: Long): Boolean {
         val perceived = outcomes.filterIsInstance<StockOutcome.Perceived>()
         val reintegrated = outcomes.filterIsInstance<StockOutcome.Reintegrated>()
 
-        when {
+        return when {
             perceived.isNotEmpty() -> {
                 feedback.success()
                 remember(perceived.map { it.value to it.name }, at)
                 lastEventState.value = ScanEvent.Perceived(perceived.first().value, perceived.size)
+                true
             }
 
             reintegrated.isNotEmpty() -> {
@@ -591,10 +633,14 @@ class ScanViewModel @Inject constructor(
                 remember(reintegrated.map { it.value to it.name }, at)
                 lastEventState.value =
                     ScanEvent.Reintegrated(reintegrated.first().value, reintegrated.size)
+                true
             }
 
-            // Refus, numero absent du dossier, valeur illisible : aucun mouvement.
-            else -> Unit
+            // Une lecture refusee — article deja percu, deja en stock — ne fait rien :
+            // ni son, ni vibration, ni bandeau. Regle de l'utilisateur (« un refus ne
+            // fait rien », decision 38), plus stricte ici que dans Scanner et Comparer,
+            // ou un doublon vibre encore. Ne pas y remettre de signal sans demande.
+            else -> false
         }
     }
 
@@ -641,9 +687,59 @@ class ScanViewModel @Inject constructor(
         return holderState.value != null
     }
 
+    /**
+     * « Ajouter » : le numero entre dans le dossier par le meme chemin qu'une capture
+     * de « Reprendre le scan » — meme mise en forme, meme regle de doublon —, puis part
+     * au nom de la personne en cours au moment de la lecture.
+     */
+    fun confirmAddition() {
+        val pending = pendingAdditionState.value ?: return
+        pendingAdditionState.value = null
+        viewModelScope.launch {
+            val result = scanRepository.record(
+                folderId = initialFolderId,
+                rawValue = pending.value,
+                mode = mode,
+                symbology = pending.symbology,
+                regexRuleId = activeRuleIdState.value,
+                scannedAt = pending.at,
+            )
+            when (result) {
+                is ScanRecordResult.Saved -> stockMutex.withLock {
+                    stock?.add(StockArticle(result.id, result.value, null))
+                }
+                // Entre dans le dossier entre-temps, par une autre voie : on repart de
+                // ce que dit la base plutot que de deviner.
+                is ScanRecordResult.Duplicate -> stockMutex.withLock { stock = null }
+                ScanRecordResult.Ignored -> Unit
+            }
+            track(
+                kind = MovementKind.PERCEPTION,
+                reads = listOf(ConsensusCandidate(pending.value, pending.symbology)),
+                name = pending.name,
+                at = pending.at,
+            )
+            refreshTrackingGate()
+        }
+    }
+
+    /** « Annuler » : rien n'est ecrit, la lecture reprend. */
+    fun dismissAddition() {
+        val pending = pendingAdditionState.value ?: return
+        pendingAdditionState.value = null
+        // Le numero est sans doute encore dans le champ : son verrou anti-rebond repart,
+        // pour que la fenetre ne se rouvre pas a l'instant ou elle se ferme.
+        debouncer.accept(pending.value)
+        consensus.reset()
+        consensusProgressState.value = 0f
+        refreshTrackingGate()
+    }
+
     private fun refreshTrackingGate() {
+        // Une fenetre ouverte, quelle qu'elle soit, suspend la lecture.
+        val blocked = askingHolderState.value || pendingAdditionState.value != null
         trackingOpen = when (tracking) {
-            MovementKind.PERCEPTION -> holderState.value != null && !askingHolderState.value
+            MovementKind.PERCEPTION -> holderState.value != null && !blocked
             MovementKind.REINTEGRATION -> true
             null -> false
         }

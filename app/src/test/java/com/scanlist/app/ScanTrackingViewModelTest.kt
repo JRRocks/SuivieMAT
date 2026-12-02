@@ -252,6 +252,119 @@ class ScanTrackingViewModelTest {
         assertTrue(vm.tracked.value.isEmpty())
     }
 
+    // ----------------------------------------- numero absent du dossier
+
+    private val inconnu = "000 000 271 604 400 C"
+
+    @Test
+    fun `un numero absent du dossier attend une confirmation et rien n est ecrit`() {
+        val vm = ecran(MovementKind.PERCEPTION)
+        vm.setHolder("DURAND Paul")
+
+        lire(vm, inconnu)
+        attendre("fenetre de confirmation") { vm.pendingAddition.value != null }
+
+        assertEquals(inconnu, vm.pendingAddition.value!!.value)
+        assertEquals("DURAND Paul", vm.pendingAddition.value!!.name)
+        assertEquals(3, noms().size)
+        assertTrue(journal().isEmpty())
+        // Fenetre ouverte : rien d'autre ne se lit.
+        lire(vm, radio1)
+        laisserPasser()
+        assertEquals(listOf(null, "MOREAU Léa", null), noms())
+    }
+
+    @Test
+    fun `confirmer ajoute le numero au dossier puis le fait percevoir`() {
+        val vm = ecran(MovementKind.PERCEPTION)
+        vm.setHolder("DURAND Paul")
+        lire(vm, " 000 000  271 604 400 C ")
+        attendre("fenetre de confirmation") { vm.pendingAddition.value != null }
+
+        vm.confirmAddition()
+        attendre("perception du numero ajoute") { vm.tracked.value.size == 1 }
+
+        assertNull(vm.pendingAddition.value)
+        val items = runBlocking { scans.getItems(folderId) }
+        // Entre dans le dossier comme une capture : mis en forme, avec le mode du scan.
+        val ajoute = items.single { it.value == inconnu }
+        assertEquals(ScanMode.NFC, ajoute.mode)
+        assertEquals("UID", ajoute.symbology)
+        assertEquals("DURAND Paul", ajoute.assignedName)
+        assertEquals(listOf(Triple(MovementKind.PERCEPTION, inconnu, "DURAND Paul")), journal().resume())
+        assertEquals(ScanEvent.Perceived(inconnu, 1), vm.lastEvent.value)
+        // La lecture a repris : l'article suivant part au meme nom.
+        lire(vm, radio1)
+        attendre("perception suivante") { vm.tracked.value.size == 2 }
+        assertEquals("DURAND Paul", noms()[0])
+    }
+
+    @Test
+    fun `annuler n ajoute rien et la lecture reprend`() {
+        val vm = ecran(MovementKind.PERCEPTION)
+        vm.setHolder("DURAND Paul")
+        lire(vm, inconnu)
+        attendre("fenetre de confirmation") { vm.pendingAddition.value != null }
+
+        vm.dismissAddition()
+
+        assertNull(vm.pendingAddition.value)
+        laisserPasser()
+        assertEquals(3, noms().size)
+        assertTrue(journal().isEmpty())
+        // Le numero encore dans le champ ne rouvre pas la fenetre a l'instant.
+        lire(vm, inconnu)
+        laisserPasser()
+        assertNull(vm.pendingAddition.value)
+        // Un article du dossier, lui, se lit de nouveau.
+        lire(vm, radio1)
+        attendre("perception") { vm.tracked.value.size == 1 }
+    }
+
+    @Test
+    fun `l article ajoute part a la personne en cours au moment de la lecture`() {
+        val vm = ecran(MovementKind.PERCEPTION)
+        vm.setHolder("DURAND Paul")
+        lire(vm, inconnu)
+        attendre("fenetre de confirmation") { vm.pendingAddition.value != null }
+        val lecture = vm.pendingAddition.value!!.at
+
+        vm.confirmAddition()
+        attendre("perception") { vm.tracked.value.size == 1 }
+
+        // La date du mouvement est celle de la lecture, pas celle de l'appui.
+        assertEquals(lecture, journal().single().movedAt)
+        assertEquals("DURAND Paul", journal().single().name)
+    }
+
+    @Test
+    fun `en reintegration un numero absent du dossier n ouvre aucune fenetre`() {
+        val vm = ecran(MovementKind.REINTEGRATION)
+
+        lire(vm, inconnu)
+        laisserPasser()
+
+        assertNull(vm.pendingAddition.value)
+        assertEquals(3, noms().size)
+    }
+
+    @Test
+    fun `une lecture refusee ne laisse aucun signe`() {
+        val perception = ecran(MovementKind.PERCEPTION)
+        perception.setHolder("DURAND Paul")
+        lire(perception, radio2)
+        laisserPasser()
+        // Ni bandeau, ni fenetre : « un refus ne fait rien ».
+        assertNull(perception.lastEvent.value)
+        assertNull(perception.pendingAddition.value)
+
+        val reintegration = ecran(MovementKind.REINTEGRATION)
+        lire(reintegration, radio1)
+        lire(reintegration, inconnu)
+        laisserPasser()
+        assertNull(reintegration.lastEvent.value)
+    }
+
     @Test
     fun `en reintegration l article lu rentre en stock sans demander de nom`() {
         val vm = ecran(MovementKind.REINTEGRATION)

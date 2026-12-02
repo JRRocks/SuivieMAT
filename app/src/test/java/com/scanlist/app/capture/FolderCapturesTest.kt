@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -53,6 +54,12 @@ import com.scanlist.app.ui.tracking.TrackingHistoryScreen
 import com.scanlist.app.ui.tracking.TrackingModeScreen
 import com.scanlist.app.ui.tracking.TrackingScreen
 import com.scanlist.app.ui.tracking.TrackingViewModel
+import com.scanlist.app.data.repository.CompareRepository
+import com.scanlist.app.data.repository.RegexRuleRepository
+import com.scanlist.app.scanner.DetectedNfcTag
+import com.scanlist.app.scanner.ScanFeedback
+import com.scanlist.app.ui.scan.ScanScreen
+import com.scanlist.app.ui.scan.ScanViewModel
 import com.scanlist.app.ui.theme.ScanListTheme
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -61,6 +68,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
@@ -454,5 +462,81 @@ class FolderCapturesTest {
         }
         attendre("1 en stock")
         capturer("19-suivi-noms-anciens")
+    }
+
+    private fun scanDuSuivi(id: Long, sens: MovementKind) = ScanViewModel(
+        SavedStateHandle(
+            mapOf(
+                Routes.ARG_MODE to ScanMode.NFC.name,
+                Routes.ARG_FOLDER_ID to id,
+                Routes.ARG_SESSION_ID to Routes.NO_ID,
+                Routes.ARG_TRACKING to sens.name,
+            ),
+        ),
+        scans,
+        folders,
+        RegexRuleRepository(db.regexRuleDao()),
+        CompareRepository(db.comparisonDao(), db.folderDao(), db.scanItemDao(), folders),
+        tracking,
+        SettingsDataStore(context),
+        ScanFeedback(context),
+    )
+
+    /**
+     * L'ecran de scan du suivi, en mode NFC : c'est le seul qui se dessine sans camera,
+     * et l'en-tete, le tiroir et le bandeau sont les memes dans les quatre modes. Les
+     * lectures arrivent par le meme appel que celui du lecteur NFC.
+     */
+    @Test
+    fun `scan du suivi en perception puis en reintegration`() {
+        val id = dossierSuivi()
+        cadre()
+
+        val perception = scanDuSuivi(id, MovementKind.PERCEPTION)
+        // La fenetre du nom ne se rend pas ici (champ de texte dans une fenetre, voir
+        // plus haut) : le nom est donne par le meme appel qu'elle.
+        perception.setHolder("DUBOIS Hugo")
+        afficher { ScanScreen(mode = ScanMode.NFC, onBack = {}, viewModel = perception) }
+        attendre("DUBOIS Hugo")
+        attendre("Changer")
+        capturer("21-scan-perception-avant")
+
+        perception.onNfcTagRead(DetectedNfcTag("000 000 271 604 349 C", "UID"))
+        attendreBandeau("Perçu : 000 000 271 604 349 C")
+        capturer("22-scan-perception")
+        compose.mainClock.autoAdvance = true
+
+        // Un numero absent du dossier : la fenetre de confirmation, sans champ de saisie,
+        // se rend ici.
+        perception.onNfcTagRead(DetectedNfcTag("000 000 271 604 400 C", "UID"))
+        attendreQue("fenetre d'ajout") { perception.pendingAddition.value != null }
+        attendre("Ajouter ce numéro ?")
+        capturerFenetre("24-numero-absent")
+        perception.dismissAddition()
+
+        val reintegration = scanDuSuivi(id, MovementKind.REINTEGRATION)
+        afficher { ScanScreen(mode = ScanMode.NFC, onBack = {}, viewModel = reintegration) }
+        attendre("Réintégration")
+        reintegration.onNfcTagRead(DetectedNfcTag("000 000 271 604 318 C", "UID"))
+        attendreBandeau("Réintégré : 000 000 271 604 318 C")
+        capturer("23-scan-reintegration")
+        compose.mainClock.autoAdvance = true
+    }
+
+    /**
+     * Attend le bandeau de la derniere lecture, horloge de Compose a l'arret : il
+     * s'efface seul apres un delai, et l'attente ordinaire fait avancer ce delai d'un
+     * trait — le bandeau disparaitrait avant d'etre vu. L'horloge reste a l'arret au
+     * retour, le temps de la capture ; a l'appelant de la relancer.
+     */
+    private fun attendreBandeau(texte: String) {
+        compose.mainClock.autoAdvance = false
+        val limite = System.currentTimeMillis() + 15_000
+        while (!present(texte)) {
+            if (System.currentTimeMillis() > limite) throw AssertionError("'$texte' : rien apres 15 s")
+            shadowOf(Looper.getMainLooper()).idle()
+            compose.mainClock.advanceTimeByFrame()
+            Thread.sleep(10)
+        }
     }
 }

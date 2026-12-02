@@ -386,6 +386,10 @@
     <string name="tracking_perceived">Perçu : %1$s</string>
     <string name="tracking_reintegrated">Réintégré : %1$s</string>
     <string name="tracking_codes">%1$d articles</string>
+    <!-- Numéro lu en perception et absent du dossier : ajout sur confirmation -->
+    <string name="tracking_add_title">Ajouter ce numéro ?</string>
+    <string name="tracking_add_text">Il n\'est pas dans le dossier. Il y sera ajouté, puis perçu par %1$s.</string>
+    <string name="tracking_add_confirm">Ajouter</string>
     <!-- Export d'un dossier suivi : deux fichiers -->
     <string name="export_file_names">Nom des fichiers</string>
     <string name="export_tracked_ready">2 fichiers : %1$s, %2$s</string>
