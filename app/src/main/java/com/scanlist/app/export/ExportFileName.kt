@@ -32,9 +32,32 @@ object ExportFileName {
 
     private val DATE_SUFFIX = SimpleDateFormat("yyyy-MM-dd_HHmm", Locale.FRANCE)
 
+    private val DAY = SimpleDateFormat("yyyy-MM-dd", Locale.FRANCE)
+
+    /** Le mot qui distingue les deux fichiers d'un dossier suivi (decision 38). */
+    const val INVENTORY = "inventaire"
+    const val JOURNAL = "journal"
+
     /** Nom propose par defaut : le nom du dossier, horodate. */
     fun suggest(folderName: String, at: Long = System.currentTimeMillis()): String =
         sanitize(folderName.trim() + "_" + DATE_SUFFIX.format(Date(at)))
+
+    /**
+     * Nom de l'un des deux fichiers d'un dossier suivi : le debut choisi par
+     * l'utilisateur, le mot qui dit lequel, la date du jour — « Radios inventaire
+     * 2026-12-02.csv ». Des espaces et non des tirets bas, a sa demande.
+     *
+     * La date ne porte pas l'heure : deux envois le meme jour se remplacent, deux envois
+     * a des jours differents se rangent cote a cote. Un debut trop long est raccourci,
+     * jamais le mot ni la date : ce sont eux qui disent ce qu'est le fichier.
+     */
+    fun tracked(base: String, kind: String, at: Long = System.currentTimeMillis()): String {
+        val suffix = " " + kind + " " + DAY.format(Date(at))
+        val stem = sanitize(base).removeSuffix(EXTENSION)
+            .take(MAX_BASE_LENGTH - suffix.length)
+            .trimEnd('.', ' ')
+        return stem + suffix + EXTENSION
+    }
 
     /**
      * Rend [raw] utilisable comme nom de fichier et garantit l'extension `.csv`.

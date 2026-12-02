@@ -4,6 +4,7 @@ import android.content.Context
 import com.scanlist.app.data.db.ScanListDatabase
 import com.scanlist.app.data.db.dao.ComparisonDao
 import com.scanlist.app.data.db.dao.FolderDao
+import com.scanlist.app.data.db.dao.MovementDao
 import com.scanlist.app.data.db.dao.RegexRuleDao
 import com.scanlist.app.data.db.dao.ScanItemDao
 import dagger.Module
@@ -33,4 +34,7 @@ object AppModule {
 
     @Provides
     fun provideComparisonDao(db: ScanListDatabase): ComparisonDao = db.comparisonDao()
+
+    @Provides
+    fun provideMovementDao(db: ScanListDatabase): MovementDao = db.movementDao()
 }

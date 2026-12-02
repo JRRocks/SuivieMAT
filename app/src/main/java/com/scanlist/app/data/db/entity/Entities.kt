@@ -7,6 +7,8 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.scanlist.app.domain.model.CompareSourceKind
 import com.scanlist.app.domain.model.FolderKind
+import com.scanlist.app.domain.model.MovementKind
+import com.scanlist.app.domain.model.MovementOrigin
 import com.scanlist.app.domain.model.ReferenceState
 import com.scanlist.app.domain.model.ScanMode
 
@@ -123,6 +125,50 @@ data class ReferenceEntryEntity(
     val label: String? = null,
     val state: ReferenceState = ReferenceState.MISSING,
     val matchedAt: Long? = null,
+)
+
+/**
+ * Une ligne du journal du suivi : un article est parti au nom de quelqu'un, ou est
+ * rentre en stock (decision 38).
+ *
+ * Le journal ne se corrige pas et ne s'efface pas : une erreur se rattrape par le
+ * mouvement inverse, et les deux lignes restent. L'article est designe par sa valeur et
+ * non par l'identifiant de sa ligne : supprimer un numero du dossier ne doit pas
+ * effacer ce qui lui est arrive. Le journal part seulement avec le dossier lui-meme.
+ */
+@Entity(
+    tableName = "movements",
+    foreignKeys = [
+        ForeignKey(
+            entity = FolderEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["folderId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [
+        Index(value = ["folderId", "value"]),
+        Index(value = ["folderId"]),
+    ],
+)
+data class MovementEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val folderId: Long,
+    /** Numero de l'article, tel qu'il est ecrit dans le dossier. */
+    val value: String,
+    val kind: MovementKind,
+    /** La personne : celle qui percoit, ou celle qui rend. */
+    val name: String,
+    val movedAt: Long,
+    val origin: MovementOrigin,
+)
+
+/** Ce qu'un mouvement change a une ligne du dossier, et les lignes de journal qui vont avec. */
+data class HolderChange(
+    val itemId: Long,
+    /** Le nouveau detenteur ; null remet l'article en stock. */
+    val holder: String?,
+    val movements: List<MovementEntity>,
 )
 
 /** Projection d'un dossier enrichie de son nombre d'elements, pour la liste deroulante. */

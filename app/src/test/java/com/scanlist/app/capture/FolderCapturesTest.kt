@@ -88,7 +88,7 @@ class FolderCapturesTest {
             .allowMainThreadQueries()
             .build()
         folders = FolderRepository(db.folderDao())
-        scans = ScanRepository(db.scanItemDao(), db.folderDao())
+        scans = ScanRepository(db.scanItemDao(), db.folderDao(), db.movementDao())
     }
 
     @After

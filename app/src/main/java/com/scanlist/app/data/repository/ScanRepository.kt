@@ -1,8 +1,12 @@
 package com.scanlist.app.data.repository
 
 import com.scanlist.app.data.db.dao.FolderDao
+import com.scanlist.app.data.db.dao.MovementDao
 import com.scanlist.app.data.db.dao.ScanItemDao
+import com.scanlist.app.data.db.entity.HolderChange
+import com.scanlist.app.data.db.entity.MovementEntity
 import com.scanlist.app.data.db.entity.ScanItemEntity
+import com.scanlist.app.domain.model.MovementOrigin
 import com.scanlist.app.domain.model.ScanMode
 import com.scanlist.app.domain.model.ScanValue
 import com.scanlist.app.domain.names.AssignedName
@@ -10,7 +14,9 @@ import com.scanlist.app.domain.names.NameImport
 import com.scanlist.app.domain.names.NameImportPlan
 import com.scanlist.app.domain.names.NameRow
 import com.scanlist.app.domain.names.NamedItem
+import com.scanlist.app.domain.tracking.NameChangeMovements
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -31,6 +37,7 @@ sealed interface ScanRecordResult {
 class ScanRepository @Inject constructor(
     private val scanItemDao: ScanItemDao,
     private val folderDao: FolderDao,
+    private val movementDao: MovementDao,
 ) {
 
     fun observeItems(folderId: Long): Flow<List<ScanItemEntity>> =
@@ -124,16 +131,36 @@ class ScanRepository @Inject constructor(
     /**
      * Attribue un nom a une ligne ; un nom vide le retire. Le nom est mis en forme ici,
      * a l'ecriture, comme les valeurs : la saisie et l'import produisent la meme chaine.
+     *
+     * Depuis la decision 38, ce nom est celui qui detient l'article : le poser ou le
+     * retirer a la main est un mouvement, ecrit au journal avec lui.
      */
     suspend fun assignName(item: ScanItemEntity, rawName: String?) {
         val name = AssignedName.normalize(rawName)
         if (name == item.assignedName) return
-        scanItemDao.setAssignedName(item.id, name)
-        folderDao.touch(item.folderId, System.currentTimeMillis())
+        val now = System.currentTimeMillis()
+        movementDao.move(
+            holderChange(
+                folderId = item.folderId,
+                itemId = item.id,
+                value = item.value,
+                oldName = item.assignedName,
+                newName = name,
+                origin = MovementOrigin.MANUAL,
+                at = now,
+            ),
+        )
+        folderDao.touch(item.folderId, now)
     }
 
-    /** Les noms deja saisis, tous dossiers confondus. */
-    fun observeAssignedNames(): Flow<List<String>> = scanItemDao.observeAssignedNames()
+    /**
+     * Les noms deja saisis, tous dossiers confondus : ceux qui detiennent un article, et
+     * ceux du journal — une personne qui a tout rendu reste proposee a la saisie.
+     */
+    fun observeAssignedNames(): Flow<List<String>> =
+        combine(scanItemDao.observeAssignedNames(), movementDao.observeNames()) { held, logged ->
+            (held + logged).distinct()
+        }
 
     /** Ce qu'un import de noms ferait a ce dossier, sans rien ecrire. */
     suspend fun planNameImport(folderId: Long, rows: List<NameRow>): NameImportPlan =
@@ -142,14 +169,51 @@ class ScanRepository @Inject constructor(
             rows,
         )
 
-    /** Ecrit les noms d'un plan deja montre a l'utilisateur. Renvoie leur nombre. */
+    /**
+     * Ecrit les noms d'un plan deja montre a l'utilisateur, et leurs mouvements au
+     * journal, d'un seul tenant. Renvoie le nombre de noms poses.
+     */
     suspend fun applyNameImport(folderId: Long, plan: NameImportPlan): Int {
         if (!plan.hasChanges) return 0
-        val names = plan.changes.associate { it.itemId to it.newName }
-        scanItemDao.setAssignedNames(names)
-        folderDao.touch(folderId, System.currentTimeMillis())
-        return names.size
+        val now = System.currentTimeMillis()
+        val changes = plan.changes.map { change ->
+            holderChange(
+                folderId = folderId,
+                itemId = change.itemId,
+                value = change.value,
+                oldName = change.oldName,
+                newName = change.newName,
+                origin = MovementOrigin.IMPORT,
+                at = now,
+            )
+        }
+        movementDao.moveAll(changes)
+        folderDao.touch(folderId, now)
+        return changes.size
     }
+
+    private fun holderChange(
+        folderId: Long,
+        itemId: Long,
+        value: String,
+        oldName: String?,
+        newName: String?,
+        origin: MovementOrigin,
+        at: Long,
+    ) = HolderChange(
+        itemId = itemId,
+        holder = newName,
+        movements = NameChangeMovements.of(oldName, newName).map { draft ->
+            MovementEntity(
+                folderId = folderId,
+                value = value,
+                kind = draft.kind,
+                name = draft.name,
+                movedAt = at,
+                origin = origin,
+            )
+        },
+    )
 
     suspend fun clearFolder(folderId: Long) {
         scanItemDao.deleteByFolder(folderId)

@@ -3,6 +3,8 @@ package com.scanlist.app.data.db
 import androidx.room.TypeConverter
 import com.scanlist.app.domain.model.CompareSourceKind
 import com.scanlist.app.domain.model.FolderKind
+import com.scanlist.app.domain.model.MovementKind
+import com.scanlist.app.domain.model.MovementOrigin
 import com.scanlist.app.domain.model.ReferenceState
 import com.scanlist.app.domain.model.ScanMode
 
@@ -35,4 +37,16 @@ class Converters {
 
     @TypeConverter
     fun stringToReferenceState(value: String): ReferenceState = ReferenceState.valueOf(value)
+
+    @TypeConverter
+    fun movementKindToString(value: MovementKind): String = value.name
+
+    @TypeConverter
+    fun stringToMovementKind(value: String): MovementKind = MovementKind.valueOf(value)
+
+    @TypeConverter
+    fun movementOriginToString(value: MovementOrigin): String = value.name
+
+    @TypeConverter
+    fun stringToMovementOrigin(value: String): MovementOrigin = MovementOrigin.valueOf(value)
 }

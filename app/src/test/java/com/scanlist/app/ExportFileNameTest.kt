@@ -96,4 +96,57 @@ class ExportFileNameTest {
         assertFalse(propose.contains(":"))
         assertTrue(propose.endsWith(".csv"))
     }
+
+    // ------------------------------------------------ dossier suivi (decision 38)
+
+    private fun jour(text: String): Long =
+        java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.FRANCE).parse(text)!!.time
+
+    @Test
+    fun `les deux fichiers d un dossier suivi portent son nom un mot et la date`() {
+        val at = jour("2026-12-02 08:30")
+
+        assertEquals(
+            "Radios inventaire 2026-12-02.csv",
+            ExportFileName.tracked("Radios", ExportFileName.INVENTORY, at),
+        )
+        assertEquals(
+            "Radios journal 2026-12-02.csv",
+            ExportFileName.tracked("Radios", ExportFileName.JOURNAL, at),
+        )
+    }
+
+    @Test
+    fun `un nom de dossier suivi ne porte aucun tiret bas`() {
+        val name = ExportFileName.tracked("Radios portatives", ExportFileName.INVENTORY, jour("2026-12-02 08:30"))
+
+        assertEquals("Radios portatives inventaire 2026-12-02.csv", name)
+        assertFalse(name.contains('_'))
+    }
+
+    @Test
+    fun `la date d un fichier suivi ne porte pas l heure`() {
+        // Deux envois le meme jour portent le meme nom : le second remplace le premier.
+        assertEquals(
+            ExportFileName.tracked("Radios", ExportFileName.JOURNAL, jour("2026-12-02 08:30")),
+            ExportFileName.tracked("Radios", ExportFileName.JOURNAL, jour("2026-12-02 17:45")),
+        )
+    }
+
+    @Test
+    fun `un debut interdit ou vide donne quand meme un nom de fichier suivi`() {
+        val at = jour("2026-12-02 08:30")
+
+        assertEquals("Radios AB inventaire 2026-12-02.csv", ExportFileName.tracked("Radios: A/B", ExportFileName.INVENTORY, at))
+        assertEquals("export journal 2026-12-02.csv", ExportFileName.tracked("  ", ExportFileName.JOURNAL, at))
+        assertEquals("Radios journal 2026-12-02.csv", ExportFileName.tracked("Radios.csv", ExportFileName.JOURNAL, at))
+    }
+
+    @Test
+    fun `un debut trop long est raccourci sans perdre le mot ni la date`() {
+        val name = ExportFileName.tracked("R".repeat(200), ExportFileName.INVENTORY, jour("2026-12-02 08:30"))
+
+        assertTrue(name.endsWith(" inventaire 2026-12-02.csv"))
+        assertEquals(80 + ".csv".length, name.length)
+    }
 }

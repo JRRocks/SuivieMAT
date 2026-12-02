@@ -47,7 +47,7 @@ class NameImportViewModelTest {
         db = Room.inMemoryDatabaseBuilder(context, ScanListDatabase::class.java)
             .allowMainThreadQueries()
             .build()
-        scans = ScanRepository(db.scanItemDao(), db.folderDao())
+        scans = ScanRepository(db.scanItemDao(), db.folderDao(), db.movementDao())
         folderId = db.folderDao().insert(FolderEntity(name = "Radios", createdAt = 1, updatedAt = 1))
         listOf(
             "000 000 271 604 318 C" to "DURAND Paul",

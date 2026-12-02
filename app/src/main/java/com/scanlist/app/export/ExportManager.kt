@@ -1,5 +1,6 @@
 package com.scanlist.app.export
 
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -12,6 +13,9 @@ import javax.inject.Singleton
 
 /** Fichier .csv genere, pret a etre partage. */
 data class ExportedFile(val uri: Uri, val fileName: String, val lineCount: Int)
+
+/** Un fichier a ecrire : son nom, deja assaini, et son contenu. */
+data class ExportDraft(val fileName: String, val csv: String, val lineCount: Int)
 
 @Singleton
 class ExportManager @Inject constructor(
@@ -43,6 +47,56 @@ class ExportManager @Inject constructor(
             fileName = fileName,
             lineCount = lineCount,
         )
+    }
+
+    /**
+     * Ecrit plusieurs fichiers pour un meme envoi (l'inventaire et le journal d'un
+     * dossier suivi). Tous, ou aucun : un echec sur le second ne doit pas laisser partir
+     * le premier seul.
+     */
+    fun writeAll(drafts: List<ExportDraft>): Result<List<ExportedFile>> = runCatching {
+        val directory = File(context.cacheDir, EXPORT_DIR).apply { mkdirs() }
+        purgeOldExports(directory)
+
+        drafts.map { draft ->
+            val file = File(directory, draft.fileName)
+            file.writeText(draft.csv, Charsets.UTF_8)
+            ExportedFile(
+                uri = FileProvider.getUriForFile(context, authority(), file),
+                fileName = draft.fileName,
+                lineCount = draft.lineCount,
+            )
+        }
+    }
+
+    /**
+     * Intention d'envoi de plusieurs pieces jointes, memes champs pre-remplis.
+     *
+     * `ACTION_SEND_MULTIPLE` est le seul moyen de joindre deux fichiers a un meme mail.
+     * Les URI sont aussi portes par le `ClipData` : c'est lui que la permission de
+     * lecture suit, pour chaque fichier et non pour le premier seulement.
+     */
+    fun shareIntent(exported: List<ExportedFile>, prefs: EmailPrefs): Intent {
+        if (exported.size == 1) return shareIntent(exported.first(), prefs)
+
+        val uris = ArrayList(exported.map { it.uri })
+        val send = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+            type = MIME_TYPE
+            putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+            putExtra(Intent.EXTRA_SUBJECT, prefs.subject)
+            putExtra(Intent.EXTRA_TEXT, prefs.body)
+            if (prefs.recipient.isNotBlank()) {
+                putExtra(Intent.EXTRA_EMAIL, arrayOf(prefs.recipient))
+            }
+            clipData = ClipData.newRawUri(null, uris.first()).apply {
+                uris.drop(1).forEach { addItem(ClipData.Item(it)) }
+            }
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        return Intent.createChooser(send, null).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
     }
 
     /**

@@ -2,13 +2,20 @@ package com.scanlist.app
 
 import android.app.Application
 import android.content.Context
+import androidx.room.Room
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.core.app.ApplicationProvider
 import com.scanlist.app.data.db.ScanListDatabase
+import com.scanlist.app.data.db.entity.HolderChange
+import com.scanlist.app.data.db.entity.MovementEntity
+import com.scanlist.app.domain.model.MovementKind
+import com.scanlist.app.domain.model.MovementOrigin
 import com.scanlist.app.domain.model.ReferenceState
 import com.scanlist.app.domain.model.ScanMode
+import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.After
@@ -19,7 +26,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.io.File
 
 /**
  * La mise a jour s'installe par-dessus l'application : la base du telephone doit passer
@@ -142,8 +148,10 @@ class DatabaseMigrationTest {
                 db.comparisonDao().getReferences(4).map { it.state },
             )
 
-            assertEquals(2, db.openHelper.readableDatabase.version)
+            assertEquals(VERSION_COURANTE, db.openHelper.readableDatabase.version)
             assertTrue("intruder_entries" !in tables(db))
+            // Deux versions d'un coup : le journal du suivi est la aussi, vide.
+            assertTrue(db.movementDao().getByFolder(1).isEmpty())
         } finally {
             db.close()
         }
@@ -155,14 +163,144 @@ class DatabaseMigrationTest {
 
         val db = ScanListDatabase.open(context)
         try {
-            assertEquals(1, db.scanItemDao().setAssignedName(1, "DURAND Paul"))
-            db.scanItemDao().setAssignedNames(mapOf(2L to "MOREAU Léa"))
+            assertEquals(1, db.movementDao().setHolder(1, "DURAND Paul"))
+            assertEquals(1, db.movementDao().setHolder(2, "MOREAU Léa"))
 
             val items = db.scanItemDao().getByFolder(1)
             assertEquals(listOf<String?>("DURAND Paul", "MOREAU Léa"), items.map { it.assignedName })
 
-            assertEquals(1, db.scanItemDao().setAssignedName(1, null))
+            assertEquals(1, db.movementDao().setHolder(1, null))
             assertNull(db.scanItemDao().getByFolder(1)[0].assignedName)
+        } finally {
+            db.close()
+        }
+    }
+
+    // --------------------------------------------- version 2 (application 1.13)
+
+    /** La base telle que la 1.13 la laisse : des numeros, dont certains deja nommes. */
+    private fun remplirVersion2(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "INSERT INTO folders (id, name, kind, defaultScanMode, createdAt, updatedAt) " +
+                "VALUES (1, 'Radios', 'SCAN', 'OCR', 1000, 3000)",
+        )
+        db.execSQL(
+            "INSERT INTO scan_items (id, folderId, value, rawValue, mode, symbology, regexRuleId, scannedAt, assignedName) " +
+                "VALUES (1, 1, '000 000 271 604 318 C', '000 000 271 604 318 C', 'OCR', NULL, 7, 2000, 'DURAND Paul')",
+        )
+        db.execSQL(
+            "INSERT INTO scan_items (id, folderId, value, rawValue, mode, symbology, regexRuleId, scannedAt, assignedName) " +
+                "VALUES (2, 1, 'BAT-0002', 'BAT-0002', 'QR_CODE', 'QR_CODE', NULL, 3000, NULL)",
+        )
+        db.execSQL(
+            "INSERT INTO regex_rules (id, name, pattern, groupIndex, createdAt, lastUsedAt) " +
+                "VALUES (7, 'Radio', '\\d{3}', 0, 500, 2000)",
+        )
+        db.execSQL(
+            "INSERT INTO comparison_sessions (id, name, sourceKind, sourceRef, resultFolderId, createdAt) " +
+                "VALUES (4, 'Comparaison Radios', 'LOCAL_FOLDER', '1', NULL, 4000)",
+        )
+        db.execSQL(
+            "INSERT INTO reference_entries (id, sessionId, value, label, state, matchedAt) " +
+                "VALUES (9, 4, 'BAT-0002', NULL, 'FOUND', 4500)",
+        )
+    }
+
+    @Test
+    fun `une base de la version 2 garde tout apres la mise a jour`() = runBlocking {
+        creerBase(2, ::remplirVersion2)
+
+        val db = ScanListDatabase.open(context)
+        try {
+            val folder = db.folderDao().getById(1)!!
+            assertEquals("Radios", folder.name)
+            assertEquals(3000L, folder.updatedAt)
+
+            val items = db.scanItemDao().getByFolder(1)
+            assertEquals(listOf("000 000 271 604 318 C", "BAT-0002"), items.map { it.value })
+            assertEquals(listOf(2000L, 3000L), items.map { it.scannedAt })
+            // Les noms deja poses restent sur leurs numeros : ce sont les articles percus.
+            assertEquals(listOf("DURAND Paul", null), items.map { it.assignedName })
+
+            assertEquals("\\d{3}", db.regexRuleDao().getById(7)!!.pattern)
+            assertEquals(
+                listOf(ReferenceState.FOUND),
+                db.comparisonDao().getReferences(4).map { it.state },
+            )
+
+            assertEquals(VERSION_COURANTE, db.openHelper.readableDatabase.version)
+            // Le journal commence vide : il n'invente pas de mouvement pour un nom ancien.
+            assertTrue(db.movementDao().getByFolder(1).isEmpty())
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun `apres la mise a jour un mouvement s ecrit avec son detenteur`() = runBlocking {
+        creerBase(2, ::remplirVersion2)
+
+        val db = ScanListDatabase.open(context)
+        try {
+            db.movementDao().move(
+                HolderChange(
+                    itemId = 2,
+                    holder = "MOREAU Léa",
+                    movements = listOf(
+                        MovementEntity(
+                            folderId = 1,
+                            value = "BAT-0002",
+                            kind = MovementKind.PERCEPTION,
+                            name = "MOREAU Léa",
+                            movedAt = 5000,
+                            origin = MovementOrigin.SCAN,
+                        ),
+                    ),
+                ),
+            )
+
+            assertEquals("MOREAU Léa", db.scanItemDao().getByFolder(1)[1].assignedName)
+            val journal = db.movementDao().getByFolder(1)
+            assertEquals(listOf("BAT-0002"), journal.map { it.value })
+            assertEquals(listOf(MovementKind.PERCEPTION), journal.map { it.kind })
+            assertEquals(listOf(5000L), journal.map { it.movedAt })
+        } finally {
+            db.close()
+        }
+    }
+
+    /**
+     * Le controle doit mordre : une migration qui oublie une colonne du journal est
+     * refusee a l'ouverture, au lieu de laisser l'application s'installer sur une base
+     * bancale. Sans ce test, rien ne dirait que les autres prouvent quelque chose.
+     */
+    @Test
+    fun `une migration faussee expres est refusee a l ouverture`() {
+        creerBase(2, ::remplirVersion2)
+
+        val faussee = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // Il manque `origin`, et les index.
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `movements` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`folderId` INTEGER NOT NULL, `value` TEXT NOT NULL, " +
+                        "`kind` TEXT NOT NULL, `name` TEXT NOT NULL, `movedAt` INTEGER NOT NULL)",
+                )
+            }
+        }
+        val db = Room.databaseBuilder(context, ScanListDatabase::class.java, ScanListDatabase.NAME)
+            .addMigrations(ScanListDatabase.MIGRATION_1_2, faussee)
+            .build()
+        try {
+            val refus = try {
+                db.openHelper.writableDatabase
+                null
+            } catch (e: IllegalStateException) {
+                e
+            }
+            assertTrue("la migration faussee a ete acceptee", refus != null)
+            assertTrue(refus!!.message.orEmpty(), refus.message.orEmpty().contains("movements"))
         } finally {
             db.close()
         }
@@ -173,7 +311,7 @@ class DatabaseMigrationTest {
         val db = ScanListDatabase.open(context)
         try {
             assertTrue(db.scanItemDao().getByFolder(1).isEmpty())
-            assertEquals(2, db.openHelper.readableDatabase.version)
+            assertEquals(VERSION_COURANTE, db.openHelper.readableDatabase.version)
             assertTrue("intruder_entries" !in tables(db))
         } finally {
             db.close()
@@ -196,5 +334,22 @@ class DatabaseMigrationTest {
         } finally {
             migree.close()
         }
+        context.deleteDatabase(ScanListDatabase.NAME)
+
+        // Meme constat en partant de la 1.13, la version reellement installee.
+        creerBase(2, ::remplirVersion2)
+        val depuis2 = ScanListDatabase.open(context)
+        try {
+            depuis2.scanItemDao().getByFolder(1)
+            assertEquals(attendues, tables(depuis2).sorted())
+            assertTrue("movements" in attendues)
+        } finally {
+            depuis2.close()
+        }
+    }
+
+    private companion object {
+        /** La version de la base que cette application ecrit. */
+        const val VERSION_COURANTE = 3
     }
 }
