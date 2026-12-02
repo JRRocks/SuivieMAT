@@ -156,18 +156,19 @@ ui/          Compose : un écran = un composable + un ViewModel Hilt
 domain/      logique pure, testable sans Android (CompareEngine, RegexRuleEngine,
              RegexSuggester, ScanValue, FolderSearch, FolderTimeline, CompareOverview,
              NfcValue, AppVersion, ReleaseParser, UpdateResolver, AssignedName,
-             NameImport, NameSuggestions) — c'est là que vivent les tests
+             NameImport, NameSuggestions, StockEngine) — c'est là que vivent les tests
 data/        Room (entités = modèles métier), DataStore, CsvCodec, CsvText, NameCsv,
-             repositories
+             InventoryCsvBuilder, JournalCsvBuilder, repositories
 scanner/     CameraX + ML Kit + NFC, aucune dépendance à l'UI
 export/      écriture du .csv en cache + Intent de partage
 update/      mise à jour par les releases GitHub : le seul code qui touche au réseau
 ```
 
 Hors de l'application, à la racine du dépôt : `ocrbench/` (banc de mesure des moteurs
-OCR), `verif-maj/` (vérification de la mise à jour sur émulateur) et `verif-noms/`
-(mise à jour par-dessus la version précédente, puis noms, sur émulateur). Chacun a son
-`README.md` et son workflow ; aucun n'entre dans l'APK. `docs/previews/` garde les
+OCR), `verif-maj/` (vérification de la mise à jour sur émulateur), `verif-noms/` et
+`verif-suivi/` (mise à jour par-dessus la version précédente, puis les noms, puis le
+suivi, sur émulateur). Chacun a son `README.md` et son workflow ; aucun n'entre dans
+l'APK. `docs/previews/` garde les
 aperçus soumis à l'utilisateur avant le code.
 
 Le détail complet (arbre des packages, schéma des tables, pipeline de scan) est dans
@@ -232,18 +233,35 @@ temps d'une image. Ne pas rouvrir ce chantier sans une mesure nouvelle — sur l
 le banc `ocrbench/`. Ce qui pèse vraiment, c'est la résolution d'analyse, et le 720p
 actuel est le meilleur compromis mesuré.
 
-### Un nom n'est jamais écrit par le scan
+### Un nom ne s'écrit jamais sans son mouvement
 
 Depuis la décision 36, chaque numéro peut porter un nom (`scan_items.assignedName`,
-« qui a quoi »). Il vient de la main de l'utilisateur ou d'un `.csv` importé, **jamais
-du scan** : le chemin critique n'en sait rien, et Scanner comme Comparer ne connaissent
-que les numéros — limite posée par l'utilisateur. Le nom est mis en forme à l'écriture
-(`AssignedName.normalize`), comme les valeurs. Un import montre toujours son résumé
-avant d'écrire, et un numéro du fichier absent du dossier n'y entre pas.
+« qui a quoi ») ; depuis la décision 38, ce nom est **celui qui détient l'article** :
+nommé = perçu, sans nom = en stock. Il s'écrit par trois chemins — le scan du suivi, la
+main de l'utilisateur, un `.csv` importé — et **toujours avec sa ligne du journal**, dans
+la même transaction (`MovementDao.move`). Ne jamais écrire `assignedName` autrement.
+Remplir un dossier et Comparer ne connaissent toujours que les numéros — limite posée
+par l'utilisateur. Le nom est mis en forme à l'écriture (`AssignedName.normalize`),
+comme les valeurs. Un import montre toujours son résumé avant d'écrire, et un numéro du
+fichier absent du dossier n'y entre pas.
+
+### Le suivi : le journal ne s'efface pas, un refus ne fait rien
+
+Perception et réintégration (décision 38, `workflow.md` § 4 bis) sont une troisième
+destination du scan, sur le même chemin critique : `StockEngine` tranche en mémoire,
+l'écriture suit. Règles de l'utilisateur, à ne pas assouplir sans lui :
+
+- **le journal (`movements`) ne se corrige pas et ne s'efface pas** — aucune requête de
+  mise à jour ni de suppression ; une erreur se rattrape par le mouvement inverse ;
+- **le nom est obligatoire en perception** : rien ne se lit tant qu'il n'est pas donné ;
+- **un article déjà perçu ne change pas de main**, il doit d'abord rentrer ;
+- **un refus ne fait rien** : ni son, ni vibration, ni bandeau — plus strict que
+  Scanner et Comparer ;
+- **un numéro absent du dossier n'y entre que sur confirmation**, en perception seulement.
 
 ### La base ne se vide jamais pour une mise à jour
 
-La base est en version 2 depuis la 1.13. Toute évolution du schéma passe par une
+La base est en version 3 depuis la 1.14. Toute évolution du schéma passe par une
 migration écrite dans `ScanListDatabase.MIGRATIONS`, sans repli destructif, et par
 `DatabaseMigrationTest` : les dossiers du téléphone sont les seules copies.
 
@@ -258,8 +276,9 @@ c'est Android qui installe.
 ### La vérification par consensus protège du bruit optique, pas la fonction Comparer
 
 En scan de dossier (OCR, QR Code, code-barres), une valeur n'est enregistrée qu'après avoir
-été lue identique **3 fois** (QR/code-barres) ou **5 fois** (OCR) — `ScanConsensus`. Cette
-portée est **volontairement limitée** : la fonction Comparer garde son verdict sur une seule
+été lue identique **3 fois** (QR/code-barres) ou **5 fois** (OCR) — `ScanConsensus`. Depuis
+la décision 38, le scan du suivi y passe aussi, avec l'accord de l'utilisateur. Cette
+portée reste **volontairement limitée** : la fonction Comparer garde son verdict sur une seule
 lecture, et le mode NFC n'est pas concerné (pas de bruit optique). Ne pas étendre ce
 comportement sans validation explicite de l'utilisateur (décision 19 de `contexte.md`).
 
@@ -308,9 +327,10 @@ dans `outils.md` § 6 quater.
 machines de GitHub Actions donnent accès à KVM, ce qu'une session cloud n'a pas. Un
 workflow y démarre un émulateur Android 14, y installe l'APK et pilote l'écran par
 `adb` ; `uiautomator dump` rend les textes affichés, que la session relit dans le journal
-du run. Trois exemples à reprendre : `verif-maj/` (parcours d'écrans, voir `ui.py`),
-`verif-noms/` (base de la version précédente, captures d'écran rendues dans le journal)
-et `ocrbench/` (test instrumenté). Méthode et pièges : `consignes/outils.md` § 6 bis.
+du run. Quatre exemples à reprendre : `verif-maj/` (parcours d'écrans, voir `ui.py`),
+`verif-noms/` (base de la version précédente, captures d'écran rendues dans le journal),
+`verif-suivi/` (même principe, pour le suivi) et `ocrbench/` (test instrumenté). Méthode
+et pièges : `consignes/outils.md` § 6 bis.
 
 `consignes/workflow.md` § 8 donne la méthode complète sur le poste (découverte du display,
 injection de données en base par `run-as` + `sqlite3`). Trois pièges à connaître :
@@ -342,7 +362,9 @@ rotation suivie par l'analyse, OCR au repos hors capture, icône à thème). Dep
 par les releases GitHub** (décision 34, phase 12 de `workflow.md`) ; moteur OCR comparé
 à un moteur en Rust sur émulateur et **conservé** (décision 35, phase 13). Depuis la
 1.13 (2026-12-02) : **noms attribués aux numéros, « qui a quoi », avec import depuis un
-.csv** (décision 36, phase 14) et texte des boutons en demi-gras (décision 37). Nombre
+.csv** (décision 36, phase 14) et texte des boutons en demi-gras (décision 37). Depuis
+la 1.14 (2026-12-02) : **suivi d'un dossier, perception et réintégration, avec journal
+des mouvements et export de l'inventaire et du journal** (décision 38, phase 15). Nombre
 de tests et état de la chaîne : tableau du § 8 de `consignes/outils.md`, qui fait foi. **Piège de navigation** : une route fixe ne doit
 jamais correspondre au modèle d'une autre (`scan/new` ouvrait l'écran `scan/{mode}`,
 correctif 1.9) — `RoutesTest` le vérifie. Aucune coquille ne subsiste dans l'application.

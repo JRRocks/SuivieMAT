@@ -27,6 +27,8 @@ on:
       - '.github/workflows/verif-mise-a-jour.yml'
       - 'verif-noms/**'
       - '.github/workflows/verif-noms.yml'
+      - 'verif-suivi/**'
+      - '.github/workflows/verif-suivi.yml'
 
 permissions:
   # Ecriture : necessaire au depot de l'APK dans release/.

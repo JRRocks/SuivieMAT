@@ -52,7 +52,10 @@ com.scanlist.app
 │   │                (CsvText : des octets d'un fichier à son texte, encodage
 │   │                d'Excel compris ; NameCsv : lecture du fichier de noms,
 │   │                colonnes repérées par leur en-tête)                  ✅ 2026-12-02
-│   └── repository  (Folder / Scan / RegexRule / Compare)
+│   │                (InventoryCsvBuilder, JournalCsvBuilder : les deux
+│   │                fichiers d'un dossier suivi, décision 38)           ✅ 2026-12-02
+│   └── repository  (Folder / Scan / RegexRule / Compare ; Tracking : le journal
+│                    du suivi, écrit avec l'état du stock)                ✅ 2026-12-02
 ├── domain
 │   ├── model       (Enums : ScanMode, FolderKind, MatchState… + ScanValue)
 │   ├── compare     (CompareEngine, CompareOutcome ; CompareOverview :
@@ -67,6 +70,10 @@ com.scanlist.app
 │   │                rapprochement d'un fichier de noms avec un dossier, plan
 │   │                d'import ; NameSuggestions : noms proposés à la saisie
 │   │                — pur, testable)                                    ✅ 2026-12-02
+│   ├── tracking    (StockEngine : verdict d'une perception ou d'une
+│   │                réintégration, en mémoire ; NameChangeMovements : ce
+│   │                que vaut un nom posé à la main ; StockDates : date du
+│   │                dernier mouvement — pur, testable, décision 38)     ✅ 2026-12-02
 │   └── update      (AppVersion : comparaison numérique des versions ;
 │                    ReleaseCatalog : ReleaseParser [réponse de GitHub],
 │                    UpdateResolver [proposer ou non, quel APK], UpdatePolicy
@@ -85,7 +92,8 @@ com.scanlist.app
 │   ├── theme       (ScanListTheme [style « Bleu de travail », décision 27 :
 │   │                Source Sans 3 / Source Code Pro embarquées], ShellColors
 │   │                [en-tête bleu], CompareColors : rouge = à valider,
-│   │                vert = validé ; gris réservé aux bandeaux neutres)
+│   │                vert = validé ; gris réservé aux bandeaux neutres ;
+│   │                TrackingColors : vert = en stock, orange = perçu)
 │   ├── navigation  (Routes, ScanListNavHost, MainNavigationBar [barre du bas,
 │   │                trois onglets, décision 28])
 │   ├── common      (ScanListScaffold [en-tête bleu, compteur à droite du titre,
@@ -108,6 +116,10 @@ com.scanlist.app
 │   ├── compare     (onglet [CompareHomeScreen + CompareHomeViewModel],
 │   │                session, CompareSections partagées,
 │   │                CompareStartViewModel, CompareSessionViewModel)   ✅ phase 8
+│   ├── tracking    (TrackingScreens : état du stock, historique, choix du
+│   │                mode ; TrackingViewModel ; TrackingScanParts : le nom
+│   │                rappelé dans l'en-tête du scan, la fenêtre du nom, la
+│   │                fenêtre d'ajout d'un numéro absent, décision 38)    ✅ 2026-12-02
 │   ├── settings    (EmailPrefsScreen)
 │   └── update      (UpdateViewModel [porté par l'Activity], UpdateUi :
 │                    UpdateHost [fenêtre posée à la racine de la navigation],
@@ -118,21 +130,26 @@ com.scanlist.app
 ```
 
 Hors de l'application, à la racine du dépôt : `ocrbench/` (banc de mesure OCR, § 3 ter),
-`verif-maj/` (vérification de la mise à jour sur émulateur, § 3 quater) et `verif-noms/`
+`verif-maj/` (vérification de la mise à jour sur émulateur, § 3 quater), `verif-noms/`
 (mise à jour par-dessus la version précédente, puis attribution et import des noms, sur
-émulateur). `docs/previews/` garde les aperçus soumis à l'utilisateur avant le code.
+émulateur) et `verif-suivi/` (même principe pour le suivi : mise à jour par-dessus la
+1.13, stock, historique, fenêtre du nom, export en deux fichiers). `docs/previews/` garde
+les aperçus soumis à l'utilisateur avant le code.
 
 > `CameraPreview` vit dans `ui/scan` et non dans `scanner/` : c'est un composable Compose,
 > alors que `scanner/` ne contient que du code sans dépendance à l'UI.
 
 ## 2. Modèle de données (Room)
 
-> **Version 2 de la base depuis l'application 1.13** (2026-12-02). La migration 1 → 2
-> (`ScanListDatabase.MIGRATION_1_2`) ajoute `scan_items.assignedName` et retire la table
-> dormante `intruder_entries`. Elle est écrite à la main, sans repli destructif : une
-> migration manquante doit se voir, jamais effacer les dossiers du téléphone.
-> `DatabaseMigrationTest` reconstruit la base de la version 1 d'après son schéma exporté
-> (`app/schemas/…/1.json`) et l'ouvre par le chemin de l'application.
+> **Version 3 de la base depuis l'application 1.14** (2026-12-02). La migration 1 → 2
+> (`ScanListDatabase.MIGRATION_1_2`, application 1.13) ajoute `scan_items.assignedName`
+> et retire la table dormante `intruder_entries` ; la migration 2 → 3 (`MIGRATION_2_3`)
+> ajoute la table `movements`, le journal du suivi, sans toucher à aucune ligne
+> existante. Elles sont écrites à la main, sans repli destructif : une migration
+> manquante doit se voir, jamais effacer les dossiers du téléphone.
+> `DatabaseMigrationTest` reconstruit la base des versions 1 et 2 d'après leur schéma
+> exporté (`app/schemas/…`), l'ouvre par le chemin de l'application, et vérifie qu'une
+> migration faussée exprès est refusée.
 
 > **Décision d'implémentation :** les entités Room servent directement de modèles
 > métier (`data/db/entity/Entities.kt`). Une couche de mapping entité ↔ modèle
@@ -200,6 +217,27 @@ Hors de l'application, à la racine du dépôt : `ocrbench/` (banc de mesure OCR
 > moteur renvoie `"BAT 001"`, aucun passage au vert ne serait jamais persisté. C'est le
 > genre de défaut qui ne se voit qu'à l'usage — d'où la règle.
 
+### `movements` — le journal du suivi *(version 3, décision 38)*
+| Colonne | Type | Note |
+|---|---|---|
+| `id` | Long PK auto | |
+| `folderId` | Long FK vers folders, `CASCADE` | le journal ne part qu'avec son dossier |
+| `value` | String | numéro de l'article, tel qu'il est écrit dans le dossier |
+| `kind` | enum | `PERCEPTION` ou `REINTEGRATION` |
+| `name` | String | la personne : celle qui perçoit, ou celle qui rend |
+| `movedAt` | Long | epoch ms — l'instant de la lecture |
+| `origin` | enum | `SCAN`, `MANUAL` (nom posé à la main) ou `IMPORT` ; gardé en base, pas exporté |
+
+> **Le journal s'allonge, c'est tout** : `MovementDao` n'a ni mise à jour ni
+> suppression. L'article est désigné par sa valeur et non par l'identifiant de sa ligne :
+> supprimer un numéro du dossier n'efface pas ce qui lui est arrivé.
+
+> **L'état du stock n'a pas de table.** C'est `scan_items.assignedName` : un numéro
+> nommé est perçu, un numéro sans nom est en stock. `MovementDao.move` écrit le nom et la
+> ligne du journal dans une seule transaction — les deux ne peuvent pas se contredire.
+> Depuis la 1.14, **toute** écriture du nom passe par là : scan du suivi, nom posé à la
+> main, import d'un fichier de noms.
+
 ### `intruder_entries` — **retirée en version 2**
 Elle n'était plus alimentée depuis la décision 14 (une valeur lue hors référence n'est
 pas prise en compte) et ne restait dans le schéma que pour éviter une migration. La
@@ -263,9 +301,12 @@ CameraX Preview ──┬──► PreviewView (affichage)
   en synchrone sur le thread d'analyse — aucune coroutine par frame.
 - Le filtrage par mode se fait dans les `BarcodeScannerOptions`, **pas** en post-traitement :
   un code du mauvais type n'est même pas décodé.
-- **Le consensus ne s'applique qu'au scan de dossier**, pas à la fonction Comparer (portée
-  validée par l'utilisateur — voir décision 19 de `contexte.md`) ni au mode NFC (pas de
-  bruit optique, le débouncer seul suffit).
+- **Le consensus s'applique au scan de dossier et au suivi** (décision 38), pas à la
+  fonction Comparer (portée validée par l'utilisateur — voir décision 19 de
+  `contexte.md`) ni au mode NFC (pas de bruit optique, le débouncer seul suffit).
+- **Le suivi est une troisième destination du même pipeline** (`ScanViewModel.tracking`) :
+  après le consensus et le verrou anti-rebond, la lecture ne va ni vers l'insertion ni
+  vers `CompareEngine`, mais vers `StockEngine` — voir § 4 bis.
 - La liste des éléments capturés est affichée en surimpression, ordre antéchronologique,
   alimentée par un `Flow` Room.
 
@@ -428,6 +469,50 @@ Chargement référence (dossier local OU CSV importé)
 | Écran de session | `ui/compare/CompareSessionScreen` + `CompareSessionViewModel` | résultat, enregistrement, export, suppression |
 | Onglet Comparer | `domain/compare/CompareOverview.kt` + `ui/compare/CompareHomeViewModel.kt` | dossiers et imports par date, avancement de la dernière session (`ComparisonDao.observeSessionProgress`) |
 
+## 4 bis. Suivi : perception et réintégration (décision 38)
+
+> Le nom porté par un numéro est celui qui détient l'article. Une **perception** attribue
+> un article en stock à quelqu'un, nom obligatoire ; une **réintégration** remet en stock
+> un article perçu. Tout mouvement s'écrit au journal, qui ne s'efface pas.
+
+```
+Écran Suivi d'un dossier ──► Perception | Réintégration ──► choix du mode ──► scan
+                                                                              │
+        (perception : la fenêtre du nom d'abord ; rien ne se lit sans nom)    │
+                                                                              ▼
+   ScanConsensus (3 lectures, 5 en OCR) ─► ScanDebouncer ─► StockEngine en mémoire :
+        ├── perception d'un article en stock   → Perceived     → nom posé + ligne au journal 🟠
+        ├── perception d'un article déjà perçu → AlreadyOut    → rien
+        ├── réintégration d'un article perçu   → Reintegrated  → nom retiré + ligne au journal 🟢
+        ├── réintégration d'un article en stock→ AlreadyIn     → rien
+        ├── numéro absent du dossier           → Unknown       → perception : fenêtre « Ajouter
+        │                                                         ce numéro ? » ; réintégration : rien
+        └── vide ou illisible                  → Ignored       → rien
+```
+
+- **Verdict en mémoire, écriture ensuite**, comme la comparaison : le chemin critique du
+  scan n'est pas suspendu. Le nom en cours et l'heure sont pris au moment de la lecture,
+  sur le thread de la source ; l'écriture part sur `viewModelScope`.
+- **Un refus ne fait rien** — ni son, ni vibration, ni bandeau (règle de l'utilisateur).
+  C'est plus strict que Scanner et Comparer, où un doublon vibre encore.
+- **Une fenêtre ouverte suspend la lecture** (`trackingOpen`, lu par le thread
+  d'analyse) : la fenêtre du nom, comme celle d'un numéro absent du dossier.
+- **Numéro absent du dossier** : sur « Ajouter », il entre par `ScanRepository.record`,
+  le chemin d'une capture ordinaire, puis part au nom en cours **au moment de la
+  lecture**. Sur « Annuler », son verrou anti-rebond repart, pour que la fenêtre ne se
+  rouvre pas aussitôt.
+- **Casse** : une lecture OCR est rapprochée à la casse près (décision 9), sauf si deux
+  numéros du dossier ne diffèrent que par elle — seule l'écriture exacte les départage.
+
+| Élément | Fichier | Rôle |
+|---|---|---|
+| Verdict en mémoire | `domain/tracking/StockEngine.kt` | tranche sans requête SQL |
+| Journal et état | `data/repository/TrackingRepository.kt`, `data/db/dao/MovementDao.kt` | écrit le nom et le mouvement dans une transaction |
+| Noms posés hors du suivi | `data/repository/ScanRepository.kt` (`assignName`, `applyNameImport`) + `domain/tracking/MovementDraft.kt` | un nom posé à la main ou importé écrit son mouvement |
+| Scan branché | `ui/scan/ScanViewModel.kt` (`tracking`) | même pipeline, troisième destination |
+| Écrans | `ui/tracking/TrackingScreens.kt`, `TrackingScanParts.kt` | stock, historique, choix du mode ; nom et fenêtres du scan |
+| Export | `data/csv/InventoryCsvBuilder.kt`, `JournalCsvBuilder.kt`, `export/ExportManager.writeAll` | deux fichiers, un envoi |
+
 ## 5. Format CSV
 
 **Export** — UTF-8 avec BOM (compatibilité Excel FR), séparateur `;`, échappement RFC 4180 :
@@ -441,6 +526,36 @@ BAT-2024-0002;;Code 2D;QR_CODE;2026-08-20 10:42:15
 La colonne `nom` (décision 36, 1.13) vient **juste après le numéro** : c'est celle que
 l'utilisateur remplit dans un tableur avant de réimporter le fichier. Vide tant qu'aucun
 nom n'est attribué.
+
+**Export d'un dossier suivi** (décision 38) — dès que le journal du dossier porte un
+mouvement, deux fichiers partent ensemble, à la place du précédent :
+
+`<nom> inventaire <AAAA-MM-JJ>.csv` (`InventoryCsvBuilder`), une ligne par article, dans
+l'ordre du scan :
+
+```csv
+valeur;etat;nom;date
+BAT-2024-0001;PERCU;DURAND Paul;2026-12-02 08:22:49
+BAT-2024-0002;EN STOCK;;2026-12-02 09:10:15
+BAT-2024-0003;EN STOCK;;
+```
+
+`date` est celle du dernier mouvement de l'article ; elle reste vide pour un article qui
+n'a jamais bougé, ou dont le nom a été posé avant que le journal existe (1.13). Les
+en-têtes `valeur` et `nom` étant ceux de l'export simple, ce fichier se réimporte par
+« Importer des noms ».
+
+`<nom> journal <AAAA-MM-JJ>.csv` (`JournalCsvBuilder`), une ligne par mouvement, du
+premier au dernier ; le nom est celui qui perçoit, ou celui qui rend :
+
+```csv
+date;mouvement;valeur;nom
+2026-12-02 08:22:49;PERCEPTION;BAT-2024-0001;DURAND Paul
+2026-12-02 09:10:15;REINTEGRATION;BAT-2024-0002;DUBOIS Hugo
+```
+
+Noms de fichiers (`ExportFileName.tracked`) : des espaces et non des tirets bas, « inventaire »
+et non « etat », à la demande de l'utilisateur ; la date ne porte pas l'heure.
 
 **Export d'une session de comparaison** (`CompareCsvBuilder`) — les manquants d'abord,
 comme à l'écran :

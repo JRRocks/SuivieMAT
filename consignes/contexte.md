@@ -3,9 +3,8 @@
 > **Fichier de mémoire longue durée.** À relire en priorité après un `/clear` ou au démarrage
 > d'une nouvelle session. À mettre à jour à chaque évolution majeure du périmètre fonctionnel.
 >
-> Dernière mise à jour : 2026-12-02 — *Noms attribués aux numéros, « qui a quoi », avec
-> import depuis un .csv (décision 36) ; texte des boutons en demi-gras, correction d'un
-> défaut de police (décision 37)*
+> Dernière mise à jour : 2026-12-02 — *Suivi d'un dossier : perception et réintégration,
+> journal des mouvements, export de l'inventaire et du journal (décision 38)*
 
 ---
 
@@ -144,10 +143,49 @@ longue et le bandeau.)*
 - Le scan et la fonction Comparer **ne changent pas** : ils continuent de ne connaître
   que les numéros.
 
+### 3.5 ter Suivi : perception et réintégration *(ajouté le 2026-12-02, décision 38)*
+
+- Depuis la fiche d'un dossier, **« Suivi »** ouvre l'état du stock de cette liste :
+  chaque numéro y est un **article**, **en stock** ou **perçu** par quelqu'un. Le nom
+  porté par un numéro (§ 3.5 bis) est celui qui détient l'article : un numéro nommé est
+  perçu, un numéro sans nom est en stock.
+- **Perception** : un article en stock part au nom de quelqu'un. Le nom est
+  **obligatoire** et se donne d'abord ; chaque article lu ensuite part à ce nom, sans
+  retoucher l'écran. « Changer » passe à la personne suivante. La date et l'heure sont
+  celles de la lecture.
+- **Réintégration** : un article perçu, une fois lu, rentre en stock. Aucun nom n'est
+  demandé ; le journal garde celui de la personne qui le rend.
+- **Refus** : un article déjà perçu ne change pas de main (il doit d'abord rentrer) ; un
+  article déjà en stock ne se réintègre pas. **Un refus ne fait rien** : ni son, ni
+  vibration, ni bandeau.
+- **Numéro absent du dossier**, lu en perception : une fenêtre demande confirmation.
+  « Ajouter » le fait entrer dans le dossier comme une capture ordinaire, puis le fait
+  percevoir par la personne en cours ; « Annuler » n'écrit rien. En réintégration, un
+  numéro inconnu est ignoré.
+- **Lectures répétées** : un mouvement ne compte qu'après 3 lectures identiques, 5 en
+  OCR, comme pour remplir un dossier.
+- **Journal** : chaque mouvement y est écrit — sens, numéro, nom, date. Il ne se corrige
+  pas et ne s'efface pas : une erreur se rattrape par le mouvement inverse, et les deux
+  lignes restent. Un nom posé, retiré ou importé hors de l'écran Suivi (§ 3.5 bis) y
+  est écrit aussi. Le journal ne part qu'avec son dossier ; la fenêtre de suppression
+  le dit.
+- **Historique** : un bouton de l'en-tête de l'écran Suivi ouvre le journal, le plus
+  récent en haut.
+- **Code couleur** : une bande **verte** (en stock) ou **orange** (perçu) sur le bord de
+  chaque ligne ; les deux compteurs de l'en-tête portent les mêmes couleurs. La couleur
+  n'est jamais le seul repère : un article perçu montre un nom, un article en stock son
+  numéro et « En stock ».
+- Nouveau scan, « Reprendre le scan » et Comparer **ne changent pas**.
+
 ### 3.6 Export
 
 - Export de n'importe quel dossier au format **`.csv`**.
 - Nom du fichier d'export choisi par l'utilisateur.
+- **Dossier suivi** (décision 38) : dès que son journal porte un mouvement, un dossier
+  s'exporte en **deux fichiers envoyés ensemble**, `<nom> inventaire <AAAA-MM-JJ>.csv`
+  (chaque article, en stock ou perçu, par qui et depuis quand) et
+  `<nom> journal <AAAA-MM-JJ>.csv` (chaque mouvement, dans l'ordre). L'utilisateur ne
+  choisit alors que le début du nom. Un dossier sans mouvement s'exporte comme avant.
 - Envoi par **email via Intent Android** : l'application génère le `.csv` et ouvre le client
   mail du téléphone avec la pièce jointe, le destinataire et l'objet pré-remplis depuis les
   préférences d'envoi. **Aucun identifiant mail n'est stocké dans l'application.**
@@ -214,6 +252,13 @@ MENU PRINCIPAL
 > commande, « Importer des noms »**, sous « Consulter » et « Exporter en .csv ». Les trois
 > entrées de la spécification sont inchangées ; toucher une valeur, sur la fiche ou dans
 > Consulter, lui attribue un nom.
+
+> **Depuis le 2026-12-02 (décision 38), la fiche d'un dossier porte une cinquième
+> commande, « Suivi »**, sous « Reprendre le scan ». Elle ouvre l'état du stock du
+> dossier, d'où partent « Perception » et « Réintégration » — chacune passe par le choix
+> du mode, comme « Reprendre le scan » — et, par un bouton de l'en-tête, « Historique ».
+> « Suivi » est le bouton principal de la fiche ; « Reprendre le scan » prend la couleur
+> des autres commandes. Les trois entrées de la spécification sont inchangées.
 
 ## 5. Décisions validées avec l'utilisateur
 
