@@ -1,0 +1,66 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=384"><title>Q4 · Comparer : Lancer le scan</title>
+<style>
+@font-face{font-family:SourceSans3;src:url('../../../app/src/main/res/font/source_sans_3.ttf');font-weight:200 900;}
+@font-face{font-family:SourceCodePro;src:url('../../../app/src/main/res/font/source_code_pro.ttf');font-weight:200 900;}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#05070d}body{margin:0}
+.t{min-width:0}
+.t-displaySmall{font-family:SourceSans3;font-weight:700;font-size:36px;line-height:44px;}
+.t-headlineMedium{font-family:SourceSans3;font-weight:700;font-size:30.000px;line-height:36.000px;padding-block:3.360px;}
+.t-headlineSmall{font-family:SourceSans3;font-weight:700;font-size:26.000px;line-height:31.200px;padding-block:2.912px;}
+.t-titleLarge{font-family:SourceSans3;font-weight:700;font-size:23.500px;line-height:29.909px;padding-block:1.777px;}
+.t-titleMedium{font-family:SourceSans3;font-weight:600;font-size:19.800px;line-height:26.400px;padding-block:0.898px;}
+.t-titleSmall{font-family:SourceSans3;font-weight:700;font-size:17.250px;line-height:23.000px;padding-block:0.782px;}
+.t-bodyLarge{font-family:SourceSans3;font-weight:400;font-size:18.950px;line-height:25.638px;padding-block:0.673px;}
+.t-bodyMedium{font-family:SourceSans3;font-weight:400;font-size:17.250px;line-height:24.150px;padding-block:0.207px;}
+.t-bodySmall{font-family:SourceSans3;font-weight:400;font-size:16.400px;line-height:22.257px;padding-block:0.548px;}
+.t-labelLarge{font-family:SourceSans3;font-weight:600;font-size:18.100px;line-height:22.625px;padding-block:1.575px;}
+.t-scanValue{font-family:SourceCodePro;font-weight:600;font-size:20.800px;line-height:28.463px;margin-block:-1.159px;}
+.t-pattern{font-family:SourceCodePro;font-weight:500;font-size:18.950px;line-height:26.753px;margin-block:-1.466px;}
+.t-nameBold{font-family:SourceSans3;font-weight:700;font-size:19.800px;line-height:26.400px;padding-block:0.898px;}
+.t-valueSmall{font-family:SourceCodePro;font-weight:500;font-size:16.400px;line-height:22.257px;margin-block:-0.821px;}
+.screen{width:384px;background:var(--background);color:var(--onSurface);position:relative;overflow:hidden;font-family:SourceSans3}
+.col{display:flex;flex-direction:column}
+.row{display:flex;flex-direction:row}
+.shell{background:var(--shell);color:var(--shellContent)}
+.iconrow{height:56px;padding:0 4px;display:flex;align-items:center}
+.iconbtn{width:48px;height:48px;display:flex;align-items:center;justify-content:center}
+.btn{display:flex;align-items:center;justify-content:center;border-radius:16px}
+.btn .t,.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn-primary{min-height:56px;padding:0 16px;background:var(--primary);color:var(--onPrimary)}
+.btn-secondary{min-height:50px;padding:0 12px;background:var(--secondaryContainer);color:var(--onSecondaryContainer)}
+.card{background:var(--surface);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
+.divider{height:1px;background:var(--outlineVariant)}
+.textbtn{min-height:48px;padding:0 12px;display:flex;align-items:center;color:var(--primary)}
+.neuf{outline:2px dashed var(--primary);outline-offset:3px;border-radius:16px}
+.planche{width:384px;background:#000;color:#fff;font-family:SourceSans3}
+.pq{padding:20px 16px 14px;background:#000}
+.pq h1{font:700 23px/28px SourceSans3;margin-bottom:6px}
+.pq p{font:400 15.5px/21px SourceSans3;color:#c3c9d6}
+.pv{padding:18px 16px 8px;background:#000}
+.pv .let{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;padding:0 9px;border-radius:15px;background:#fff;color:#000;font:700 17px/1 SourceSans3;margin-right:9px;vertical-align:middle}
+.pv .let.now{background:#3a4152;color:#fff;font-size:13px;letter-spacing:.04em}
+.pv .nom{font:700 18px/24px SourceSans3;vertical-align:middle}
+.pv .rec{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:10px;background:#1f6f3c;color:#fff;font:700 12.5px/18px SourceSans3;vertical-align:middle}
+.pv p{font:400 15px/20px SourceSans3;color:#c3c9d6;margin-top:7px}
+.frag{background:var(--background);color:var(--onSurface);padding:14px 16px;position:relative}
+.frag.plein{padding:0}
+.fin{height:18px;background:#000}
+.note{padding:10px 16px 0;background:#000;font:400 14px/19px SourceSans3;color:#9aa3b5}
+.etape{padding:10px 16px 6px;background:#000;font:600 13.5px/18px SourceSans3;color:#8fa0c8;letter-spacing:.02em}
+table.csv{border-collapse:collapse;width:100%;font:500 11px/16px SourceCodePro;color:#dfe5f2}
+table.csv th{font-weight:700;text-align:left;color:#9fb3ee;border-bottom:1px solid #39425c;padding:4px 9px 4px 0;white-space:nowrap}
+table.csv td{padding:3px 9px 3px 0;border-bottom:1px solid #1c2233;white-space:nowrap}
+table.csv th:last-child,table.csv td:last-child{padding-right:0}
+</style>
+<div id="cap" class="planche" style="--background:#0F1422;--surface:#171D2E;--onSurface:#E6EAF4;--onSurfaceVariant:#A9B3CC;--primary:#AFC2F5;--onPrimary:#10224D;--primaryContainer:#2B3F75;--onPrimaryContainer:#DCE3F8;--secondaryContainer:#2B3F75;--onSecondaryContainer:#DCE3F8;--outline:#8790A8;--outlineVariant:#2C3550;--shell:#1C2C5A;--shellContent:#FFFFFF;--shellVariant:#B9C5E6;--surfaceContainerHigh:#1E2537;--error:#FFB4AB;--onError:#690005;--found:#1E4426;--onFound:#9BE0AA;--missing:#4E1A1E;--onMissing:#FFA3A3;--neutral:#2A3246;--onNeutral:#B9C3DA;--shadow:0 1px 2px rgba(0,0,0,.5);--fieldBg:var(--background);--stock:#9BE0AA;--stockBg:#1E4426;--stockMark:#6FCF8A;--out:#FFC470;--outBg:#4A3312;--outMark:#FFB84D;"><div class="pq"><h1>Q4 · Comparer : « Lancer le scan »</h1><p>Pourquoi cette image : ta demande parle des dossiers. Une comparaison part d’un dossier, ou d’un fichier .csv qui n’a ni mode ni formule.</p></div>
+<div class="pv"><span class="let">A</span><span class="nom">Comme les dossiers</span><span class="rec">recommandé</span><p>Comparaison d’un dossier : la caméra s’ouvre dans le mode et la formule de ce dossier. Comparaison d’un fichier .csv : le mode est demandé la première fois, puis retenu.</p></div>
+<div class="etape">Tu touches « Lancer le scan »</div>
+<div class="frag plein" style=""><div class="screen col"><div style="background:var(--surface)"><div class="divider"></div><div style="padding:12px 16px"><div class="btn btn-primary" style=""><svg class="ic" width="20" height="20" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M9.5 6.5v3h-3v-3h3M11 5H5v6h6V5zm-1.5 9.5v3h-3v-3h3M11 13H5v6h6v-6zm6.5-6.5v3h-3v-3h3M19 5h-6v6h6V5zm-6 8h1.5v1.5H13V13zm1.5 1.5H16V16h-1.5v-1.5zM16 13h1.5v1.5H16V13zm-3 3h1.5v1.5H13V16zm1.5 1.5H16V19h-1.5v-1.5zM16 16h1.5v1.5H16V16zm1.5-1.5H19V16h-1.5v-1.5zm0 3H19V19h-1.5v-1.5zM22 7h-2V4h-3V2h5v5zm0 15v-5h-2v3h-3v2h5zM2 22h5v-2H4v-3H2v5zM2 2v5h2V4h3V2H2z"/></svg><div style="width:8px;flex:none"></div><div class="t t-labelLarge" style="">Lancer le scan</div></div></div></div></div></div>
+<div class="etape">La caméra, tout de suite — comparaison du dossier « Cartes »</div>
+<div class="frag plein" style=""><div class="screen col"><div class="shell col"><div style="height:12px"></div><div class="iconrow"><div class="iconbtn"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></div><div style="flex:1"></div><div class="iconbtn"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M3.27 3L2 4.27l5 5V13h3v9l3.58-6.14L17.73 20 19 18.73 3.27 3zM17 10h-4l4-8H7v2.18l8.46 8.46L17 10z"/></svg></div></div><div class="row" style="padding:0 20px 16px 20px;align-items:flex-end"><div class="col" style="flex:1;min-width:0"><div class="t t-headlineSmall" style="">Comparaison Cartes</div><div class="t t-bodyLarge" style="color:var(--shellVariant);">OCR</div></div></div><div class="col" style="padding:0 16px 16px 16px"><div class="row" style="gap:8px"><div class="t t-titleMedium" style="flex:1;font-weight:700;text-align:center;background:var(--missing);color:var(--onMissing);border-radius:8px;padding:10px 4px">3 à valider</div><div class="t t-titleMedium" style="flex:1;font-weight:700;text-align:center;background:var(--found);color:var(--onFound);border-radius:8px;padding:10px 4px">2 / 5 validés</div></div><div style="height:8px;border-radius:4px;background:var(--missing);overflow:hidden;margin-top:10px"><div style="width:40%;height:100%;background:var(--onFound)"></div></div></div></div><div style="height:176px;position:relative;background:#1d1f24;overflow:hidden"><div style="position:absolute;left:70px;top:82px;width:244px;transform:rotate(-2deg);background:linear-gradient(180deg,#efe9d8,#ddd6c2);border-radius:8px;padding:12px 16px;color:#1c1c1c;box-shadow:0 6px 18px rgba(0,0,0,.6)"><div style="font:700 11px/14px SourceSans3;letter-spacing:.12em;color:#6a6557">CARTE · N°</div><div style="font:600 24px/32px SourceCodePro;white-space:nowrap">M4821</div></div><div class="row" style="position:absolute;left:12px;right:12px;top:12px;min-height:48px;border-radius:24px;background:rgba(13,17,32,.78);padding:8px 14px;gap:8px;align-items:center;color:#fff"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg><div class="t t-labelLarge" style="">Formule</div><div class="t t-pattern one" style="flex:1">\bM\d{4}\b</div><div class="t t-labelLarge" style="color:#C9D3EE">Modifier</div></div></div></div></div>
+<div class="pv"><span class="let">B</span><span class="nom">Comparer ne change pas</span><p>« Lancer le scan » continue d’ouvrir le choix du mode à chaque fois.</p></div>
+<div class="etape">Tu touches « Lancer le scan »</div>
+<div class="frag plein" style=""><div class="screen col"><div style="background:var(--surface)"><div class="divider"></div><div style="padding:12px 16px"><div class="btn btn-primary" style=""><svg class="ic" width="20" height="20" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M9.5 6.5v3h-3v-3h3M11 5H5v6h6V5zm-1.5 9.5v3h-3v-3h3M11 13H5v6h6v-6zm6.5-6.5v3h-3v-3h3M19 5h-6v6h6V5zm-6 8h1.5v1.5H13V13zm1.5 1.5H16V16h-1.5v-1.5zM16 13h1.5v1.5H16V13zm-3 3h1.5v1.5H13V16zm1.5 1.5H16V19h-1.5v-1.5zM16 16h1.5v1.5H16V16zm1.5-1.5H19V16h-1.5v-1.5zm0 3H19V19h-1.5v-1.5zM22 7h-2V4h-3V2h5v5zm0 15v-5h-2v3h-3v2h5zM2 22h5v-2H4v-3H2v5zM2 2v5h2V4h3V2H2z"/></svg><div style="width:8px;flex:none"></div><div class="t t-labelLarge" style="">Lancer le scan</div></div></div></div></div></div>
+<div class="etape">Le choix du mode, comme aujourd’hui</div>
+<div class="frag plein" style=""><div class="screen col"><div class="shell col"><div style="height:12px"></div><div class="iconrow"><div class="iconbtn"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></div><div style="flex:1"></div></div><div class="row" style="padding:0 20px 16px 20px;align-items:flex-end"><div class="col" style="flex:1;min-width:0"><div class="t t-headlineSmall" style="">Lancer le scan</div><div class="t t-bodyLarge" style="color:var(--shellVariant);">3 élément(s) restent à valider</div></div></div></div><div style="height:140px;overflow:hidden"><img src="reel-cartes-du-choix.png" alt="Les cartes OCR, Code 2D, Code-barres et NFC/RFID de l’écran de choix" style="width:384px;display:block"></div></div></div><div class="fin"></div></div></html>
