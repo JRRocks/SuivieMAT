@@ -16,10 +16,15 @@ import com.scanlist.app.data.repository.RegexSaveResult
 import com.scanlist.app.data.repository.RegexRuleRepository
 import com.scanlist.app.data.repository.ScanRecordResult
 import com.scanlist.app.data.repository.ScanRepository
+import com.scanlist.app.data.repository.TrackingRepository
 import com.scanlist.app.domain.compare.CompareEngine
 import com.scanlist.app.domain.compare.CompareOutcome
+import com.scanlist.app.domain.model.MovementKind
 import com.scanlist.app.domain.model.ScanMode
+import com.scanlist.app.domain.names.AssignedName
 import com.scanlist.app.domain.regex.RegexRuleEngine
+import com.scanlist.app.domain.tracking.StockEngine
+import com.scanlist.app.domain.tracking.StockOutcome
 import com.scanlist.app.scanner.BarcodeAnalyzer
 import com.scanlist.app.scanner.ConsensusCandidate
 import com.scanlist.app.scanner.DetectedCode
@@ -39,6 +44,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -59,6 +65,15 @@ sealed interface ScanEvent {
     data class OutOfList(val value: String) : ScanEvent
 
     /**
+     * Suivi : [count] articles viennent de partir au nom en cours. [value] est le numero
+     * quand il n'y en a qu'un ; au-dela, l'ecran n'affiche que le nombre.
+     */
+    data class Perceived(val value: String, val count: Int) : ScanEvent
+
+    /** Suivi : [count] articles viennent de rentrer en stock. */
+    data class Reintegrated(val value: String, val count: Int) : ScanEvent
+
+    /**
      * Message fixe. Le ViewModel porte l'identifiant de ressource et non le texte :
      * la traduction reste dans strings.xml, seul endroit ou l'interface est redigee.
      */
@@ -67,6 +82,15 @@ sealed interface ScanEvent {
     /** Message dynamique : erreur camera, detail d'une formule invalide. */
     data class Error(val message: String) : ScanEvent
 }
+
+/** Un mouvement pose pendant ce scan du suivi : ce que montre le tiroir. */
+data class TrackedMovement(
+    /** Rang dans ce scan : cle stable de la liste, un meme article pouvant y revenir. */
+    val order: Int,
+    val value: String,
+    val name: String,
+    val at: Long,
+)
 
 /**
  * Orchestration du scan a la chaine, pour les quatre modes.
@@ -83,6 +107,7 @@ class ScanViewModel @Inject constructor(
     private val folderRepository: FolderRepository,
     private val regexRuleRepository: RegexRuleRepository,
     private val compareRepository: CompareRepository,
+    private val trackingRepository: TrackingRepository,
     private val settings: SettingsDataStore,
     private val feedback: ScanFeedback,
 ) : ViewModel() {
@@ -94,13 +119,22 @@ class ScanViewModel @Inject constructor(
     val sessionId: Long = savedStateHandle[Routes.ARG_SESSION_ID] ?: Routes.NO_ID
 
     /**
-     * Deux contextes pour un seul ecran camera.
+     * Trois contextes pour un seul ecran camera.
      *
      * Le pipeline de capture est rigoureusement le meme — memes analyseurs, meme
      * anti-rafale, meme editeur de formule OCR — seule la destination change : une
-     * ligne de plus dans un dossier, ou un verdict face a une liste de reference.
+     * ligne de plus dans un dossier, un verdict face a une liste de reference, ou un
+     * mouvement d'article dans le suivi d'un dossier.
      */
     val isCompare: Boolean = sessionId > 0
+
+    /**
+     * Sens du suivi (decision 38), ou null hors du suivi. En perception, chaque article
+     * lu part au nom en cours ; en reintegration, il rentre en stock.
+     */
+    val tracking: MovementKind? = MovementKind.fromNameOrNull(savedStateHandle[Routes.ARG_TRACKING])
+
+    val isTracking: Boolean = tracking != null
 
     private val initialFolderId: Long = savedStateHandle[Routes.ARG_FOLDER_ID] ?: Routes.NO_ID
 
@@ -154,6 +188,51 @@ class ScanViewModel @Inject constructor(
 
     /** Serialise l'acces au moteur, qui n'est pas concu pour l'acces concurrent. */
     private val compareMutex = Mutex()
+
+    // ---------------------------------------------------------------- Suivi
+
+    private val holderState = MutableStateFlow<String?>(null)
+
+    /**
+     * La personne qui percoit. Le nom est obligatoire (regle de l'utilisateur) : tant
+     * qu'il n'est pas donne, aucune lecture ne compte.
+     */
+    val holder: StateFlow<String?> = holderState.asStateFlow()
+
+    private val askingHolderState = MutableStateFlow(tracking == MovementKind.PERCEPTION)
+
+    /**
+     * La fenetre du nom est ouverte : a l'entree d'une perception, puis a chaque
+     * « Changer ». Le nom vient d'abord, les scans s'enchainent ensuite sans retoucher
+     * l'ecran (choix de l'utilisateur).
+     */
+    val askingHolder: StateFlow<Boolean> = askingHolderState.asStateFlow()
+
+    /** Les noms deja connus, proposes dans la fenetre du nom. */
+    val knownNames: StateFlow<List<String>> =
+        (if (isTracking) scanRepository.observeAssignedNames() else flowOf(emptyList()))
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private val trackedState = MutableStateFlow<List<TrackedMovement>>(emptyList())
+
+    /** Les mouvements poses pendant ce scan, le plus recent en tete. */
+    val tracked: StateFlow<List<TrackedMovement>> = trackedState.asStateFlow()
+
+    /**
+     * Vrai quand une lecture peut devenir un mouvement. Volatile : ecrit depuis le
+     * thread UI, lu depuis le thread d'analyse, qui s'arrete la sans rien calculer.
+     */
+    @Volatile
+    private var trackingOpen = tracking == MovementKind.REINTEGRATION
+
+    /**
+     * L'etat du stock du dossier, charge une fois puis conserve : comme le moteur de
+     * comparaison, il tranche en memoire, sans requete entre deux articles.
+     */
+    private var stock: StockEngine? = null
+
+    /** Serialise l'acces au stock, qui n'est pas concu pour l'acces concurrent. */
+    private val stockMutex = Mutex()
 
     // ------------------------------------------------------------------ OCR
 
@@ -212,6 +291,9 @@ class ScanViewModel @Inject constructor(
      * debouncer seul suffit) et la fonction Comparer (portee validee par
      * l'utilisateur pour la premiere version — la fausse alarme "hors liste" sur une
      * frame isolee y subsiste).
+     *
+     * Le suivi, lui, y passe (decision 38, accord explicite de l'utilisateur) : un
+     * mouvement pose sur le mauvais numero resterait dans un journal qui ne s'efface pas.
      */
     private val consensus = ScanConsensus(
         threshold = if (mode == ScanMode.OCR) CONSENSUS_THRESHOLD_OCR else CONSENSUS_THRESHOLD_CODE,
@@ -252,6 +334,9 @@ class ScanViewModel @Inject constructor(
                 folderNameState.value = folderRepository.getById(initialFolderId)?.name
                 folderRepository.setDefaultScanMode(initialFolderId, mode)
             }
+            // Meme raison que pour la comparaison : le premier article ne doit pas
+            // attendre la lecture du stock.
+            if (isTracking) ensureStock()
             // La derniere formule utilisee est rechargee : c'est tout l'interet de la
             // bibliotheque, retrouver son filtre sans le retaper a chaque inventaire.
             if (mode == ScanMode.OCR) {
@@ -270,10 +355,11 @@ class ScanViewModel @Inject constructor(
      * lancer une coroutine par frame. L'ecriture en base, elle, part sur le scope du
      * ViewModel.
      *
-     * Le consensus ne s'applique qu'au scan de dossier : en comparaison, le chemin
-     * reste inchange (verrou anti-rebond seul), portee validee par l'utilisateur.
+     * Le consensus s'applique au scan de dossier et au suivi : en comparaison, le
+     * chemin reste inchange (verrou anti-rebond seul), portee validee par l'utilisateur.
      */
     private fun onCodesDetected(codes: List<DetectedCode>) {
+        if (isTracking && !trackingOpen) return
         if (isCompare) {
             val fresh = codes.filter { debouncer.accept(it.value) }
             if (fresh.isEmpty()) return
@@ -286,6 +372,10 @@ class ScanViewModel @Inject constructor(
         consensusProgressState.value = consensus.peakProgress()
         val fresh = confirmed.filter { debouncer.accept(it.value) }
         if (fresh.isEmpty()) return
+        if (isTracking) {
+            launchTracking(fresh.map { it.value })
+            return
+        }
 
         viewModelScope.launch {
             val target = ensureFolder() ?: return@launch
@@ -309,7 +399,12 @@ class ScanViewModel @Inject constructor(
      * cumuler plusieurs dans une image : pas de liste de valeurs ici.
      */
     fun onNfcTagRead(tag: DetectedNfcTag) {
+        if (isTracking && !trackingOpen) return
         if (!debouncer.accept(tag.value)) return
+        if (isTracking) {
+            launchTracking(listOf(tag.value))
+            return
+        }
 
         viewModelScope.launch {
             if (isCompare) {
@@ -335,6 +430,7 @@ class ScanViewModel @Inject constructor(
      */
     private fun onTextRecognized(rawText: String) {
         if (!capturingState.value) return
+        if (isTracking && !trackingOpen) return
         val regex = compiledRegex ?: return
         val matches = RegexRuleEngine.extract(rawText, regex, groupIndexState.value)
         if (matches.isEmpty()) return
@@ -350,6 +446,10 @@ class ScanViewModel @Inject constructor(
         consensusProgressState.value = consensus.peakProgress()
         val fresh = confirmed.filter { debouncer.accept(it.value) }
         if (fresh.isEmpty()) return
+        if (isTracking) {
+            launchTracking(fresh.map { it.value })
+            return
+        }
 
         viewModelScope.launch {
             val target = ensureFolder() ?: return@launch
@@ -424,6 +524,128 @@ class ScanViewModel @Inject constructor(
 
             // Que des valeurs illisibles : ne rien faire.
             else -> Unit
+        }
+    }
+
+    // ------------------------------------------------------------------ Suivi
+
+    /**
+     * Fait d'une lecture un mouvement. Appele depuis la source de capture, comme les
+     * deux autres destinations : le nom en cours et l'heure sont pris ici, au moment de
+     * la lecture (« la date est automatique au moment du scan »), puis l'ecriture part
+     * sur le scope du ViewModel.
+     */
+    private fun launchTracking(values: List<String>) {
+        val kind = tracking ?: return
+        val name = holderState.value
+        val at = System.currentTimeMillis()
+        viewModelScope.launch { track(kind, values, name, at) }
+    }
+
+    /**
+     * Le verdict est rendu en memoire, l'ecriture suit. Plusieurs articles dans la meme
+     * image donnent plusieurs mouvements : « une ligne par code » vaut aussi ici.
+     */
+    private suspend fun track(kind: MovementKind, values: List<String>, name: String?, at: Long) {
+        val current = ensureStock() ?: return
+        val outcomes = stockMutex.withLock {
+            values.map { value ->
+                when (kind) {
+                    MovementKind.PERCEPTION -> current.perceive(value, name)
+                    MovementKind.REINTEGRATION -> current.reintegrate(value)
+                }
+            }
+        }
+        outcomes.forEach { outcome ->
+            trackingRepository.persist(initialFolderId, outcome, at = at)
+        }
+        publishTracking(outcomes, at)
+    }
+
+    /**
+     * Renvoie l'etat du stock, en le chargeant au premier appel.
+     * Le mutex evite qu'une rafale de frames en construise deux.
+     */
+    private suspend fun ensureStock(): StockEngine? = stockMutex.withLock {
+        if (initialFolderId <= 0) return@withLock null
+        stock ?: trackingRepository.loadEngine(initialFolderId).also { stock = it }
+    }
+
+    /**
+     * Signature de retour d'une lecture du suivi. Un seul signal par image, comme
+     * ailleurs : un mouvement pose s'entend et se lit, c'est la confirmation attendue.
+     */
+    private fun publishTracking(outcomes: List<StockOutcome>, at: Long) {
+        val perceived = outcomes.filterIsInstance<StockOutcome.Perceived>()
+        val reintegrated = outcomes.filterIsInstance<StockOutcome.Reintegrated>()
+
+        when {
+            perceived.isNotEmpty() -> {
+                feedback.success()
+                remember(perceived.map { it.value to it.name }, at)
+                lastEventState.value = ScanEvent.Perceived(perceived.first().value, perceived.size)
+            }
+
+            reintegrated.isNotEmpty() -> {
+                feedback.success()
+                remember(reintegrated.map { it.value to it.name }, at)
+                lastEventState.value =
+                    ScanEvent.Reintegrated(reintegrated.first().value, reintegrated.size)
+            }
+
+            // Refus, numero absent du dossier, valeur illisible : aucun mouvement.
+            else -> Unit
+        }
+    }
+
+    /** Ajoute au tiroir les mouvements qui viennent d'etre poses, le dernier en tete. */
+    private fun remember(moved: List<Pair<String, String>>, at: Long) {
+        trackedState.update { known ->
+            val added = moved.mapIndexed { index, (value, name) ->
+                TrackedMovement(order = known.size + index, value = value, name = name, at = at)
+            }
+            added.reversed() + known
+        }
+    }
+
+    /**
+     * Donne le nom de la personne qui percoit, et ouvre la lecture. Un nom vide n'est
+     * pas un nom : la fenetre reste la.
+     */
+    fun setHolder(rawName: String) {
+        val name = AssignedName.normalize(rawName) ?: return
+        holderState.value = name
+        askingHolderState.value = false
+        // Un article encore dans le champ ne doit pas partir au nouveau nom sur la lancee
+        // d'une lecture commencee pour le precedent.
+        debouncer.reset()
+        consensus.reset()
+        consensusProgressState.value = 0f
+        refreshTrackingGate()
+    }
+
+    /** « Changer » : passe a la personne suivante. Rien ne se lit tant que la fenetre est la. */
+    fun askHolder() {
+        if (tracking != MovementKind.PERCEPTION) return
+        askingHolderState.value = true
+        refreshTrackingGate()
+    }
+
+    /**
+     * Ferme la fenetre du nom sans en changer. Renvoie faux s'il n'y a toujours pas de
+     * nom : sans lui, une perception n'a pas lieu, et l'ecran n'a plus qu'a se fermer.
+     */
+    fun dismissHolder(): Boolean {
+        askingHolderState.value = false
+        refreshTrackingGate()
+        return holderState.value != null
+    }
+
+    private fun refreshTrackingGate() {
+        trackingOpen = when (tracking) {
+            MovementKind.PERCEPTION -> holderState.value != null && !askingHolderState.value
+            MovementKind.REINTEGRATION -> true
+            null -> false
         }
     }
 

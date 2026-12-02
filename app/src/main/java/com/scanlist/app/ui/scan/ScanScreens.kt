@@ -1,5 +1,6 @@
 package com.scanlist.app.ui.scan
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -60,6 +61,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.scanlist.app.R
 import com.scanlist.app.data.db.entity.ScanItemEntity
+import com.scanlist.app.domain.model.MovementKind
 import com.scanlist.app.domain.model.ReferenceState
 import com.scanlist.app.domain.model.ScanMode
 import com.scanlist.app.domain.regex.RegexRuleEngine
@@ -70,8 +72,12 @@ import com.scanlist.app.ui.common.SectionTitle
 import com.scanlist.app.ui.compare.CompareCounterBar
 import com.scanlist.app.ui.compare.compareSections
 import com.scanlist.app.ui.theme.ScanValueTextStyle
-import com.scanlist.app.ui.update.AppVersionFooter
 import com.scanlist.app.ui.theme.compareColors
+import com.scanlist.app.ui.tracking.HolderDialog
+import com.scanlist.app.ui.tracking.HolderStrip
+import com.scanlist.app.ui.tracking.TrackedRow
+import com.scanlist.app.ui.tracking.labelRes
+import com.scanlist.app.ui.update.AppVersionFooter
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -144,7 +150,9 @@ fun NewScanModeScreen(
  * bip quand la lecture est prise en compte.
  *
  * En scan de dossier, le tiroir porte les captures, la plus recente en tete. En
- * comparaison, c'est la liste de reference qui se vide de son rouge.
+ * comparaison, c'est la liste de reference qui se vide de son rouge. En suivi
+ * (decision 38), ce sont les mouvements poses pendant ce scan, et l'en-tete rappelle a
+ * qui part chaque article lu.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -157,8 +165,14 @@ fun ScanScreen(
     val isOcr = mode == ScanMode.OCR
     val isNfc = mode == ScanMode.NFC
     val isCompare = viewModel.isCompare
+    val tracking = viewModel.tracking
+    val isTracking = tracking != null
 
     val items by viewModel.items.collectAsStateWithLifecycle()
+    val holder by viewModel.holder.collectAsStateWithLifecycle()
+    val askingHolder by viewModel.askingHolder.collectAsStateWithLifecycle()
+    val tracked by viewModel.tracked.collectAsStateWithLifecycle()
+    val knownNames by viewModel.knownNames.collectAsStateWithLifecycle()
     val folderName by viewModel.folderName.collectAsStateWithLifecycle()
     val sessionName by viewModel.sessionName.collectAsStateWithLifecycle()
     val references by viewModel.references.collectAsStateWithLifecycle()
@@ -179,8 +193,9 @@ fun ScanScreen(
     var libraryOpen by remember { mutableStateOf(false) }
     var editorOpen by remember { mutableStateOf(false) }
     // Filtre de conformite optionnel en QR Code et code-barres, formule obligatoire en
-    // OCR ; sans objet en NFC et en comparaison, ou la reference fait deja le tri.
-    val hasPattern = isOcr || (!isNfc && !isCompare)
+    // OCR ; sans objet en NFC, et en comparaison comme en suivi, ou la liste fait deja
+    // le tri.
+    val hasPattern = isOcr || (!isNfc && !isCompare && !isTracking)
 
     val drawerState = rememberBottomSheetScaffoldState(
         bottomSheetState = rememberStandardBottomSheetState(skipHiddenState = true),
@@ -207,32 +222,58 @@ fun ScanScreen(
     // Le compteur vit dans l'en-tete bleu : le nombre de captures a cote du nom du
     // dossier, l'avancement sous le nom de la session. Il reste visible quelle que soit
     // la longueur de la liste en dessous.
-    val isNewFolder = !isCompare && folderName == null
+    val isNewFolder = !isCompare && !isTracking && folderName == null
+    // Lu une fois : un `val` delegue ne se resserre pas en non-nul dans les lambdas.
+    val holderName = holder
     ScanListScaffold(
         title = when {
+            tracking != null -> stringResource(tracking.labelRes)
             isCompare -> sessionName ?: stringResource(R.string.compare_title)
             else -> folderName ?: stringResource(R.string.scan_new_folder_title)
         },
-        subtitle = if (isNewFolder) {
-            stringResource(R.string.scan_subtitle_new_folder, mode.label)
-        } else {
-            mode.label
+        subtitle = when {
+            // Le titre dit ce que fait le scan ; le dossier passe dessous, avec le mode.
+            isTracking -> folderName?.let {
+                stringResource(R.string.tracking_scan_subtitle, it, mode.label)
+            } ?: mode.label
+            isNewFolder -> stringResource(R.string.scan_subtitle_new_folder, mode.label)
+            else -> mode.label
         },
         onBack = onBack,
-        headerTrailing = if (isCompare) {
-            null
-        } else {
-            {
-                HeaderCounter(
-                    value = items.size.toString(),
-                    label = pluralStringResource(R.plurals.scan_capture_label, items.size),
-                )
+        headerTrailing = when {
+            isCompare -> null
+            tracking != null -> {
+                {
+                    HeaderCounter(
+                        value = tracked.size.toString(),
+                        label = pluralStringResource(
+                            if (tracking == MovementKind.PERCEPTION) {
+                                R.plurals.tracking_perceived_label
+                            } else {
+                                R.plurals.tracking_reintegrated_label
+                            },
+                            tracked.size,
+                        ),
+                    )
+                }
+            }
+            else -> {
+                {
+                    HeaderCounter(
+                        value = items.size.toString(),
+                        label = pluralStringResource(R.plurals.scan_capture_label, items.size),
+                    )
+                }
             }
         },
-        headerBottom = if (isCompare) {
-            { CompareCounterBar(found = found.size, missing = missing.size) }
-        } else {
-            null
+        headerBottom = when {
+            isCompare -> {
+                { CompareCounterBar(found = found.size, missing = missing.size) }
+            }
+            holderName != null -> {
+                { HolderStrip(name = holderName, onChange = viewModel::askHolder) }
+            }
+            else -> null
         },
         actions = {
             // Pas de camera en NFC : la torche n'a pas de sens dans ce mode.
@@ -258,10 +299,10 @@ fun ScanScreen(
             sheetContent = {
                 ScanDrawer(
                     title = stringResource(
-                        if (isCompare) {
-                            R.string.scan_drawer_reference
-                        } else {
-                            R.string.scan_drawer_captures
+                        when {
+                            isTracking -> R.string.tracking_drawer_title
+                            isCompare -> R.string.scan_drawer_reference
+                            else -> R.string.scan_drawer_captures
                         },
                     ),
                     expanded = drawerExpanded,
@@ -277,7 +318,18 @@ fun ScanScreen(
                     bottomInset = navigationInset,
                     minHeight = drawerPeek,
                 ) {
-                    if (isCompare) {
+                    if (isTracking) {
+                        if (tracked.isEmpty()) {
+                            item(key = "empty") {
+                                DrawerEmptyHint(R.string.tracking_drawer_empty)
+                            }
+                        } else {
+                            items(tracked, key = { it.order }) { movement ->
+                                TrackedRow(movement)
+                                HorizontalDivider()
+                            }
+                        }
+                    } else if (isCompare) {
                         // Les entrees encore rouges en tete : c'est ce qu'il reste a
                         // trouver, et donc ce que l'utilisateur doit voir sans deplier.
                         compareSections(missing = missing, found = found)
@@ -370,6 +422,16 @@ fun ScanScreen(
         }
     }
 
+    if (askingHolder) {
+        HolderDialog(
+            currentName = holder,
+            knownNames = knownNames,
+            onConfirm = viewModel::setHolder,
+            // Sans nom, pas de perception : fermer la fenetre referme l'ecran.
+            onDismiss = { if (!viewModel.dismissHolder()) onBack() },
+        )
+    }
+
     if (editorOpen) {
         PatternEditorSheet(
             isOcr = isOcr,
@@ -445,6 +507,18 @@ private fun LastEventBanner(event: ScanEvent?, modifier: Modifier = Modifier) {
                 stringResource(R.string.compare_out_of_list, event.value),
             )
 
+            is ScanEvent.Perceived -> Triple(
+                colors.found,
+                colors.onFound,
+                stringResource(R.string.tracking_perceived, movedLabel(event.value, event.count)),
+            )
+
+            is ScanEvent.Reintegrated -> Triple(
+                colors.found,
+                colors.onFound,
+                stringResource(R.string.tracking_reintegrated, movedLabel(event.value, event.count)),
+            )
+
             is ScanEvent.Error -> Triple(colors.missing, colors.onMissing, event.message)
             is ScanEvent.Notice -> Triple(
                 colors.neutral,
@@ -464,6 +538,11 @@ private fun LastEventBanner(event: ScanEvent?, modifier: Modifier = Modifier) {
         )
     }
 }
+
+/** Le numero quand un seul article a bouge ; au-dela, leur nombre. */
+@Composable
+private fun movedLabel(value: String, count: Int): String =
+    if (count == 1) value else stringResource(R.string.tracking_codes, count)
 
 @Composable
 private fun CapturedRow(item: ScanItemEntity, onDelete: () -> Unit) {
@@ -559,9 +638,9 @@ private fun ScanDrawer(
 }
 
 @Composable
-private fun DrawerEmptyHint() {
+private fun DrawerEmptyHint(@StringRes textRes: Int = R.string.scan_drawer_empty) {
     Text(
-        stringResource(R.string.scan_drawer_empty),
+        stringResource(textRes),
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),

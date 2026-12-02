@@ -1,5 +1,6 @@
 package com.scanlist.app.ui.navigation
 
+import com.scanlist.app.domain.model.MovementKind
 import com.scanlist.app.domain.model.ScanMode
 
 /**
@@ -17,6 +18,9 @@ import com.scanlist.app.domain.model.ScanMode
  * |   |- Consulter -> Lancer la fonction Comparer
  * |   |- Exporter en .csv -> nom du fichier / preferences d'envoi
  * |   |- Reprendre le scan -> OCR | Code 2D | Code-barres | NFC/RFID
+ * |   |- Suivi (decision 38) -> l'etat du stock du dossier
+ * |       |- Perception | Reintegration -> OCR | Code 2D | Code-barres | NFC/RFID
+ * |       |- Historique (bouton de l'en-tete)
  * |- COMPARER (dossiers et imports .csv ranges par date)
  * |   |- Importer un fichier .csv -> Lancer le scan (OCR | Code 2D | Code-barres | NFC/RFID)
  * |   |- un dossier               -> Lancer le scan (OCR | Code 2D | Code-barres | NFC/RFID)
@@ -33,6 +37,9 @@ object Routes {
     const val FOLDER_DETAIL = "folders/{folderId}/detail"
     const val FOLDER_EXPORT = "folders/{folderId}/export"
     const val FOLDER_RESUME_MODE = "folders/{folderId}/resume"
+    const val FOLDER_TRACKING = "folders/{folderId}/tracking"
+    const val FOLDER_TRACKING_HISTORY = "folders/{folderId}/tracking/history"
+    const val FOLDER_TRACKING_MODE = "folders/{folderId}/tracking/{tracking}/mode"
 
     // --- Branche Comparer ---
     const val COMPARE_SOURCE = "compare/source"
@@ -47,12 +54,13 @@ object Routes {
     const val NEW_SCAN_MODE = "new-scan"
 
     /**
-     * Ecran de scan, unique pour les quatre modes et les deux contextes.
+     * Ecran de scan, unique pour les quatre modes et les trois contextes.
      *
      * [folderId] alimente une liste de scan ; [sessionId] alimente une comparaison.
-     * Exactement l'un des deux est renseigne.
+     * Exactement l'un des deux est renseigne. Avec [tracking], le scan ne remplit pas le
+     * dossier : il y deplace des articles, en perception ou en reintegration.
      */
-    const val SCAN = "scan/{mode}?folderId={folderId}&sessionId={sessionId}"
+    const val SCAN = "scan/{mode}?folderId={folderId}&sessionId={sessionId}&tracking={tracking}"
 
     // --- Reglages ---
     const val EMAIL_PREFS = "settings/email"
@@ -60,6 +68,9 @@ object Routes {
     const val ARG_FOLDER_ID = "folderId"
     const val ARG_SESSION_ID = "sessionId"
     const val ARG_MODE = "mode"
+
+    /** Nom d'un [MovementKind], ou absent hors du suivi. */
+    const val ARG_TRACKING = "tracking"
 
     /** Valeur d'argument signifiant "non renseigne" (les arguments Long ne sont pas nullables). */
     const val NO_ID = -1L
@@ -72,6 +83,13 @@ object Routes {
 
     fun folderResumeMode(folderId: Long) = "folders/$folderId/resume"
 
+    fun folderTracking(folderId: Long) = "folders/$folderId/tracking"
+
+    fun folderTrackingHistory(folderId: Long) = "folders/$folderId/tracking/history"
+
+    fun folderTrackingMode(folderId: Long, kind: MovementKind) =
+        "folders/$folderId/tracking/${kind.name}/mode"
+
     fun compareSession(sessionId: Long) = "compare/$sessionId/session"
 
     fun compareScanMode(sessionId: Long) = "compare/$sessionId/mode"
@@ -83,6 +101,10 @@ object Routes {
     /** Scan alimentant une session de comparaison. */
     fun scanIntoSession(mode: ScanMode, sessionId: Long) =
         "scan/${mode.name}?folderId=$NO_ID&sessionId=$sessionId"
+
+    /** Scan du suivi : perception ou reintegration des articles d'un dossier. */
+    fun scanTracking(mode: ScanMode, folderId: Long, kind: MovementKind) =
+        "scan/${mode.name}?folderId=$folderId&sessionId=$NO_ID&tracking=${kind.name}"
 
     /** Nouveau scan : le dossier sera cree au premier code capture. */
     fun scanNew(mode: ScanMode) = "scan/${mode.name}?folderId=$NO_ID&sessionId=$NO_ID"

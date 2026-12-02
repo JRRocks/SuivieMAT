@@ -8,6 +8,7 @@ import com.scanlist.app.data.db.entity.FolderSummary
 import com.scanlist.app.data.db.entity.ScanItemEntity
 import com.scanlist.app.data.repository.FolderRepository
 import com.scanlist.app.data.repository.ScanRepository
+import com.scanlist.app.data.repository.TrackingRepository
 import com.scanlist.app.domain.search.FolderSearch
 import com.scanlist.app.ui.navigation.Routes
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -57,6 +58,7 @@ class FolderDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val folderRepository: FolderRepository,
     private val scanRepository: ScanRepository,
+    trackingRepository: TrackingRepository,
 ) : ViewModel() {
 
     val folderId: Long = savedStateHandle.get<Long>(Routes.ARG_FOLDER_ID) ?: Routes.NO_ID
@@ -68,6 +70,13 @@ class FolderDetailViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val itemCount: StateFlow<Int> = scanRepository.observeCount(folderId)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
+    /**
+     * Longueur du journal du suivi (decision 38). Supprimer le dossier l'emporte : la
+     * fenetre de confirmation doit pouvoir le dire.
+     */
+    val movementCount: StateFlow<Int> = trackingRepository.observeMovementCount(folderId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     /**

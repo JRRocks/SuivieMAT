@@ -345,6 +345,60 @@
     <string name="update_invalid_file">Le fichier reçu n\'est pas la mise à jour attendue : rien n\'a été installé.</string>
     <string name="update_no_installer">Android n\'a pas pu ouvrir l\'installation de ce fichier.</string>
 
+    <!-- Suivi : perception et réintégration (décision 38) -->
+    <string name="tracking_title">Suivi</string>
+    <string name="tracking_in_stock_count">%1$d en stock</string>
+    <plurals name="tracking_out_count">
+        <item quantity="one">%1$d perçu</item>
+        <item quantity="other">%1$d perçus</item>
+    </plurals>
+    <string name="tracking_in_stock">En stock</string>
+    <string name="tracking_out">Perçu</string>
+    <string name="tracking_perception">Perception</string>
+    <string name="tracking_reintegration">Réintégration</string>
+    <string name="tracking_history">Historique</string>
+    <string name="tracking_history_open">Voir l\'historique</string>
+    <string name="tracking_empty">Ce dossier est vide.</string>
+    <string name="tracking_empty_hint">Reprends le scan pour y mettre des articles.</string>
+    <string name="tracking_history_empty">Aucun mouvement</string>
+    <string name="tracking_history_empty_hint">Chaque perception et chaque réintégration s\'inscrit ici.</string>
+    <!-- Unité du compteur de l'en-tête de l'historique -->
+    <plurals name="tracking_movement_label">
+        <item quantity="one">mouvement</item>
+        <item quantity="other">mouvements</item>
+    </plurals>
+    <!-- Unités du compteur de l'en-tête pendant un scan du suivi -->
+    <plurals name="tracking_perceived_label">
+        <item quantity="one">perçu</item>
+        <item quantity="other">perçus</item>
+    </plurals>
+    <plurals name="tracking_reintegrated_label">
+        <item quantity="one">réintégré</item>
+        <item quantity="other">réintégrés</item>
+    </plurals>
+    <string name="tracking_scan_subtitle">%1$s · %2$s</string>
+    <string name="tracking_holder_for">Pour %1$s</string>
+    <string name="tracking_holder_change">Changer</string>
+    <string name="tracking_holder_confirm">Scanner</string>
+    <string name="tracking_drawer_title">Mouvements</string>
+    <string name="tracking_drawer_empty">Vise une étiquette : chaque mouvement s\'ajoute ici.</string>
+    <string name="tracking_drawer_meta">%1$s · %2$s</string>
+    <string name="tracking_perceived">Perçu : %1$s</string>
+    <string name="tracking_reintegrated">Réintégré : %1$s</string>
+    <string name="tracking_codes">%1$d articles</string>
+    <!-- Export d'un dossier suivi : deux fichiers -->
+    <string name="export_file_names">Nom des fichiers</string>
+    <string name="export_tracked_ready">2 fichiers : %1$s, %2$s</string>
+    <plurals name="tracking_article_count">
+        <item quantity="one">%1$d article</item>
+        <item quantity="other">%1$d articles</item>
+    </plurals>
+    <plurals name="tracking_movement_count">
+        <item quantity="one">%1$d mouvement</item>
+        <item quantity="other">%1$d mouvements</item>
+    </plurals>
+    <string name="folder_delete_confirm_journal">Supprimer « %1$s », ses %2$d élément(s) et son journal de %3$d mouvement(s) ? Cette action est définitive.</string>
+
     <!-- Communs -->
     <string name="action_back">Retour</string>
     <string name="action_cancel">Annuler</string>

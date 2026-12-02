@@ -6,11 +6,16 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.scanlist.app.R
+import com.scanlist.app.data.csv.InventoryCsvBuilder
+import com.scanlist.app.data.csv.JournalCsvBuilder
 import com.scanlist.app.data.csv.ScanCsvBuilder
 import com.scanlist.app.data.prefs.EmailPrefs
 import com.scanlist.app.data.prefs.SettingsDataStore
 import com.scanlist.app.data.repository.FolderRepository
 import com.scanlist.app.data.repository.ScanRepository
+import com.scanlist.app.data.repository.TrackingRepository
+import com.scanlist.app.domain.tracking.StockDates
+import com.scanlist.app.export.ExportDraft
 import com.scanlist.app.export.ExportFileName
 import com.scanlist.app.export.ExportManager
 import com.scanlist.app.ui.navigation.Routes
@@ -31,6 +36,7 @@ class ExportViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val folderRepository: FolderRepository,
     private val scanRepository: ScanRepository,
+    private val trackingRepository: TrackingRepository,
     private val settings: SettingsDataStore,
     private val exportManager: ExportManager,
 ) : ViewModel() {
@@ -42,6 +48,17 @@ class ExportViewModel @Inject constructor(
 
     val itemCount: StateFlow<Int> = scanRepository.observeCount(folderId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
+    /**
+     * Longueur du journal du suivi (decision 38). Des qu'il porte un mouvement, le
+     * dossier est suivi : son export tient en deux fichiers, l'inventaire et le journal.
+     * Un dossier sans mouvement s'exporte comme avant.
+     */
+    val movementCount: StateFlow<Int> = trackingRepository.observeMovementCount(folderId)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
+    private val trackedState = MutableStateFlow(false)
+    val tracked: StateFlow<Boolean> = trackedState.asStateFlow()
 
     private val errorState = MutableStateFlow<Int?>(null)
 
@@ -64,13 +81,33 @@ class ExportViewModel @Inject constructor(
             ExportFileName.FALLBACK,
         )
 
+    /**
+     * Les deux noms reellement ecrits pour un dossier suivi, l'inventaire puis le
+     * journal : le debut saisi, le mot qui dit lequel, la date du jour.
+     */
+    val trackedFileNames: StateFlow<List<String>> = fileNameState
+        .map(::trackedNames)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     init {
         viewModelScope.launch {
             val folder = folderRepository.getById(folderId) ?: return@launch
-            fileNameState.value = exportManager.suggestFileName(folder.name)
-                .removeSuffix(ExportFileName.EXTENSION)
+            val tracked = trackingRepository.movementCount(folderId) > 0
+            trackedState.value = tracked
+            fileNameState.value = if (tracked) {
+                // Le champ ne porte que le debut : le mot et la date s'ajoutent seuls.
+                folder.name
+            } else {
+                exportManager.suggestFileName(folder.name).removeSuffix(ExportFileName.EXTENSION)
+            }
         }
     }
+
+    private fun trackedNames(base: String, at: Long = System.currentTimeMillis()): List<String> =
+        listOf(
+            ExportFileName.tracked(base, ExportFileName.INVENTORY, at),
+            ExportFileName.tracked(base, ExportFileName.JOURNAL, at),
+        )
 
     fun setFileName(value: String) {
         fileNameState.value = value
@@ -81,7 +118,8 @@ class ExportViewModel @Inject constructor(
     }
 
     /**
-     * Génère le fichier puis remonte l'intention d'envoi.
+     * Génère le fichier, ou les deux d'un dossier suivi, puis remonte l'intention
+     * d'envoi.
      *
      * L'écriture part sur [Dispatchers.IO] : un inventaire de plusieurs milliers de
      * lignes ne doit pas figer l'interface au moment d'appuyer sur « Envoyer ».
@@ -93,13 +131,38 @@ class ExportViewModel @Inject constructor(
             errorState.value = R.string.export_empty
             return@launch
         }
+        val movements = if (trackedState.value) {
+            trackingRepository.getMovements(folderId)
+        } else {
+            emptyList()
+        }
 
         val result = withContext(Dispatchers.IO) {
-            exportManager.write(
-                csv = ScanCsvBuilder.build(items),
-                rawFileName = fileNameState.value,
-                lineCount = items.size,
-            )
+            if (movements.isEmpty()) {
+                exportManager.write(
+                    csv = ScanCsvBuilder.build(items),
+                    rawFileName = fileNameState.value,
+                    lineCount = items.size,
+                ).map { listOf(it) }
+            } else {
+                val (inventory, journal) = trackedNames(fileNameState.value)
+                val lastMovementAt =
+                    StockDates.lastMovementAt(movements.map { it.value to it.movedAt })
+                exportManager.writeAll(
+                    listOf(
+                        ExportDraft(
+                            fileName = inventory,
+                            csv = InventoryCsvBuilder.build(items, lastMovementAt),
+                            lineCount = items.size,
+                        ),
+                        ExportDraft(
+                            fileName = journal,
+                            csv = JournalCsvBuilder.build(movements),
+                            lineCount = movements.size,
+                        ),
+                    ),
+                )
+            }
         }
         result.fold(
             onSuccess = { exported -> onReady(exportManager.shareIntent(exported, emailPrefs.value)) },

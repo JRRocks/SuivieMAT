@@ -32,6 +32,7 @@ import com.scanlist.app.data.db.entity.FolderEntity
 import com.scanlist.app.data.db.entity.ScanItemEntity
 import com.scanlist.app.data.repository.FolderRepository
 import com.scanlist.app.data.repository.ScanRepository
+import com.scanlist.app.data.repository.TrackingRepository
 import com.scanlist.app.domain.model.ScanMode
 import com.scanlist.app.domain.names.NameChange
 import com.scanlist.app.domain.names.NameImportPlan
@@ -42,6 +43,16 @@ import com.scanlist.app.ui.folders.NameImportDialog
 import com.scanlist.app.ui.folders.NameImportReview
 import com.scanlist.app.ui.folders.NameImportViewModel
 import com.scanlist.app.ui.navigation.Routes
+import androidx.compose.ui.test.hasText
+import com.scanlist.app.data.prefs.SettingsDataStore
+import com.scanlist.app.domain.model.MovementKind
+import com.scanlist.app.export.ExportManager
+import com.scanlist.app.ui.folders.ExportViewModel
+import com.scanlist.app.ui.folders.FolderExportScreen
+import com.scanlist.app.ui.tracking.TrackingHistoryScreen
+import com.scanlist.app.ui.tracking.TrackingModeScreen
+import com.scanlist.app.ui.tracking.TrackingScreen
+import com.scanlist.app.ui.tracking.TrackingViewModel
 import com.scanlist.app.ui.theme.ScanListTheme
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -77,6 +88,7 @@ class FolderCapturesTest {
     private lateinit var db: ScanListDatabase
     private lateinit var folders: FolderRepository
     private lateinit var scans: ScanRepository
+    private lateinit var tracking: TrackingRepository
 
     private var sombre by mutableStateOf(true)
     private var ecran by mutableIntStateOf(0)
@@ -89,6 +101,7 @@ class FolderCapturesTest {
             .build()
         folders = FolderRepository(db.folderDao())
         scans = ScanRepository(db.scanItemDao(), db.folderDao(), db.movementDao())
+        tracking = TrackingRepository(db.movementDao(), db.scanItemDao(), db.folderDao())
     }
 
     @After
@@ -220,13 +233,14 @@ class FolderCapturesTest {
         val id = dossierExemple()
         cadre()
 
-        val fiche = FolderDetailViewModel(handle(id), folders, scans)
+        val fiche = FolderDetailViewModel(handle(id), folders, scans, tracking)
         afficher {
             FolderActionsScreen(
                 onBack = {},
                 onConsult = {},
                 onExport = {},
                 onResume = {},
+                onTracking = {},
                 viewModel = fiche,
                 importViewModel = NameImportViewModel(handle(id), context, scans),
             )
@@ -252,7 +266,7 @@ class FolderCapturesTest {
             FolderDetailScreen(
                 onBack = {},
                 onLaunchCompare = {},
-                viewModel = FolderDetailViewModel(handle(id), folders, scans),
+                viewModel = FolderDetailViewModel(handle(id), folders, scans, tracking),
             )
         }
         attendre("LEFEBVRE Jean-Baptiste")
@@ -276,5 +290,169 @@ class FolderCapturesTest {
         }
         attendre("Importer des noms")
         capturerFenetre("05-resume-import")
+    }
+
+    // ------------------------------------------------- suivi (decision 38)
+
+    /**
+     * Le dossier des apercus du suivi (docs/previews/suivi) : cinq numeros, trois percus
+     * et deux en stock, dont un sorti puis rentre. Les mouvements passent par le meme
+     * chemin qu'un scan : le moteur tranche, le depot ecrit.
+     */
+    private fun dossierSuivi(): Long = runBlocking {
+        val id = db.folderDao().insert(
+            FolderEntity(
+                name = "Radios",
+                defaultScanMode = ScanMode.OCR,
+                createdAt = instant("2026-12-02 08:15:00"),
+                updatedAt = instant("2026-12-02 08:15:00"),
+            ),
+        )
+        // Du plus recent au plus ancien : c'est l'ordre de Consulter, et celui du suivi.
+        val numeros = listOf(
+            "000 000 271 604 318 C",
+            "000 000 271 604 325 C",
+            "000 000 271 604 332 C",
+            "000 000 271 604 349 C",
+            "000 000 271 604 356 C",
+        )
+        numeros.forEachIndexed { index, value ->
+            db.scanItemDao().insertIgnore(
+                ScanItemEntity(
+                    folderId = id,
+                    value = value,
+                    rawValue = value,
+                    mode = ScanMode.OCR,
+                    scannedAt = instant("2026-12-02 08:15:00") - index * 10_000L,
+                ),
+            )
+        }
+        val moteur = tracking.loadEngine(id)
+        tracking.persist(id, moteur.perceive(numeros[0], "DURAND Paul"), at = instant("2026-12-02 08:22:49"))
+        tracking.persist(id, moteur.perceive(numeros[1], "DURAND Paul"), at = instant("2026-12-02 08:23:02"))
+        tracking.persist(id, moteur.perceive(numeros[3], "DUBOIS Hugo"), at = instant("2026-12-02 08:24:10"))
+        tracking.persist(id, moteur.perceive(numeros[2], "MOREAU Léa"), at = instant("2026-12-02 08:25:40"))
+        tracking.persist(id, moteur.reintegrate(numeros[3]), at = instant("2026-12-02 09:10:15"))
+        id
+    }
+
+    private fun suivi(id: Long) = TrackingViewModel(handle(id), folders, scans, tracking)
+
+    @Test
+    fun `fiche suivi historique et export d un dossier suivi`() {
+        val id = dossierSuivi()
+        cadre()
+
+        afficher {
+            FolderActionsScreen(
+                onBack = {},
+                onConsult = {},
+                onExport = {},
+                onResume = {},
+                onTracking = {},
+                viewModel = FolderDetailViewModel(handle(id), folders, scans, tracking),
+                importViewModel = NameImportViewModel(handle(id), context, scans),
+            )
+        }
+        attendre("3 perçus")
+        capturer("11-fiche-avec-suivi")
+
+        afficher {
+            TrackingScreen(
+                onBack = {},
+                onHistory = {},
+                onExport = {},
+                onPerception = {},
+                onReintegration = {},
+                viewModel = suivi(id),
+            )
+        }
+        attendre("2 en stock")
+        attendre("MOREAU Léa")
+        capturer("12-suivi")
+
+        sombre = false
+        capturer("13-suivi-clair")
+        sombre = true
+
+        afficher { TrackingHistoryScreen(onBack = {}, viewModel = suivi(id)) }
+        attendre("DUBOIS Hugo")
+        capturer("14-historique")
+
+        afficher {
+            TrackingModeScreen(
+                kind = MovementKind.REINTEGRATION,
+                onBack = {},
+                onModeSelected = {},
+                viewModel = suivi(id),
+            )
+        }
+        attendre("Réintégration")
+        capturer("15-choix-du-mode")
+
+        afficher {
+            FolderExportScreen(
+                onBack = {},
+                onEmailPrefs = {},
+                detailViewModel = FolderDetailViewModel(handle(id), folders, scans, tracking),
+                viewModel = ExportViewModel(
+                    handle(id),
+                    folders,
+                    scans,
+                    tracking,
+                    SettingsDataStore(context),
+                    ExportManager(context),
+                ),
+            )
+        }
+        attendre("Nom des fichiers")
+        attendreQue("les deux noms de fichiers") {
+            compose.onAllNodes(hasText("Radios inventaire", substring = true)).fetchSemanticsNodes().isNotEmpty() &&
+                compose.onAllNodes(hasText("Radios journal", substring = true)).fetchSemanticsNodes().isNotEmpty()
+        }
+        capturer("16-export-suivi")
+    }
+
+    @Test
+    fun `un dossier jamais suivi garde son export et son historique vide`() {
+        val id = dossierExemple()
+        cadre()
+
+        afficher {
+            FolderExportScreen(
+                onBack = {},
+                onEmailPrefs = {},
+                detailViewModel = FolderDetailViewModel(handle(id), folders, scans, tracking),
+                viewModel = ExportViewModel(
+                    handle(id),
+                    folders,
+                    scans,
+                    tracking,
+                    SettingsDataStore(context),
+                    ExportManager(context),
+                ),
+            )
+        }
+        attendre("Nom du fichier d'export")
+        attendre("3 ligne(s) à exporter")
+        capturer("17-export-simple")
+
+        afficher { TrackingHistoryScreen(onBack = {}, viewModel = suivi(id)) }
+        attendre("Aucun mouvement")
+        capturer("18-historique-vide")
+
+        // Les noms poses avant le journal : percus, mais sans date.
+        afficher {
+            TrackingScreen(
+                onBack = {},
+                onHistory = {},
+                onExport = {},
+                onPerception = {},
+                onReintegration = {},
+                viewModel = suivi(id),
+            )
+        }
+        attendre("1 en stock")
+        capturer("19-suivi-noms-anciens")
     }
 }

@@ -26,6 +26,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.scanlist.app.R
+import com.scanlist.app.domain.model.MovementKind
 import com.scanlist.app.domain.model.ScanMode
 import com.scanlist.app.ui.common.LocalSnackbarHostState
 import com.scanlist.app.ui.compare.CompareHomeScreen
@@ -40,6 +41,9 @@ import com.scanlist.app.ui.folders.FolderResumeModeScreen
 import com.scanlist.app.ui.scan.NewScanModeScreen
 import com.scanlist.app.ui.scan.ScanScreen
 import com.scanlist.app.ui.settings.EmailPrefsScreen
+import com.scanlist.app.ui.tracking.TrackingHistoryScreen
+import com.scanlist.app.ui.tracking.TrackingModeScreen
+import com.scanlist.app.ui.tracking.TrackingScreen
 import com.scanlist.app.ui.update.UpdateHost
 import com.scanlist.app.ui.update.UpdateViewModel
 
@@ -133,6 +137,60 @@ private fun ScanListGraph(navController: NavHostController, updateViewModel: Upd
                 onConsult = { navController.navigate(Routes.folderDetail(folderId)) },
                 onExport = { navController.navigate(Routes.folderExport(folderId)) },
                 onResume = { navController.navigate(Routes.folderResumeMode(folderId)) },
+                onTracking = { navController.navigate(Routes.folderTracking(folderId)) },
+            )
+        }
+
+        // ---------------------------------- Suivi d'un dossier (decision 38)
+        composable(
+            route = Routes.FOLDER_TRACKING,
+            arguments = listOf(navArgument(Routes.ARG_FOLDER_ID) { type = NavType.LongType }),
+        ) { entry ->
+            val folderId = entry.folderId()
+            TrackingScreen(
+                onBack = navController::popBackStack,
+                onHistory = { navController.navigate(Routes.folderTrackingHistory(folderId)) },
+                onExport = { navController.navigate(Routes.folderExport(folderId)) },
+                onPerception = {
+                    navController.navigate(
+                        Routes.folderTrackingMode(folderId, MovementKind.PERCEPTION),
+                    )
+                },
+                onReintegration = {
+                    navController.navigate(
+                        Routes.folderTrackingMode(folderId, MovementKind.REINTEGRATION),
+                    )
+                },
+            )
+        }
+
+        composable(
+            route = Routes.FOLDER_TRACKING_HISTORY,
+            arguments = listOf(navArgument(Routes.ARG_FOLDER_ID) { type = NavType.LongType }),
+        ) {
+            TrackingHistoryScreen(onBack = navController::popBackStack)
+        }
+
+        composable(
+            route = Routes.FOLDER_TRACKING_MODE,
+            arguments = listOf(
+                navArgument(Routes.ARG_FOLDER_ID) { type = NavType.LongType },
+                navArgument(Routes.ARG_TRACKING) { type = NavType.StringType },
+            ),
+        ) { entry ->
+            val folderId = entry.folderId()
+            val kind = MovementKind.fromNameOrNull(entry.arguments?.getString(Routes.ARG_TRACKING))
+                ?: MovementKind.PERCEPTION
+            TrackingModeScreen(
+                kind = kind,
+                onBack = navController::popBackStack,
+                onModeSelected = { mode ->
+                    navController.navigate(Routes.scanTracking(mode, folderId, kind)) {
+                        // Le choix du mode ne reste pas dans la pile : en quittant la
+                        // camera, on retrouve l'etat du stock, mis a jour.
+                        popUpTo(Routes.FOLDER_TRACKING_MODE) { inclusive = true }
+                    }
+                },
             )
         }
 
@@ -268,10 +326,16 @@ private fun ScanListGraph(navController: NavHostController, updateViewModel: Upd
                     type = NavType.LongType
                     defaultValue = Routes.NO_ID
                 },
+                // Absent hors du suivi : un scan de dossier ou une comparaison.
+                navArgument(Routes.ARG_TRACKING) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
             ),
         ) { entry ->
-            // Le dossier et la session sont lus par le ViewModel dans son
-            // SavedStateHandle : l'ecran n'a besoin que du mode, qui pilote sa mise
+            // Le dossier, la session et le sens du suivi sont lus par le ViewModel dans
+            // son SavedStateHandle : l'ecran n'a besoin que du mode, qui pilote sa mise
             // en page.
             val mode = ScanMode.fromNameOrNull(entry.arguments?.getString(Routes.ARG_MODE))
                 ?: ScanMode.QR_CODE

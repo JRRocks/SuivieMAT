@@ -8,10 +8,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -29,8 +32,10 @@ import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.IosShare
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -57,6 +62,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -224,13 +230,16 @@ private fun FolderRow(
  * Fiche d'un dossier : les trois entrees de la specification, Consulter / Exporter en
  * .csv / Reprendre le scan, puis un apercu des dernieres valeurs.
  *
- * Reprendre le scan est le bouton principal (etape 5 de la refonte, choix de
- * l'utilisateur) : c'est le geste le plus frequent sur un dossier existant. Renommer et
- * supprimer sont relegues au menu de la barre : ce sont des operations de maintenance,
- * pas des etapes du flux de travail decrit dans la specification.
+ * Renommer et supprimer sont relegues au menu de la barre : ce sont des operations de
+ * maintenance, pas des etapes du flux de travail decrit dans la specification.
  *
  * Depuis la decision 36, toucher une valeur lui attribue un nom, et « Importer des noms »
  * relit le .csv du dossier une fois sa colonne « nom » remplie dans un tableur.
+ *
+ * Depuis la decision 38, « Suivi » ouvre l'etat du stock du dossier, et c'est lui le
+ * bouton principal, avec le nombre d'articles percus : « Reprendre le scan », qui
+ * l'etait depuis l'etape 5 de la refonte, reste au-dessus dans la couleur des autres
+ * boutons. Echange demande par l'utilisateur.
  */
 @Composable
 fun FolderActionsScreen(
@@ -238,12 +247,14 @@ fun FolderActionsScreen(
     onConsult: () -> Unit,
     onExport: () -> Unit,
     onResume: () -> Unit,
+    onTracking: () -> Unit,
     viewModel: FolderDetailViewModel = hiltViewModel(),
     importViewModel: NameImportViewModel = hiltViewModel(),
 ) {
     val folder by viewModel.folder.collectAsStateWithLifecycle()
     val count by viewModel.itemCount.collectAsStateWithLifecycle()
     val items by viewModel.items.collectAsStateWithLifecycle()
+    val movementCount by viewModel.movementCount.collectAsStateWithLifecycle()
     val knownNames by viewModel.knownNames.collectAsStateWithLifecycle()
     val importReview by importViewModel.review.collectAsStateWithLifecycle()
     val importError by importViewModel.error.collectAsStateWithLifecycle()
@@ -299,11 +310,18 @@ fun FolderActionsScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            PrimaryButton(
+            SecondaryButton(
                 text = stringResource(R.string.folder_action_resume),
                 icon = Icons.AutoMirrored.Filled.PlaylistAdd,
                 onClick = onResume,
                 modifier = Modifier.fillMaxWidth(),
+            )
+            TrackingEntryButton(
+                // Le nom porte par un numero est celui qui detient l'article.
+                outCount = items.count { it.assignedName != null },
+                // Sans article, il n'y a rien a suivre.
+                enabled = items.isNotEmpty(),
+                onClick = onTracking,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 // Marges reduites : "Exporter en .csv" et son icone doivent tenir dans
@@ -397,12 +415,41 @@ fun FolderActionsScreen(
         DeleteFolderDialog(
             folderName = folder?.name.orEmpty(),
             itemCount = count,
+            movementCount = movementCount,
             onConfirm = {
                 confirmingDelete = false
                 // Le dossier disparait : on quitte l'ecran qui le decrivait.
                 viewModel.deleteFolder(onBack)
             },
             onDismiss = { confirmingDelete = false },
+        )
+    }
+}
+
+/**
+ * L'entree du suivi : le bouton principal de la fiche, avec a droite le nombre
+ * d'articles percus — on sait combien sont sortis sans ouvrir le Suivi.
+ */
+@Composable
+private fun TrackingEntryButton(outCount: Int, enabled: Boolean, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        shape = MaterialTheme.shapes.medium,
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp),
+    ) {
+        Icon(Icons.Default.SwapHoriz, contentDescription = null, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.tracking_title), maxLines = 1)
+        Spacer(Modifier.weight(1f))
+        Text(
+            pluralStringResource(R.plurals.tracking_out_count, outCount, outCount),
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
         )
     }
 }
@@ -567,18 +614,36 @@ private fun RenameFolderDialog(
     )
 }
 
-/** La suppression d'un dossier emporte toutes ses lignes : elle est confirmee. */
+/**
+ * La suppression d'un dossier emporte toutes ses lignes : elle est confirmee. Elle
+ * emporte aussi le journal de son suivi, que rien d'autre n'efface : la fenetre le dit
+ * des qu'il y en a un.
+ */
 @Composable
 private fun DeleteFolderDialog(
     folderName: String,
     itemCount: Int,
+    movementCount: Int,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.folder_delete)) },
-        text = { Text(stringResource(R.string.folder_delete_confirm, folderName, itemCount)) },
+        text = {
+            Text(
+                if (movementCount > 0) {
+                    stringResource(
+                        R.string.folder_delete_confirm_journal,
+                        folderName,
+                        itemCount,
+                        movementCount,
+                    )
+                } else {
+                    stringResource(R.string.folder_delete_confirm, folderName, itemCount)
+                },
+            )
+        },
         confirmButton = {
             TextButton(onClick = onConfirm) {
                 Text(
@@ -804,6 +869,9 @@ fun FolderExportScreen(
     val count by viewModel.itemCount.collectAsStateWithLifecycle()
     val fileName by viewModel.fileName.collectAsStateWithLifecycle()
     val resolvedName by viewModel.resolvedFileName.collectAsStateWithLifecycle()
+    val tracked by viewModel.tracked.collectAsStateWithLifecycle()
+    val movementCount by viewModel.movementCount.collectAsStateWithLifecycle()
+    val trackedNames by viewModel.trackedFileNames.collectAsStateWithLifecycle()
     val prefs by viewModel.emailPrefs.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
 
@@ -832,10 +900,19 @@ fun FolderExportScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                if (count == 0) {
-                    stringResource(R.string.export_empty)
-                } else {
-                    stringResource(R.string.export_ready, count)
+                when {
+                    count == 0 -> stringResource(R.string.export_empty)
+                    // Dossier suivi : l'inventaire et le journal partent ensemble.
+                    tracked -> stringResource(
+                        R.string.export_tracked_ready,
+                        pluralStringResource(R.plurals.tracking_article_count, count, count),
+                        pluralStringResource(
+                            R.plurals.tracking_movement_count,
+                            movementCount,
+                            movementCount,
+                        ),
+                    )
+                    else -> stringResource(R.string.export_ready, count)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -844,22 +921,36 @@ fun FolderExportScreen(
             OutlinedTextField(
                 value = fileName,
                 onValueChange = viewModel::setFileName,
-                label = { Text(stringResource(R.string.export_file_name)) },
+                label = {
+                    Text(
+                        stringResource(
+                            if (tracked) R.string.export_file_names else R.string.export_file_name,
+                        ),
+                    )
+                },
                 singleLine = true,
                 shape = MaterialTheme.shapes.medium,
                 supportingText = {
                     // L'assainissement est montre en direct : les caracteres interdits
                     // ne doivent pas se decouvrir une fois le mail parti.
-                    Text(stringResource(R.string.export_final_name, resolvedName))
+                    if (tracked) {
+                        Column { trackedNames.forEach { name -> Text(name) } }
+                    } else {
+                        Text(stringResource(R.string.export_final_name, resolvedName))
+                    }
                 },
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            Text(
-                stringResource(R.string.export_columns),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            // Les colonnes de l'export simple ; les deux fichiers d'un dossier suivi
+            // disent eux-memes ce qu'ils portent, par leur nom.
+            if (!tracked) {
+                Text(
+                    stringResource(R.string.export_columns),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
 
             MenuCard(
                 title = stringResource(R.string.export_prefs),

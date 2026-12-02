@@ -172,6 +172,48 @@ private val DarkCompareColors = CompareColors(
 
 val LocalCompareColors = staticCompositionLocalOf { LightCompareColors }
 
+/**
+ * Couleurs du suivi (decision 38), choisies par l'utilisateur sur apercu : **vert** pour
+ * un article en stock, **orange** pour un article percu. Le rouge reste reserve a
+ * Comparer, ou il veut dire « a valider ».
+ *
+ * Trois teintes par etat : le texte, le fond du compteur de l'en-tete, et la bande posee
+ * sur le bord de chaque ligne ([inStockMark], [outMark]). La bande est plus franche que
+ * le texte en theme clair : un trait de six points en vert fonce ne se verrait pas.
+ *
+ * La couleur n'est jamais le seul repere : un article percu montre un nom, un article en
+ * stock son numero et « En stock ». Le vert et l'orange se confondent pour une part des
+ * daltoniens.
+ */
+data class TrackingColors(
+    val inStock: Color,
+    val inStockContainer: Color,
+    val inStockMark: Color,
+    val out: Color,
+    val outContainer: Color,
+    val outMark: Color,
+)
+
+private val LightTrackingColors = TrackingColors(
+    inStock = Color(0xFF1A5A2E),
+    inStockContainer = Color(0xFFD9F0DF),
+    inStockMark = Color(0xFF3FA35E),
+    out = Color(0xFF8A4B00),
+    outContainer = Color(0xFFFBE7C6),
+    outMark = Color(0xFFE0962B),
+)
+
+private val DarkTrackingColors = TrackingColors(
+    inStock = Color(0xFF9BE0AA),
+    inStockContainer = Color(0xFF1E4426),
+    inStockMark = Color(0xFF6FCF8A),
+    out = Color(0xFFFFC470),
+    outContainer = Color(0xFF4A3312),
+    outMark = Color(0xFFFFB84D),
+)
+
+val LocalTrackingColors = staticCompositionLocalOf { LightTrackingColors }
+
 /*
  * Polices embarquees (res/font, licence OFL dans assets/licences) : l'application est
  * hors-ligne, une police telechargeable a la volee n'y aurait pas sa place. Fichiers
@@ -327,6 +369,7 @@ fun ScanListTheme(
 ) {
     val colorScheme = if (darkTheme) DarkColors else LightColors
     val compareColors = if (darkTheme) DarkCompareColors else LightCompareColors
+    val trackingColors = if (darkTheme) DarkTrackingColors else LightTrackingColors
     val shellColors = if (darkTheme) DarkShellColors else LightShellColors
 
     val view = LocalView.current
@@ -343,6 +386,7 @@ fun ScanListTheme(
 
     CompositionLocalProvider(
         LocalCompareColors provides compareColors,
+        LocalTrackingColors provides trackingColors,
         LocalShellColors provides shellColors,
     ) {
         MaterialTheme(
@@ -357,6 +401,10 @@ fun ScanListTheme(
 /** Raccourci de lecture des couleurs de comparaison depuis un composable. */
 val compareColors: CompareColors
     @Composable get() = LocalCompareColors.current
+
+/** Raccourci de lecture des couleurs du suivi depuis un composable. */
+val trackingColors: TrackingColors
+    @Composable get() = LocalTrackingColors.current
 
 /** Raccourci de lecture des couleurs de l'en-tete depuis un composable. */
 val shellColors: ShellColors

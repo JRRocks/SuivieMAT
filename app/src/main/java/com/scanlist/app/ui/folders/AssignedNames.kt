@@ -82,7 +82,7 @@ internal fun AddNameHint(modifier: Modifier = Modifier) {
 
 /** Les fenetres s'ouvrent et se ferment sans animation, comme le reste (decision 32). */
 @Composable
-private fun NoWindowAnimation() {
+internal fun NoWindowAnimation() {
     val window = (LocalView.current.parent as? DialogWindowProvider)?.window
     SideEffect { window?.setWindowAnimations(0) }
 }
