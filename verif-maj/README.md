@@ -29,7 +29,9 @@ l'écran par `uiautomator` :
 L'application se tait quand GitHub ne répond pas : le journal écrit donc, au début, à
 la fin et sur un échec, ce que l'API accorde encore à l'adresse de la machine (soixante
 requêtes par heure sans compte). Un quota épuisé se lirait sinon comme une recherche
-qui n'est pas partie.
+qui n'est pas partie. Pour la même raison, le script attend qu'Android tienne son réseau
+pour validé avant d'ouvrir l'application : un émulateur n'a pas de réseau dès la fin de
+son démarrage, et une recherche lancée trop tôt tombe dans le vide sans rien dire.
 
 Première vérification réussie le 2026-11-09 (release `v1.12`, émulateur Android 14) :
 le détail est au journal de `consignes/workflow.md` § 7.
