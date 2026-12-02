@@ -15,6 +15,7 @@ Usage : verifier.py <apk de l'ancienne version>
 """
 
 import json
+import re
 import sys
 import time
 import urllib.request
@@ -41,6 +42,31 @@ def quota():
         return f"{core['remaining']} requetes restantes sur {core['limit']}"
     except Exception as error:  # noqa: BLE001 - un diagnostic ne doit pas faire echouer
         return f"illisible ({error})"
+
+
+def network_validated():
+    """Vrai si Android tient son reseau pour valide : il a reussi a joindre Internet."""
+    report = adb("shell", "dumpsys", "connectivity", check=False)
+    return re.search(r"Capabilities:[^\]\n]*\bVALIDATED\b", report) is not None
+
+
+def wait_for_network(timeout=90):
+    """Attend que l'emulateur ait vraiment du reseau avant d'ouvrir l'application.
+
+    Il n'en a pas des la fin de son demarrage. L'execution n° 7 a ouvert l'application
+    six secondes apres : sa recherche est tombee dans le vide, en silence comme le veut
+    la regle, et le quota de l'API n'avait pas bouge. Ne rend pas d'echec : si cette
+    lecture se trompe, le parcours le dira, et l'extrait ecrit ici dira pourquoi.
+    """
+    start = time.time()
+    while time.time() - start < timeout:
+        if network_validated():
+            print(f"Reseau de l'emulateur valide apres {int(time.time() - start)} s", flush=True)
+            return
+        time.sleep(2)
+    report = adb("shell", "dumpsys", "connectivity", check=False)
+    seen = [" ".join(line.split())[:300] for line in report.splitlines() if "Capabilities:" in line][:3]
+    print(f"Reseau de l'emulateur : pas vu valide en {timeout} s. Ce que dit Android : {seen}", flush=True)
 
 
 def expect_offer(when):
@@ -97,6 +123,7 @@ def main():
     adb("shell", "appops", "set", APP, "REQUEST_INSTALL_PACKAGES", "allow")
     print(f"Version installee au depart : {installed_version()}", flush=True)
 
+    wait_for_network()
     print(f"Quota de l'API GitHub pour cette adresse : {quota()}", flush=True)
 
     # 1. A l'ouverture, la recherche automatique propose la mise a jour.
