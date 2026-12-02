@@ -55,41 +55,19 @@ def fail(message):
     sys.exit(1)
 
 
-def dismiss_system_dialog(found):
-    """Ferme la fenetre « ... isn't responding » qu'Android pose par-dessus l'application.
-
-    Elle vient du lanceur de l'emulateur, deborde par le changement de taille d'ecran sur
-    une machine lente : rien a voir avec l'application, mais elle masque tout le reste.
-    """
-    if not any("isn't responding" in node.get("text") for node in found):
-        return False
-    for node in found:
-        if node.get("text") == "Wait":
-            ui.tap(node)
-            time.sleep(2)
-            break
-    return True
-
-
 def settle(seconds):
     """Laisse l'emulateur se poser, en fermant les fenetres systeme qui surgissent."""
     deadline = time.time() + seconds
     while time.time() < deadline:
-        dismiss_system_dialog(ui.nodes(dump()))
+        ui.dismiss_system_dialog(ui.nodes(dump()))
         time.sleep(2)
 
 
 def expect(label, timeout=30, exact=True):
-    deadline = time.time() + timeout
-    while time.time() < deadline:
-        found = ui.nodes(dump())
-        for node in found:
-            text = node.get("text")
-            if text == label or (not exact and label in text):
-                return node
-        dismiss_system_dialog(found)
-        time.sleep(1)
-    fail(f"« {label} » n'est pas a l'ecran")
+    node = ui.wait_for(label, timeout, exact)
+    if node is None:
+        fail(f"« {label} » n'est pas a l'ecran")
+    return node
 
 
 def appears(label, timeout):

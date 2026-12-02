@@ -42,13 +42,33 @@ def find(label, exact=True):
     return None
 
 
+def dismiss_system_dialog(found):
+    """Ferme la fenetre « ... isn't responding » qu'Android pose par-dessus l'application.
+
+    Elle vient du lanceur de l'emulateur, deborde sur une machine lente : rien a voir
+    avec l'application, mais uiautomator ne voit plus qu'elle. Deux verifications ont
+    echoue ainsi le 2026-12-02, alors que l'application etait bien a l'ecran dessous.
+    """
+    if not any("isn't responding" in node.get("text") for node in found):
+        return False
+    for node in found:
+        if node.get("text") == "Wait":
+            tap(node)
+            time.sleep(2)
+            break
+    return True
+
+
 def wait_for(label, timeout=30, exact=True):
     """Attend qu'un texte apparaisse ; renvoie son noeud, ou None a l'expiration."""
     deadline = time.time() + timeout
     while time.time() < deadline:
-        node = find(label, exact)
-        if node is not None:
-            return node
+        found = nodes(dump())
+        for node in found:
+            text = node.get("text")
+            if text == label or (not exact and label in text):
+                return node
+        dismiss_system_dialog(found)
         time.sleep(1)
     return None
 
