@@ -220,12 +220,18 @@ def camera_open():
 def camera_leftovers(count=3):
     """Ou le rapport nomme encore l'application quand la camera est fermee.
 
-    Pour le journal seulement : c'est ce qui dit pourquoi la liste des clients est la
-    seule lecture fiable.
+    Pour le journal seulement : chaque ligne « Client package » est rendue avec le
+    titre de la partie du rapport ou elle se trouve. C'est ce qui dit pourquoi la liste
+    des clients est la seule lecture fiable.
     """
-    out = adb("shell", "dumpsys", "media.camera").splitlines()
-    marks = ("Client package", "previous open session", "Device ")
-    return [" ".join(line.split()) for line in out if any(mark in line for mark in marks)][:count]
+    found, section = [], ""
+    for line in adb("shell", "dumpsys", "media.camera").splitlines():
+        text = " ".join(line.split())
+        if text.startswith(("==", "**")):
+            section = text
+        elif "Client package" in text:
+            found.append(f"{section} > {text}")
+    return found[:count]
 
 
 def camera_events(count=3):
