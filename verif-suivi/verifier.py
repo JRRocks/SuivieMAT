@@ -96,6 +96,28 @@ def tap_description(description):
     time.sleep(1)
 
 
+def button_enabled(label):
+    """Vrai si le bouton dont le texte contient [label] repond a l'appui.
+
+    Compose rend un bouton comme un conteneur et son texte comme un enfant : c'est le
+    conteneur qui porte l'etat eteint, le texte, lui, se dit toujours actif. Ne lire
+    que le texte a fait echouer a tort l'execution n° 2. On remonte donc du texte a
+    ses conteneurs, et la chaine lue s'ecrit dans le journal.
+    """
+    root = dump()
+    found = next((n for n in ui.nodes(root) if label in n.get("text")), None)
+    if found is None:
+        fail(f"« {label} » n'est pas a l'ecran")
+    parents = {child: parent for parent in root.iter() for child in parent}
+    chain = []
+    while found is not None and found.tag == "node":
+        chain.append(found)
+        found = parents.get(found)
+    states = [f"{n.get('class', '').split('.')[-1]}:{n.get('enabled')}" for n in chain]
+    print(f"    « {label} » et ses conteneurs : {' < '.join(states)}", flush=True)
+    return all(n.get("enabled") != "false" for n in chain)
+
+
 def occurrences(label):
     return sum(text.count(label) for text in texts())
 
@@ -311,14 +333,12 @@ def main():
     for name in ("DURAND Paul", "DUBOIS Hugo"):
         if not shown(name):
             fail(f"la fenetre du nom ne propose pas {name}")
-    scanner = ui.find("Scanner", exact=False)
-    if scanner.get("enabled") != "false":
+    if button_enabled("Scanner"):
         fail("« Scanner » devait rester eteint tant que le nom est vide")
     capture("08-fenetre-du-nom")
     adb("shell", "input", "text", "PETIT%sNina")
     time.sleep(1)
-    scanner = ui.find("Scanner", exact=False)
-    if scanner.get("enabled") != "true":
+    if not button_enabled("Scanner"):
         fail("« Scanner » devait s'allumer une fois le nom tape")
     tap("Scanner")
     wait_until("fenetre fermee", lambda: not shown("Déjà saisis") and not shown("Scanner"))
