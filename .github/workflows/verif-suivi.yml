@@ -1,10 +1,11 @@
 name: Verification du suivi sur emulateur
 
-# Deroule sur un emulateur la mise a jour vers la version du suivi (decision 38) : la
-# version precedente, telle que publiee, y recoit un dossier dont deux numeros ont un
-# nom, la version de la branche s'installe par-dessus, puis le suivi du dossier est joue
-# en lisant l'ecran : stock, historique, fenetre du nom, export en deux fichiers. Mode
-# d'emploi et lecture du resultat : verif-suivi/README.md.
+# Deroule sur un emulateur la mise a jour par-dessus la version precedente : telle que
+# publiee, elle recoit un dossier dont deux numeros ont un nom, la version de la branche
+# s'installe par-dessus, puis le suivi du dossier est joue en lisant l'ecran (decision
+# 38) : stock, historique, fenetre du nom, export en deux fichiers ; et la memoire du
+# mode et de la formule (decision 40) : camera directe, pastille du mode, formule
+# retrouvee. Mode d'emploi et lecture du resultat : verif-suivi/README.md.
 #
 # Ne produit aucun APK et n'ecrit rien dans la branche.
 on:
@@ -29,7 +30,7 @@ jobs:
     timeout-minutes: 45
     env:
       # La version que portent les telephones avant cette mise a jour.
-      VERSION_PRECEDENTE: '1.13'
+      VERSION_PRECEDENTE: '1.14'
     steps:
       - uses: actions/checkout@v4
 

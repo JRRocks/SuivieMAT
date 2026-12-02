@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Deroule sur l'emulateur que voit adb la mise a jour vers la version du suivi, puis le
-suivi d'un dossier : perception et reintegration (decision 38 de consignes/contexte.md).
+"""Deroule sur l'emulateur que voit adb la mise a jour par-dessus la version precedente,
+puis le suivi d'un dossier (perception et reintegration, decision 38 de
+consignes/contexte.md) et la memoire du mode et de la formule (decision 40).
 
 Le parcours est celui du telephone de l'utilisateur : la version precedente, telle
 qu'elle a ete publiee, est installee et contient un dossier dont certains numeros ont
@@ -11,6 +12,10 @@ l'ecran. Les outils sont ceux de la verification des noms (verif-noms/verifier.p
 Ce que l'emulateur ne peut pas faire : lire une etiquette. La camera et le NFC n'y
 rendent rien ; un mouvement pose par un scan se verifie sur le telephone. Ici, les
 mouvements viennent des noms poses a la main, qui passent par le meme journal.
+
+Depuis la decision 40, aucun ecran de choix du mode ne precede la camera : le dossier
+du parcours est un dossier de puces, qui s'ouvre en NFC, et le passage par l'OCR se fait
+par la pastille du mode, permission de la camera donnee d'avance.
 
 Usage : verifier.py <apk de la version precedente> <apk de la nouvelle version>
 """
@@ -48,6 +53,9 @@ NUMEROS = [
     "000 000 271 604 349 C",
     "000 000 271 604 356 C",
 ]
+# La formule tapee pendant le parcours : sans barre oblique inversee, que la saisie par
+# adb ne transmet pas telle quelle.
+FORMULE = "M[0-9]{4}"
 # Les noms que portait deja le dossier avant la mise a jour.
 ANCIENS = {0: "DURAND Paul", 2: "MOREAU Lea"}
 
@@ -189,14 +197,37 @@ def movements():
     ).strip().splitlines()
 
 
+def scan_memory(folder_id=101):
+    """Ce que le dossier a retenu : mode | formule OCR | groupe | filtre 2D | filtre codes-barres."""
+    return adb(
+        "shell",
+        f"sqlite3 {DB} \"SELECT defaultScanMode || '|' || IFNULL(ocrPattern, '-') || '|' || ocrGroupIndex "
+        f"|| '|' || IFNULL(qrPattern, '-') || '|' || IFNULL(barcodePattern, '-') FROM folders WHERE id = {folder_id};\"",
+    ).strip()
+
+
+def expect_memory(expected, what):
+    """La base suit l'ecran avec un temps de retard : l'ecriture part apres l'affichage."""
+    deadline = time.time() + 15
+    while scan_memory() != expected and time.time() < deadline:
+        time.sleep(1)
+    print(f"    Memoire du dossier {what} : {scan_memory()}", flush=True)
+    if scan_memory() != expected:
+        fail(f"le dossier devait retenir « {expected} » {what}")
+
+
 def fill_old_database():
-    """Ecrit dans la base de la version precedente, creee par elle-meme, le dossier du parcours."""
+    """Ecrit dans la base de la version precedente, creee par elle-meme, le dossier du parcours.
+
+    « Radios » est un dossier de puces : le NFC est le seul mode qui se joue sans
+    camera, et depuis la decision 40 le suivi s'ouvre dans le mode du dossier.
+    """
     adb("shell", "am", "force-stop", APP)
     owner = adb("shell", "stat", "-c", "%u:%g", DB).strip()
     now = int(time.time() * 1000)
     rows = [
         "INSERT INTO folders (id, name, kind, defaultScanMode, createdAt, updatedAt) "
-        f"VALUES (101, 'Radios', 'SCAN', 'OCR', {now - 600000}, {now - 60000});",
+        f"VALUES (101, 'Radios', 'SCAN', 'NFC', {now - 600000}, {now - 60000});",
         "INSERT INTO folders (id, name, kind, defaultScanMode, createdAt, updatedAt) "
         f"VALUES (102, 'Gilets', 'SCAN', 'QR_CODE', {now - 900000}, {now - 800000});",
         "INSERT INTO scan_items (folderId, value, rawValue, mode, symbology, regexRuleId, scannedAt, assignedName) "
@@ -206,7 +237,7 @@ def fill_old_database():
         name = f"'{ANCIENS[index]}'" if index in ANCIENS else "NULL"
         rows.append(
             "INSERT INTO scan_items (folderId, value, rawValue, mode, symbology, regexRuleId, scannedAt, assignedName) "
-            f"VALUES (101, '{value}', '{value}', 'OCR', NULL, NULL, {now - 60000 - index * 120000}, {name});"
+            f"VALUES (101, '{value}', '{value}', 'NFC', NULL, NULL, {now - 60000 - index * 120000}, {name});"
         )
     sql = os.path.join(noms.TRAVAIL, "donnees-suivi.sql")
     with open(sql, "w") as script:
@@ -273,8 +304,12 @@ def main():
             fail(f"le nom {name} a disparu a la mise a jour")
     after = schema()
     print("Schema de la base apres la mise a jour : " + after, flush=True)
-    if not after.startswith("3 ") or "movements" not in after:
-        fail("la base devait passer en version 3, avec la table des mouvements")
+    if not after.startswith("4 ") or "movements" not in after:
+        fail("la base devait passer en version 4, en gardant la table des mouvements")
+    expect_memory("NFC|-|0|-|-", "apres la mise a jour")
+    # La permission est donnee d'avance : sa fenetre appartient au systeme, et le
+    # parcours passe plus loin par l'OCR.
+    adb("shell", "pm", "grant", APP, "android.permission.CAMERA")
     if movements():
         fail("le journal devait commencer vide")
     # Le bouton du suivi porte le nombre d'articles deja au nom de quelqu'un.
@@ -363,16 +398,13 @@ def main():
     back()
     expect("3 en stock")
 
-    # 8. Perception : le choix du mode, puis la fenetre du nom, clavier ouvert.
+    # 8. Perception : plus d'ecran de choix (decision 40). L'ecran de scan s'ouvre dans
+    # le mode du dossier, ici le NFC, et la fenetre du nom avec lui, clavier ouvert.
     tap("Perception")
-    expect("NFC/RFID")
-    show("Choix du mode avant une perception")
-    capture("07-choix-du-mode")
-    # Le NFC est le seul mode sans camera : l'emulateur n'en a pas.
-    tap("NFC/RFID")
     expect("Scanner")
     wait_until("clavier ouvert", keyboard_shown, timeout=15)
     show("Fenetre du nom de la perception")
+    refuse("Code-barres", "l'ecran de choix du mode ne devait plus preceder la camera")
     for label in ("Perception", "Nom", "Déjà saisis", "Annuler"):
         if not shown(label):
             fail(f"la fenetre du nom ne montre pas « {label} »")
@@ -393,9 +425,11 @@ def main():
     expect("Changer")
     expect("Mouvements")
     show("Ecran de scan en perception")
-    for label in ("Perception", "Radios · NFC/RFID", "perçu"):
+    # Le dossier, puis son mode dans la pastille.
+    for label in ("Perception", "Radios", "NFC/RFID", "perçu"):
         if not shown(label):
             fail(f"l'ecran de scan ne montre pas « {label} »")
+    refuse("Radios · NFC/RFID", "le mode devait passer dans sa pastille")
     capture("09-scan-perception")
 
     # « Changer » rouvre la fenetre ; « Annuler » garde le nom en cours.
@@ -412,7 +446,6 @@ def main():
 
     # Sans nom, pas de perception : « Annuler » referme l'ecran.
     tap("Perception")
-    tap("NFC/RFID")
     expect("Scanner")
     tap("Annuler")
     expect("3 en stock")
@@ -420,13 +453,12 @@ def main():
     if len(movements()) != 2:
         fail("aucun mouvement ne devait s'ecrire sans lecture")
 
-    # 9. Reintegration : pas de nom a donner.
+    # 9. Reintegration : pas d'ecran de choix non plus, et pas de nom a donner.
     tap("Réintégration")
-    expect("NFC/RFID")
-    tap("NFC/RFID")
     expect("Mouvements")
     show("Ecran de scan en reintegration")
-    for label in ("Réintégration", "Radios · NFC/RFID", "réintégré"):
+    refuse("Code-barres", "l'ecran de choix du mode ne devait plus preceder la camera")
+    for label in ("Réintégration", "Radios", "NFC/RFID", "réintégré"):
         if not shown(label):
             fail(f"l'ecran de scan ne montre pas « {label} »")
     refuse("Scanner", "la reintegration ne demande pas de nom")
@@ -435,7 +467,100 @@ def main():
     back()
     expect("3 en stock")
 
-    # 10. L'export d'un dossier suivi : deux fichiers, l'inventaire et le journal.
+    # 10. Le mode se change depuis l'ecran de scan : la pastille ouvre le menu des
+    # quatre modes (decision 40).
+    tap("Perception")
+    expect("Scanner")
+    adb("shell", "input", "text", "PETIT%sNina")
+    time.sleep(1)
+    tap("Scanner")
+    expect("Changer")
+    tap("NFC/RFID")
+    # Le menu est une fenetre a lui seul : la lecture de l'ecran ne rend que ses lignes.
+    for label in ("OCR", "Code 2D", "Code-barres", "NFC/RFID"):
+        expect(label)
+    show("Menu des modes")
+    capture("13-menu-des-modes")
+
+    # Passer a l'OCR rouvre la meme perception : le nom en cours est garde, il n'est
+    # pas redemande.
+    tap("OCR")
+    wait_until("perception rouverte en OCR", lambda: shown("Formule") and not shown("Code-barres"))
+    show("Perception rouverte en OCR")
+    for label in ("Perception", "Radios", "OCR", "PETIT Nina", "Changer", "Modifier"):
+        if not shown(label):
+            fail(f"la perception rouverte en OCR ne montre pas « {label} »")
+    refuse("Scanner", "le nom en cours ne devait pas etre redemande")
+    refuse("NFC/RFID", "la pastille devait dire OCR")
+    capture("14-perception-en-ocr")
+    # Aucune formule n'a encore servi dans ce dossier : il retient le mode, rien d'autre.
+    expect_memory("OCR|-|0|-|-", "apres le passage a l'OCR")
+
+    # 11. La formule tapee, sans etre enregistree, est retenue par le dossier.
+    tap("Modifier")
+    expect("Formule regex")
+    # Entre apostrophes pour l'interpreteur du telephone : crochets et accolades.
+    adb("shell", "input", "text", f"'{FORMULE}'")
+    time.sleep(1)
+    show("Fenetre de la formule")
+    if keyboard_shown():
+        back()
+    if shown("Valider"):
+        tap("Valider")
+    wait_until("fenetre de la formule fermee", lambda: not shown("Formule regex"))
+    expect(FORMULE)
+    capture("15-formule-saisie")
+    expect_memory(f"OCR|{FORMULE}|0|-|-", "apres la saisie de la formule")
+    back()
+    expect("3 en stock")
+    back()
+    expect("Reprendre le scan")
+
+    # 12. « Reprendre le scan » : droit a la camera, dans le dernier mode du dossier et
+    # avec sa formule.
+    tap("Reprendre le scan")
+    expect("Dernières captures")
+    show("Reprise du scan, dossier retenu en OCR")
+    refuse("Code-barres", "l'ecran de choix du mode ne devait plus preceder la camera")
+    for label in ("Radios", "OCR", "Formule", FORMULE, "Modifier"):
+        if not shown(label):
+            fail(f"la reprise du scan ne montre pas « {label} »")
+    capture("16-reprise-en-ocr")
+
+    # Un detour par le NFC : le dossier s'y rouvre, et sa formule OCR l'attend.
+    tap("OCR")
+    expect("Code-barres")
+    tap("NFC/RFID")
+    wait_until("dossier rouvert en NFC", lambda: shown("NFC/RFID") and not shown("Code-barres"))
+    refuse("Formule", "le NFC n'a pas de formule")
+    expect_memory(f"NFC|{FORMULE}|0|-|-", "apres le retour au NFC")
+    back()
+    expect("Reprendre le scan")
+    tap("Reprendre le scan")
+    expect("Dernières captures")
+    show("Reprise du scan, dossier retenu en NFC")
+    refuse("Code-barres", "l'ecran de choix du mode ne devait plus preceder la camera")
+    refuse("Formule", "le dossier devait se rouvrir en NFC")
+    expect("NFC/RFID")
+    capture("17-reprise-en-nfc")
+    tap("NFC/RFID")
+    expect("Code-barres")
+    tap("OCR")
+    wait_until("dossier rouvert en OCR", lambda: shown("Formule") and not shown("Code-barres"))
+    if not shown(FORMULE):
+        fail("le detour par le NFC a fait perdre la formule du dossier")
+    # Le dossier reste en NFC pour la suite, qui se joue sans camera.
+    tap("OCR")
+    expect("Code-barres")
+    tap("NFC/RFID")
+    wait_until("dossier rouvert en NFC", lambda: shown("NFC/RFID") and not shown("Code-barres"))
+    expect_memory(f"NFC|{FORMULE}|0|-|-", "a la fin du parcours des modes")
+    back()
+    expect("Reprendre le scan")
+    tap("Suivi")
+    expect("3 en stock")
+
+    # 13. L'export d'un dossier suivi : deux fichiers, l'inventaire et le journal.
     tap_description("Exporter en .csv")
     expect("Envoyer par email")
     show("Ecran d'export d'un dossier suivi")
@@ -478,7 +603,7 @@ def main():
     if len(lines) != len(expected_journal) or not all(re.fullmatch(p, l) for p, l in zip(expected_journal, lines)):
         fail("le journal exporte n'est pas celui attendu")
 
-    # 11. Supprimer le dossier emporterait son journal : la fenetre le dit.
+    # 14. Supprimer le dossier emporterait son journal : la fenetre le dit.
     adb("shell", "input", "keyevent", "KEYCODE_HOME")
     adb("shell", "am", "force-stop", APP)
     launch()
@@ -491,7 +616,7 @@ def main():
     tap("Annuler")
     expect("Reprendre le scan")
 
-    # 12. Un dossier sans mouvement n'a pas change : meme export, journal vide.
+    # 15. Un dossier sans mouvement n'a pas change : meme export, journal vide.
     back()
     tap("Gilets")
     expect("Reprendre le scan")
@@ -505,12 +630,21 @@ def main():
     refuse("Nom des fichiers", "un dossier sans mouvement s'exporte en un seul fichier")
     back()
 
-    # 13. « Reprendre le scan » mene toujours au choix du mode.
+    # 16. Un dossier de codes 2D se rouvre lui aussi dans son mode, avec son filtre.
     tap("Reprendre le scan")
-    expect("Code-barres")
-    expect("NFC/RFID")
+    expect("Dernières captures")
+    show("Reprise du scan d'un dossier de codes 2D")
+    for label in ("Gilets", "Code 2D", "Filtre", "aucun, tous les codes sont acceptés"):
+        if not shown(label):
+            fail(f"la reprise du dossier de codes 2D ne montre pas « {label} »")
+    refuse("NFC/RFID", "l'ecran de choix du mode ne devait plus preceder la camera")
+    capture("18-reprise-en-code-2d")
 
-    print("VERIFICATION REUSSIE : mise a jour sans perte, noms devenus perceptions, suivi, historique et export", flush=True)
+    print(
+        "VERIFICATION REUSSIE : mise a jour sans perte, suivi, historique, export, "
+        "mode et formule retenus par dossier",
+        flush=True,
+    )
 
 
 if __name__ == "__main__":

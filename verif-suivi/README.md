@@ -2,12 +2,13 @@
 
 Outil de vérification, **hors de l'application** : rien de ce dossier n'entre dans l'APK.
 
-La version 1.14 change la base de données (version 3) et ajoute le suivi d'un dossier :
-perception et réintégration (décision 38 de `consignes/contexte.md`). Ce que les tests
-unitaires ne prouvent pas, ce dossier le déroule sur un émulateur : que la base **du
-téléphone** survit à la mise à jour, que les noms déjà posés y deviennent des articles
-perçus, que la fenêtre du nom s'ouvre avec le clavier, et que l'export écrit bien ses
-deux fichiers.
+La version 1.14 a ajouté le suivi d'un dossier, perception et réintégration (décision 38
+de `consignes/contexte.md`) ; la 1.15, la mémoire du mode et de la formule par dossier
+(décision 40), avec une base en version 4. Ce que les tests unitaires ne prouvent pas,
+ce dossier le déroule sur un émulateur : que la base **du téléphone** survit à la mise à
+jour, que les noms déjà posés y sont des articles perçus, que la fenêtre du nom s'ouvre
+avec le clavier, que l'export écrit bien ses deux fichiers, et qu'un dossier se rouvre
+dans son mode, avec sa formule.
 
 ## Le principe
 
@@ -15,28 +16,38 @@ deux fichiers.
 `uiautomator`, avec les outils de `verif-noms/verifier.py` :
 
 1. la **version précédente, telle qu'elle a été publiée**, est installée, crée sa base,
-   et reçoit un dossier de cinq numéros dont deux ont déjà un nom ;
+   et reçoit un dossier de puces de cinq numéros dont deux ont déjà un nom ;
 2. la version de la branche s'installe **par-dessus** : numéros et noms sont là, la base
-   est en version 3, le journal est vide, le bouton « Suivi » annonce « 2 perçus » ;
+   est en version 4, le journal est vide, le bouton « Suivi » annonce « 2 perçus », le
+   dossier connaît toujours son mode ;
 3. l'écran Suivi montre trois articles en stock et deux perçus ;
 4. l'historique, ouvert par le bouton de l'en-tête, est vide ;
 5. un nom posé à la main s'écrit au journal comme une perception, un nom retiré comme
    une réintégration ; l'écran Suivi et l'historique suivent, le plus récent en haut ;
-6. « Perception » : choix du mode, puis fenêtre du nom, clavier ouvert, « Scanner »
-   éteint tant que le champ est vide, noms connus proposés ; le nom s'affiche dans
-   l'en-tête avec « Changer » ; quitter la caméra ramène à l'état du stock ; « Annuler »
-   sans nom referme l'écran ;
-7. « Réintégration » : aucun nom demandé ;
-8. l'export d'un dossier suivi annonce et écrit deux fichiers, `Radios inventaire
-   <date>.csv` et `Radios journal <date>.csv`, relus ligne à ligne ;
-9. la fenêtre de suppression du dossier prévient que le journal part avec lui ;
-10. un dossier sans mouvement s'exporte comme avant, et « Reprendre le scan » mène
-    toujours au choix du mode.
+6. « Perception » : **plus d'écran de choix du mode**, la fenêtre du nom s'ouvre tout de
+   suite, clavier ouvert, « Scanner » éteint tant que le champ est vide, noms connus
+   proposés ; le nom s'affiche dans l'en-tête avec « Changer », le mode dans sa
+   pastille ; quitter la caméra ramène à l'état du stock ; « Annuler » sans nom referme
+   l'écran ;
+7. « Réintégration » : pas d'écran de choix non plus, aucun nom demandé ;
+8. la pastille du mode ouvre le menu des quatre modes ; passer à l'OCR rouvre la même
+   perception **sans redemander le nom** ;
+9. une formule tapée sans être enregistrée est retenue par le dossier, vérifié dans la
+   base ; « Reprendre le scan » rouvre le dossier en OCR avec cette formule ; un détour
+   par le NFC ne la fait pas perdre ;
+10. l'export d'un dossier suivi annonce et écrit deux fichiers, `Radios inventaire
+    <date>.csv` et `Radios journal <date>.csv`, relus ligne à ligne ;
+11. la fenêtre de suppression du dossier prévient que le journal part avec lui ;
+12. un dossier sans mouvement s'exporte comme avant, et « Reprendre le scan » ouvre un
+    dossier de codes 2D dans son mode, avec son filtre.
 
 **Ce que l'émulateur ne peut pas faire : lire une étiquette.** Sa caméra ne rend ni code
 ni texte, et il n'a pas de puce NFC. Un mouvement posé par un scan, l'ajout d'un numéro
 absent du dossier et la tenue des lectures répétées ne se vérifient que sur le
 téléphone ; leur logique est couverte par `ScanTrackingViewModelTest`.
+Le dossier du parcours est un dossier de puces pour cette raison : le NFC est le seul
+mode qui s'ouvre sans caméra. Le passage par l'OCR, lui, se fait permission de la caméra
+donnée d'avance (`pm grant`) : sa fenêtre appartient au système.
 
 ## Lancer la vérification
 
