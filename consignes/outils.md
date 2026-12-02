@@ -3,9 +3,11 @@
 > **Fichier de mémoire longue durée.** Inventaire des technologies et librairies du projet.
 > À mettre à jour **à chaque ajout, suppression ou montée de version d'une dépendance**.
 >
-> Dernière mise à jour : 2026-12-02 — *Vérification du suivi sur émulateur (§ 6 bis),
-> tests du suivi, du silence des lectures sans effet et de la mémoire du scan, deux
-> pièges de Robolectric (§ 6 quater), état de la chaîne en 1.15 (§ 8)*
+> Dernière mise à jour : 2026-12-02 — *Vérification du suivi sur émulateur, caméra et
+> veille lues sur le téléphone, rejeu sur un code plus ancien (§ 6 bis), tests du suivi,
+> du silence des lectures sans effet, de la mémoire du scan et du remplacement d'un
+> écran de scan, deux pièges de Robolectric (§ 6 quater), état de la chaîne en 1.15
+> (§ 8)*
 
 ---
 
@@ -365,7 +367,7 @@ changement qui ne touche qu'eux ne recompile donc pas l'APK :
 | `ocr-bench.yml` — *Banc OCR sur emulateur* | `ocrbench/` | Compare les moteurs de lecture OCR, voir § 2 bis |
 | `verif-mise-a-jour.yml` — *Verification de la mise a jour sur emulateur* | `verif-maj/` | Déroule la mise à jour intégrée de bout en bout |
 | `verif-noms.yml` — *Verification des noms sur emulateur* | `verif-noms/` | Installe la version publiée précédente, lui donne un dossier, installe la version de la branche par-dessus, puis joue l'attribution, l'import et l'export des noms ; rend des captures d'écran dans son journal |
-| `verif-suivi.yml` — *Verification du suivi sur emulateur* | `verif-suivi/` | Même principe, avec les outils de `verif-noms/` : la version précédente reçoit un dossier dont deux numéros ont un nom, la version de la branche s'installe par-dessus (base en version 3), puis le suivi est joué — stock, nom posé à la main, historique, fenêtre du nom de la perception, export en deux fichiers relus ligne à ligne |
+| `verif-suivi.yml` — *Verification du suivi sur emulateur* | `verif-suivi/` | Même principe, avec les outils de `verif-noms/` : la version précédente reçoit un dossier dont deux numéros ont un nom, la version de la branche s'installe par-dessus (base en version 3), puis le suivi est joué — stock, nom posé à la main, historique, fenêtre du nom de la perception, export en deux fichiers relus ligne à ligne. Depuis la 1.15 (base en version 4) : la caméra sans écran de choix, la pastille du mode et son menu, la formule retenue jusque dans la base, Comparer (dossier, puis fichier `.csv`), et **la caméra et la veille lues sur le téléphone** à chaque écran de scan. Son émulateur a une caméra simulée (`-camera-back emulated`) ; l'entrée `app_ref` rejoue le parcours sur un code plus ancien |
 
 **Vérifier avant de publier.** Un push qui touche l'application publie une release, et
 une release ne se remplace pas. Pour essayer une version sur émulateur **avant** qu'elle
@@ -381,6 +383,13 @@ son premier push, il se lance très bien à la main**, même absent de la branch
 défaut : `gh api -X POST repos/<dépôt>/actions/workflows/<fichier>/dispatches -f
 ref=<branche>` répond 204 et l'exécution part (vérifié le 2026-12-02 sur
 `verif-suivi.yml`). C'est le moyen de rejouer une vérification sans rien pousser.
+
+**Rejouer sur le code d'avant.** Un contrôle neuf ne prouve rien tant qu'il n'a pas vu
+le défaut qu'il garde. `verif-suivi.yml` prend une entrée `app_ref` (un commit complet) :
+seuls les fichiers de l'application reculent à ce commit, le parcours et ses outils
+restent ceux de la branche — `gh api -X POST …/dispatches -f ref=<branche> -f
+'inputs[app_ref]=<commit>'`. Le groupe de concurrence porte cette entrée : le rejeu
+n'annule pas la vérification de la branche, les deux tournent en même temps.
 
 > **Piège : les mots « skip ci » entre crochets, n'importe où dans le message.** GitHub
 > ne regarde pas l'intention : un message de commit qui explique qu'il **n'est pas**
@@ -401,7 +410,7 @@ donnent accès à KVM (une règle udev à poser, voir les fichiers), ce que les 
 cloud n'ont pas. `reactivecircus/android-emulator-runner@v2`, image `google_apis` API 34
 x86_64. C'est le moyen de vérifier sur émulateur **sans poste Windows**.
 
-Cinq pièges rencontrés en les écrivant :
+Sept pièges rencontrés en les écrivant :
 
 | Piège | Symptôme | Remède |
 |---|---|---|
@@ -410,6 +419,8 @@ Cinq pièges rencontrés en les écrivant :
 | Dossier de sources ajouté à `sourceSets.androidTest.kotlin` depuis un script d'initialisation | `compileDebugAndroidTestKotlin NO-SOURCE`, puis `ClassNotFoundException` sur l'émulateur, sans erreur de compilation | L'ajouter à `java` : le compilateur Kotlin lit les dossiers `java` du module |
 | Lire sur le texte d'un bouton Compose s'il est éteint (`uiautomator dump`, attribut `enabled`) | Le texte se dit toujours actif : la vérification échoue à tort (`verif-suivi`, exécution n° 2) | Compose rend le bouton comme un conteneur et son texte comme un enfant ; seul le conteneur porte `enabled="false"`. Remonter du texte à ses conteneurs (`button_enabled` dans `verif-suivi/verifier.py`) |
 | Lire l'écran une seule fois (`texts()`, `dump()`), ou chercher un bouton sur une lecture et le toucher d'après une autre | L'émulateur pose « Pixel Launcher isn't responding » par-dessus l'application : la lecture ne voit plus qu'elle, et le script échoue sur un texte pourtant affiché (`verif-suivi`, exécution n° 4 : « Dossiers » n'apparaît pas) | Passer toute lecture par `screen()` (`verif-suivi/verifier.py`), qui ferme la fenêtre puis relit ; chercher et toucher d'après la même lecture. Panne rejouée hors émulateur avant et après. `ui.wait_for` le faisait déjà ; `verif-noms` et les lectures uniques de l'outil commun (`ui.texts`, `ui.find`) restent exposés |
+| Juger un écran de caméra sur ses seuls textes (`uiautomator dump`) | Un aperçu noir ou figé se lit comme un aperçu vivant : l'exécution n° 6 de `verif-suivi` a tout validé sur un émulateur lancé **sans caméra** (`-camera-back none`), et rien n'y montrait qu'un changement de mode éteignait la caméra et rendait la veille | Donner une caméra à l'émulateur (`-camera-back emulated`) et interroger le téléphone : `dumpsys media.camera` liste les clients ouverts (« Active Camera Clients »), `dumpsys window windows` écrit les drapeaux de la fenêtre (`fl=KEEP_SCREEN_ON …`). Des écrans témoins montrent que la lecture sait voir les deux états (`constat` dans `verif-suivi/verifier.py`) |
+| Chercher le nom de l'application dans **tout** le rapport de la caméra | « Ouverte » bien après la fermeture : hors de la liste des clients, le rapport garde la trace des sessions passées (« Client package: »). L'exécution n° 7 a rendu trois verdicts faux, relus justes grâce à la liste des clients écrite à côté | Ne lire que le bloc « Active Camera Clients », et toujours écrire dans le journal la réponse brute du téléphone à côté du verdict |
 
 **Clé de debug versionnée** (`app/debug.keystore`, depuis le 2026-09-25) : le poste
 Windows, la CI et les sessions cloud signent tous les APK de debug avec la même clé, ce
@@ -524,6 +535,7 @@ Trois choses ne se vérifiaient jusque-là que sur émulateur : la base, le
 | `FontWeightsTest` | Les graisses réellement dessinées (voir le piège du § 4) |
 | `TrackingRepositoryTest`, `ScanTrackingViewModelTest` | Le suivi, de la lecture à la base (décision 38) : le vrai ViewModel de l'écran de scan sur une base en mémoire. Les lectures arrivent par la voie NFC, la seule qui s'appelle sans caméra : perception, réintégration, refus, numéro absent du dossier, changement de personne |
 | `ScanMemoryViewModelTest` | Le mode et la formule retenus (décision 40) : le vrai ViewModel de l'écran de scan, ouvert puis rouvert comme le fait « Reprendre le scan », dans les quatre modes, en suivi et en comparaison. Six règles faussées exprès font chacune échouer au moins un test (vérifié) |
+| `ScanScreenReplacementTest` | Un écran de scan qui en remplace un autre (changement de mode, décision 40) : un vrai `NavHost`, avec les transitions et l'appel de navigation de l'application. Navigation Compose compose le nouvel écran **avant** de retirer l'ancien — le test le constate, c'est sa prémisse — et la veille interdite doit y survivre, puis revenir en quittant le scan. Deux de ses quatre tests échouaient sur le code d'avant le correctif (vérifié). La caméra, elle, ne se teste pas ici : `verif-suivi/` la regarde sur émulateur |
 | `ScanFeedbackSilenceTest` | Une lecture sans effet ne vibre pas (décision 39), relevé sur le vibreur simulé (`ShadowVibrator`). Chaque silence a son **test témoin**, qui prouve que la même mesure voit la vibration d'un scan réussi ; le test échoue sur un code faussé exprès (vérifié) |
 | `capture/FolderCapturesTest` | **Les écrans en PNG**, sous `app/build/captures/` : écran de 384 dp, police à 115 %, thème sombre et clair (§ 1 bis). À relire avec l'outil de lecture d'image avant de livrer un écran neuf |
 

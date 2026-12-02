@@ -360,6 +360,13 @@ du run. Quatre exemples à reprendre : `verif-maj/` (parcours d'écrans, voir `u
 `verif-suivi/` (même principe, pour le suivi) et `ocrbench/` (test instrumenté). Méthode
 et pièges : `consignes/outils.md` § 6 bis.
 
+**Un écran de caméra ne se juge pas à ses textes** : un aperçu noir se lit comme un
+aperçu vivant. `verif-suivi/` demande donc au téléphone lui-même (`dumpsys`) si
+l'application tient la caméra ouverte et si la fenêtre interdit la veille, sur un
+émulateur à caméra simulée ; c'est ainsi qu'un défaut du changement de mode a été vu
+avant la livraison de la 1.15. Il sait aussi rejouer son parcours sur un code plus
+ancien (entrée `app_ref`), pour montrer qu'un contrôle voit le défaut qu'il garde.
+
 `consignes/workflow.md` § 8 donne la méthode complète sur le poste (découverte du display,
 injection de données en base par `run-as` + `sqlite3`). Trois pièges à connaître :
 
