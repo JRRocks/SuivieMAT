@@ -38,7 +38,7 @@ jobs:
     timeout-minutes: 45
     env:
       # La version que portent les telephones avant cette mise a jour.
-      VERSION_PRECEDENTE: '1.14'
+      VERSION_PRECEDENTE: '1.15'
     steps:
       - uses: actions/checkout@v4
 

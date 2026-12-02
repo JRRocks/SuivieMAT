@@ -9,6 +9,13 @@ name: Verification de la mise a jour sur emulateur
 # a lancer apres la compilation qui l'a publiee.
 on:
   workflow_dispatch:
+    inputs:
+      app_ref:
+        # Pour rejouer la verification d'aujourd'hui sur un code plus ancien : prouver
+        # qu'elle voit un defaut avant son correctif, ou chercher depuis quand il existe.
+        description: "Commit complet dont compiler l'application (vide : celui de la branche)"
+        required: false
+        default: ''
   push:
     branches:
       - claude/remove-scanlist-history-a5bqzh
@@ -19,8 +26,9 @@ on:
 permissions:
   contents: read
 
+# Un rejeu sur un code plus ancien n'annule pas la verification de la branche.
 concurrency:
-  group: verif-maj-${{ github.ref }}
+  group: verif-maj-${{ github.ref }}-${{ inputs.app_ref || 'branche' }}
   cancel-in-progress: true
 
 jobs:
@@ -29,6 +37,19 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+
+      # Seuls les fichiers de l'application reculent : le parcours et ses outils
+      # restent ceux de la branche.
+      - name: Reculer le code de l'application
+        if: ${{ inputs.app_ref != '' }}
+        env:
+          APP_REF: ${{ inputs.app_ref }}
+        run: |
+          git fetch --no-tags --depth 1 origin "$APP_REF"
+          # Vides d'abord : un fichier ne depuis ce commit ne doit pas y rester.
+          rm -rf app gradle
+          git checkout FETCH_HEAD -- app gradle build.gradle.kts settings.gradle.kts gradle.properties
+          echo "Application compilee au commit $(git rev-parse --short FETCH_HEAD)"
 
       - name: Configurer le JDK 17
         uses: actions/setup-java@v4
