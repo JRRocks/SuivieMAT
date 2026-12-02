@@ -34,9 +34,13 @@ ligne de trop), l'absence de valeur une image **sans lecture**.
 
 ## Lancer le banc
 
-**Sur GitHub** (émulateur x86_64 accéléré, aucun matériel requis) : onglet *Actions* ›
-*Banc OCR sur emulateur* › *Run workflow*. Il part aussi tout seul quand un fichier de
-ce dossier change. Le rapport s'affiche dans le résumé de l'exécution.
+**Sur GitHub** (émulateur x86_64 accéléré, aucun matériel requis) : il part tout seul
+quand un fichier de ce dossier change, sur la branche de travail. Il se lance aussi à la
+main par l'API de GitHub (`workflow_dispatch`, avec la branche pour `ref`) — vérifié le
+2026-12-02 sur `verif-suivi.yml`, pas sur ce banc : `consignes/outils.md` § 6 bis. Le bouton *Run workflow*
+de l'onglet *Actions* n'a pas été essayé : GitHub ne le propose en principe que pour un
+workflow présent sur la branche par défaut. Le rapport s'affiche dans le résumé de
+l'exécution.
 
 **Sur un téléphone ou un émulateur branché**, depuis Linux ou macOS, avec le SDK, un NDK,
 Rust et Python (Pillow 12.0.0) :

@@ -37,10 +37,13 @@ côté des aperçus validés dans `docs/previews/noms/`.
 
 ## Lancer la vérification
 
-**Sur GitHub** : onglet *Actions* › *Verification des noms sur emulateur* ›
-*Run workflow*. Elle part aussi quand un fichier de ce dossier change — et c'est le
-moyen de vérifier une version **avant** de la publier, voir `consignes/outils.md`
-§ 6 bis.
+**Sur GitHub** : elle part quand un fichier de ce dossier change, sur la branche de
+travail — et c'est le moyen de vérifier une version **avant** de la publier, voir
+`consignes/outils.md` § 6 bis. Elle se lance aussi à la main par l'API de GitHub (`workflow_dispatch`, avec la branche pour
+`ref`) une fois que son premier push l'a enregistrée — vérifié le 2026-12-02 sur
+`verif-suivi.yml`. Le bouton
+*Run workflow* de l'onglet *Actions* n'a pas été essayé : GitHub ne le propose en principe
+que pour un workflow présent sur la branche par défaut.
 
 **Sur un émulateur local** (anglais, API 30 ou plus, image sans Google Play pour
 `adb root`) :

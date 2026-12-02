@@ -28,10 +28,12 @@ le détail est au journal de `consignes/workflow.md` § 7.
 ## Lancer la vérification
 
 **Sur GitHub** : elle part quand un fichier de ce dossier change, sur la branche de
-travail. Le lancement à la main (bouton *Run workflow* de l'onglet *Actions*, ou l'API)
-ne marche que pour un workflow présent sur la branche par défaut, ce qui n'est pas le
-cas de celui-ci : l'API répond 404 (constaté le 2026-12-02). Il faut qu'une release
-existe déjà : la lancer **après** la compilation qui l'a publiée.
+travail. Elle se lance aussi à la main par l'API de GitHub (`workflow_dispatch`, avec la branche pour
+`ref`) une fois que son premier push l'a enregistrée — vérifié le 2026-12-02 sur
+`verif-suivi.yml`. Le bouton
+*Run workflow* de l'onglet *Actions* n'a pas été essayé : GitHub ne le propose en principe
+que pour un workflow présent sur la branche par défaut.
+Il faut qu'une release existe déjà : la lancer **après** la compilation qui l'a publiée.
 
 **Sur un émulateur local** (anglais, API 30 ou plus) :
 
