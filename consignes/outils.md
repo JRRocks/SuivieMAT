@@ -374,6 +374,14 @@ vérification, sur le code de la branche. Le commit suivant, sans `[skip ci]`, p
 Le lancement manuel par l'API n'est pas une solution pour un workflow neuf : il répond
 404 tant que le fichier n'existe pas sur la branche par défaut (constaté le 2026-12-02).
 
+> **Piège : les mots « skip ci » entre crochets, n'importe où dans le message.** GitHub
+> ne regarde pas l'intention : un message de commit qui explique qu'il **n'est pas**
+> marqué ainsi, en citant la balise, est ignoré comme les autres. C'est arrivé le
+> 2026-12-02 au commit qui devait publier la 1.13 : aucun workflow n'est parti, la
+> compilation a été lancée à la main (`workflow_dispatch`, qui marche pour
+> `build-debug-apk.yml` puisqu'il existe sur la branche par défaut). Ne jamais écrire la
+> balise dans un message, sauf pour s'en servir.
+
 **Captures d'écran d'un émulateur de GitHub.** `verif-noms/verifier.py` écrit chaque
 capture dans le journal du run, en base64 entre deux repères ; `verif-noms/extraire.py`
 les en ressort. La session télécharge le journal par
