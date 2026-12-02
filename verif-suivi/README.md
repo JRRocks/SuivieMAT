@@ -34,20 +34,36 @@ dans son mode, avec sa formule.
    perception **sans redemander le nom** ;
 9. une formule tapée sans être enregistrée est retenue par le dossier, vérifié dans la
    base ; « Reprendre le scan » rouvre le dossier en OCR avec cette formule ; un détour
-   par le NFC ne la fait pas perdre ;
+   par le code-barres, puis par le NFC, ne la fait pas perdre, et elle ne devient pas
+   un filtre de codes ;
 10. l'export d'un dossier suivi annonce et écrit deux fichiers, `Radios inventaire
     <date>.csv` et `Radios journal <date>.csv`, relus ligne à ligne ;
 11. la fenêtre de suppression du dossier prévient que le journal part avec lui ;
 12. un dossier sans mouvement s'exporte comme avant, et « Reprendre le scan » ouvre un
     dossier de codes 2D dans son mode, avec son filtre.
 
-**Ce que l'émulateur ne peut pas faire : lire une étiquette.** Sa caméra ne rend ni code
-ni texte, et il n'a pas de puce NFC. Un mouvement posé par un scan, l'ajout d'un numéro
-absent du dossier et la tenue des lectures répétées ne se vérifient que sur le
-téléphone ; leur logique est couverte par `ScanTrackingViewModelTest`.
-Le dossier du parcours est un dossier de puces pour cette raison : le NFC est le seul
-mode qui s'ouvre sans caméra. Le passage par l'OCR, lui, se fait permission de la caméra
-donnée d'avance (`pm grant`) : sa fenêtre appartient au système.
+**La caméra et la veille, à chaque écran de scan.** L'écran ne dit pas si la caméra
+tourne : un aperçu figé se lit comme un aperçu vivant. Le script interroge donc le
+téléphone lui-même, et écrit une ligne `CONSTAT` par écran de scan :
+
+- `dumpsys media.camera` liste les clients ouverts de la caméra : l'application doit y
+  être dans un mode à caméra, et n'y être plus en NFC ou hors du scan ;
+- `dumpsys window windows` dit si la fenêtre porte `KEEP_SCREEN_ON` : oui tant qu'on
+  scanne, non ailleurs.
+
+Les écrans ouverts sans changement de mode servent de témoins : ils montrent que les
+deux lectures savent voir « ouverte » comme « fermée ». Le cas gardé est le changement
+de mode par la pastille : le nouvel écran de scan arrive avant que l'ancien soit
+retiré, et l'ancien ne doit lui reprendre ni la caméra ni l'écran allumé. Un écart
+n'arrête pas le parcours : ils sont tous listés à la fin (`ECART :`), puis l'échec
+tombe.
+
+**Ce que l'émulateur ne peut pas faire : lire une étiquette.** Sa caméra, simulée
+(`-camera-back emulated`), s'ouvre et rend une image, mais ni code ni texte ; et il n'a
+pas de puce NFC. Un mouvement posé par un scan, l'ajout d'un numéro absent du dossier
+et la tenue des lectures répétées ne se vérifient que sur le téléphone ; leur logique
+est couverte par `ScanTrackingViewModelTest`. La permission de la caméra est donnée
+d'avance (`pm grant`) : sa fenêtre appartient au système.
 
 ## Lancer la vérification
 

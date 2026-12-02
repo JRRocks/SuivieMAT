@@ -177,6 +177,115 @@ def occurrences(label):
     return sum(text.count(label) for text in texts())
 
 
+# --- Ce que le telephone dit de la camera et de la veille ---------------------------
+#
+# L'ecran ne dit pas si la camera tourne : un apercu fige se lit comme un apercu vivant,
+# et rien ne montre qu'un ecran va s'eteindre. Le service de la camera, lui, tient la
+# liste de ses clients ouverts, et la fenetre porte ou non le drapeau qui interdit la
+# veille. Un ecart ne change pas la suite du parcours : il est note, le parcours
+# continue, et l'echec tombe a la fin avec tous les constats.
+
+ECARTS = []
+
+
+def camera_clients():
+    """Les clients ouverts de la camera, tels que le service du telephone les liste."""
+    out = adb("shell", "dumpsys", "media.camera")
+    found = re.search(r"Active Camera Clients:\s*\[(.*?)\]", out, re.S)
+    if found is None:
+        print(out[:3000], flush=True)
+        fail("outil : la liste des clients de la camera ne se lit pas")
+    return " ".join(found.group(1).split())
+
+
+def camera_count():
+    out = adb("shell", "dumpsys", "media.camera")
+    found = re.search(r"Number of camera devices:\s*(\d+)", out)
+    return int(found.group(1)) if found else 0
+
+
+def camera_open():
+    """Vrai si l'application tient la camera ouverte.
+
+    Deux endroits du meme rapport le disent, selon la version d'Android : la liste des
+    clients ouverts, et la fiche de chaque camera (« Client package: »). Le journal des
+    evenements, lui, garde la trace des ouvertures passees : il ne compte pas.
+    """
+    out = adb("shell", "dumpsys", "media.camera")
+    return APP in camera_clients() or f"Client package: {APP}" in out
+
+
+def camera_events(count=3):
+    """Les dernieres ouvertures et fermetures de la camera par l'application.
+
+    Pour le journal seulement : une camera ouverte puis reprise s'y lit d'un coup
+    d'oeil (CONNECT suivi de DISCONNECT). Le verdict, lui, vient de `camera_open`.
+    """
+    out = adb("shell", "dumpsys", "media.camera")
+    lines = [" ".join(line.split()) for line in out.splitlines() if "CONNECT" in line and APP in line]
+    return lines[:count]
+
+
+def window_flags():
+    """Les drapeaux des fenetres de l'application, tels que le telephone les ecrit."""
+    out = adb("shell", "dumpsys", "window", "windows")
+    flags = []
+    for block in re.split(r"\n(?=\s*Window #\d+ )", out):
+        if APP + "/" in block.split("\n", 1)[0]:
+            flags += [" ".join(line.split()) for line in block.splitlines() if "fl=" in line]
+    return flags
+
+
+def keeps_screen_on():
+    """Vrai si une fenetre de l'application porte le drapeau qui interdit la veille."""
+    return any(forbids_sleep(line) for line in window_flags())
+
+
+def forbids_sleep(flags):
+    """Lit le drapeau par son nom, ou dans le nombre que d'anciens Android ecrivent."""
+    if "KEEP_SCREEN_ON" in flags:
+        return True
+    number = re.search(r"\bfl=(?:#|0x)?([0-9a-fA-F]+)\b", flags)
+    return number is not None and int(number.group(1), 16) & 0x80 != 0
+
+
+def settled(read, expected, timeout=20):
+    """La valeur attendue si elle arrive et tient trois lectures de suite, sinon l'autre.
+
+    Trois de suite : une camera ouverte par le nouvel ecran puis refermee par l'ancien
+    donnerait « ouverte » a la premiere lecture.
+    """
+    deadline = time.time() + timeout
+    streak = 0
+    while time.time() < deadline:
+        streak = streak + 1 if read() == expected else 0
+        if streak == 3:
+            return expected
+        time.sleep(1)
+    return not expected
+
+
+def constat(where, camera, awake):
+    """Compare la camera et la veille a ce que l'ecran en cours doit donner."""
+    seen_camera = settled(camera_open, camera)
+    seen_awake = settled(keeps_screen_on, awake, timeout=10)
+    said = {True: "ouverte", False: "fermee"}
+    kept = {True: "interdite", False: "permise"}
+    print(
+        f"CONSTAT {where} : camera {said[seen_camera]} (attendu : {said[camera]}), "
+        f"veille {kept[seen_awake]} (attendu : {kept[awake]})",
+        flush=True,
+    )
+    # Ce que le telephone a repondu, pour relire un constat sans le rejouer.
+    print(f"    clients de la camera : [{camera_clients()}]", flush=True)
+    print(f"    derniers evenements : {camera_events()}", flush=True)
+    print(f"    drapeaux de la fenetre : {window_flags()}", flush=True)
+    if seen_camera != camera:
+        ECARTS.append(f"{where} : camera {said[seen_camera]}, attendue {said[camera]}")
+    if seen_awake != awake:
+        ECARTS.append(f"{where} : veille {kept[seen_awake]}, attendue {kept[awake]}")
+
+
 def open_folder(name):
     tap("Dossiers")
     tap(name)
@@ -266,6 +375,10 @@ def main():
     adb("shell", "input", "keyevent", "KEYCODE_HOME")
     settle(25)
     today = adb("shell", "date", "+%Y-%m-%d").strip()
+    cameras = camera_count()
+    print(f"Cameras de l'emulateur : {cameras}", flush=True)
+    if cameras < 1:
+        fail("outil : l'emulateur n'a pas de camera, la reprise de la camera ne se verifierait pas")
 
     # 1. La version precedente, telle que publiee, et un dossier dont deux numeros ont un nom.
     adb("install", "-r", old_apk)
@@ -431,6 +544,9 @@ def main():
             fail(f"l'ecran de scan ne montre pas « {label} »")
     refuse("Radios · NFC/RFID", "le mode devait passer dans sa pastille")
     capture("09-scan-perception")
+    # Ouvert depuis le Suivi, sans changement de mode : le temoin des deux constats.
+    # Le NFC ne prend pas la camera ; la veille est interdite tant qu'on scanne.
+    constat("perception en NFC, ouverte depuis le Suivi (temoin)", camera=False, awake=True)
 
     # « Changer » rouvre la fenetre ; « Annuler » garde le nom en cours.
     tap("Changer")
@@ -443,6 +559,7 @@ def main():
     back()
     expect("3 en stock")
     refuse("Mouvements", "le retour devait quitter l'ecran de scan")
+    constat("etat du stock, hors du scan (temoin)", camera=False, awake=False)
 
     # Sans nom, pas de perception : « Annuler » referme l'ecran.
     tap("Perception")
@@ -493,6 +610,7 @@ def main():
     refuse("Scanner", "le nom en cours ne devait pas etre redemande")
     refuse("NFC/RFID", "la pastille devait dire OCR")
     capture("14-perception-en-ocr")
+    constat("perception passee du NFC a l'OCR par la pastille", camera=True, awake=True)
     # Aucune formule n'a encore servi dans ce dossier : il retient le mode, rien d'autre.
     expect_memory("OCR|-|0|-|-", "apres le passage a l'OCR")
 
@@ -526,6 +644,29 @@ def main():
         if not shown(label):
             fail(f"la reprise du scan ne montre pas « {label} »")
     capture("16-reprise-en-ocr")
+    constat("reprise en OCR, ouverte depuis la fiche (temoin)", camera=True, awake=True)
+
+    # D'un mode a camera a un autre. Le nouvel ecran arrive avant que l'ancien soit
+    # retire : l'ancien ne doit lui prendre ni la camera ni l'ecran allume.
+    tap("OCR")
+    expect("NFC/RFID")
+    tap("Code-barres")
+    wait_until("dossier rouvert en code-barres", lambda: shown("Filtre") and not shown("NFC/RFID"))
+    show("Dossier rouvert en code-barres")
+    for label in ("Radios", "Code-barres", "aucun, tous les codes sont acceptés"):
+        if not shown(label):
+            fail(f"le dossier rouvert en code-barres ne montre pas « {label} »")
+    refuse(FORMULE, "la formule de l'OCR ne devait pas devenir un filtre de codes")
+    capture("19-passage-en-code-barres")
+    constat("passage de l'OCR au code-barres par la pastille", camera=True, awake=True)
+    expect_memory(f"BARCODE|{FORMULE}|0|-|-", "apres le passage au code-barres")
+    tap("Code-barres")
+    expect("NFC/RFID")
+    tap("OCR")
+    wait_until("dossier rouvert en OCR", lambda: shown("Formule") and not shown("NFC/RFID"))
+    if not shown(FORMULE):
+        fail("le detour par le code-barres a fait perdre la formule du dossier")
+    constat("retour du code-barres a l'OCR par la pastille", camera=True, awake=True)
 
     # Un detour par le NFC : le dossier s'y rouvre, et sa formule OCR l'attend.
     tap("OCR")
@@ -533,6 +674,7 @@ def main():
     tap("NFC/RFID")
     wait_until("dossier rouvert en NFC", lambda: shown("NFC/RFID") and not shown("Code-barres"))
     refuse("Formule", "le NFC n'a pas de formule")
+    constat("passage de l'OCR au NFC par la pastille", camera=False, awake=True)
     expect_memory(f"NFC|{FORMULE}|0|-|-", "apres le retour au NFC")
     back()
     expect("Reprendre le scan")
@@ -639,10 +781,17 @@ def main():
             fail(f"la reprise du dossier de codes 2D ne montre pas « {label} »")
     refuse("NFC/RFID", "l'ecran de choix du mode ne devait plus preceder la camera")
     capture("18-reprise-en-code-2d")
+    constat("dossier de codes 2D, ouvert depuis la fiche (temoin)", camera=True, awake=True)
+
+    # Le bilan des constats, une fois tout le parcours joue.
+    for ecart in ECARTS:
+        print(f"ECART : {ecart}", flush=True)
+    if ECARTS:
+        fail(f"{len(ECARTS)} ecart(s) sur la camera ou la veille pendant le parcours")
 
     print(
         "VERIFICATION REUSSIE : mise a jour sans perte, suivi, historique, export, "
-        "mode et formule retenus par dossier",
+        "mode et formule retenus par dossier, camera et veille tenues au changement de mode",
         flush=True,
     )
 
