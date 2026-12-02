@@ -673,15 +673,44 @@ private fun DrawerEmptyHint(@StringRes textRes: Int = R.string.scan_drawer_empty
     )
 }
 
-/** Garde l'ecran allume : un scan a la chaine ne doit pas s'interrompre en veille. */
+/**
+ * Garde l'ecran allume : un scan a la chaine ne doit pas s'interrompre en veille.
+ *
+ * Passe par [ScreenAwake], qui compte ses porteurs, au lieu de poser puis de retirer
+ * le drapeau : quand un ecran de scan en remplace un autre (changement de mode,
+ * decision 40), le nouveau est compose avant que l'ancien soit retire, et le depart
+ * de l'ancien rendait la veille au nouveau.
+ */
 @Composable
-private fun KeepScreenOn() {
+internal fun KeepScreenOn() {
     val context = LocalContext.current
     DisposableEffect(Unit) {
         val window = (context as? android.app.Activity)?.window
-        window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        onDispose {
-            window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        window?.let(ScreenAwake::hold)
+        onDispose { window?.let(ScreenAwake::release) }
+    }
+}
+
+/**
+ * Qui tient l'ecran allume, fenetre par fenetre. La veille ne revient que lorsque le
+ * dernier porteur est parti. Fil principal uniquement : les effets de Compose.
+ */
+private object ScreenAwake {
+    private const val FLAG = android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+    private val holders = java.util.WeakHashMap<android.view.Window, Int>()
+
+    fun hold(window: android.view.Window) {
+        holders[window] = (holders[window] ?: 0) + 1
+        window.addFlags(FLAG)
+    }
+
+    fun release(window: android.view.Window) {
+        val left = (holders[window] ?: 1) - 1
+        if (left > 0) {
+            holders[window] = left
+        } else {
+            holders.remove(window)
+            window.clearFlags(FLAG)
         }
     }
 }

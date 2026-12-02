@@ -278,6 +278,12 @@ dans `workflow.md` § 4 ter :
 - **changer de mode rouvre l'écran** (`Routes.scanAgain`), il ne change pas de mode à
   chaud : un analyseur neuf par mode, le chemin critique du scan n'est pas touché ;
 - retenir la formule est une écriture à part, jamais sur le chemin d'une lecture.
+- **deux écrans de scan coexistent un instant** : au changement de mode, le nouveau
+  est composé avant le retrait de l'ancien. Ce qu'un écran de scan pose sur un objet
+  partagé (la veille de la fenêtre, la caméra) doit survivre au départ d'un autre —
+  `ScreenAwake` compte ses porteurs, `CameraPreview` ne délie en sortant que ses propres
+  cas d'usage, jamais `unbindAll()`. Gardé par `ScanScreenReplacementTest` et par
+  `verif-suivi/`.
 
 Ne pas remettre d'écran de choix devant un dossier sans demande de l'utilisateur.
 

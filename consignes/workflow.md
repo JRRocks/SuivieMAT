@@ -565,6 +565,16 @@ Pastille du mode ─► menu des quatre modes ─► Routes.scanAgain ─► le 
 - **Dans « Nouveau scan »**, tant que rien n'est capturé, il n'y a pas de dossier :
   l'en-tête reste comme avant, la pastille apparaît avec le dossier, qui naît avec la
   formule de sa première capture.
+- **Deux écrans de scan coexistent un instant.** Au changement de mode, Navigation
+  Compose compose le nouvel écran **avant** de retirer l'ancien : ce que l'ancien défait
+  en partant s'applique après ce que le nouveau vient de poser. Tout ce qu'un écran de
+  scan pose sur un objet partagé doit donc survivre au départ d'un autre : la veille
+  interdite compte ses porteurs (`ScreenAwake`, dans `ScanScreens.kt`), et l'aperçu ne
+  délie en sortant que ses propres cas d'usage (`CameraPreview` : jamais `unbindAll()`
+  à la sortie ; celui qui ouvre, lui, prend la caméra entière). Le signal sonore et
+  l'analyseur sont propres à chaque ViewModel, rien à partager. Gardé par
+  `ScanScreenReplacementTest` (la veille) et par `verif-suivi/` (la caméra et la
+  veille, lues sur l'émulateur). La torche, portée par le ViewModel, repart éteinte.
 
 | Rôle | Fichier |
 |---|---|

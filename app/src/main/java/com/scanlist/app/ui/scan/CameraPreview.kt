@@ -7,6 +7,7 @@ import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
+import androidx.camera.core.UseCase
 import androidx.camera.core.resolutionselector.AspectRatioStrategy
 import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.core.resolutionselector.ResolutionStrategy
@@ -97,6 +98,8 @@ fun CameraPreview(
     // Conserve pour la liberation : appeler getInstance().get() depuis onDispose
     // bloquerait le thread principal si l'ecran est quitte avant l'ouverture.
     var cameraProvider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
+    // Ce que CET apercu a lie a la camera : c'est tout ce qu'il rend en partant.
+    val ownUseCases = remember { mutableListOf<UseCase>() }
 
     LaunchedEffect(analyzer, analysisResolution) {
         val provider = try {
@@ -129,7 +132,12 @@ fun CameraPreview(
         imageAnalysis = analysis
 
         try {
+            // Celui qui ouvre prend la camera entiere, y compris celle d'un ecran de
+            // scan encore en train de partir.
             provider.unbindAll()
+            ownUseCases.clear()
+            ownUseCases += preview
+            ownUseCases += analysis
             camera = provider.bindToLifecycle(
                 lifecycleOwner,
                 CameraSelector.DEFAULT_BACK_CAMERA,
@@ -167,9 +175,14 @@ fun CameraPreview(
 
     // Clef Unit : l'effet ne doit se declencher qu'a la sortie de l'ecran. La valeur
     // de cameraProvider est lue au moment du dispose, pas a la mise en place.
+    //
+    // Ne rend que ses propres cas d'usage, jamais unbindAll() : quand un ecran de scan
+    // en remplace un autre (changement de mode, decision 40), le nouveau a deja lie la
+    // camera quand l'ancien est retire, et l'ancien la lui eteindrait. Delier un cas
+    // d'usage qui ne l'est plus ne fait rien.
     DisposableEffect(Unit) {
         onDispose {
-            runCatching { cameraProvider?.unbindAll() }
+            runCatching { cameraProvider?.unbind(*ownUseCases.toTypedArray()) }
             executor.shutdown()
         }
     }
