@@ -16,6 +16,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "verif-maj"))
@@ -32,6 +33,9 @@ DB = f"{DATA}/databases/scanlist.db"
 NUMEROS = ["000 000 271 604 318 C", "000 000 271 604 325 C", "000 000 271 604 349 C"]
 INCONNU = "000 000 271 604 402 C"
 FICHIER = "Radios_noms.csv"
+
+# Les fichiers pousses vers l'emulateur sont ecrits hors du depot.
+TRAVAIL = tempfile.mkdtemp(prefix="verif-noms-")
 
 
 def capture(name):
@@ -160,9 +164,10 @@ def fill_old_database():
             "INSERT INTO scan_items (folderId, value, rawValue, mode, symbology, regexRuleId, scannedAt) "
             f"VALUES (101, '{value}', '{value}', 'OCR', NULL, NULL, {now - 60000 - index * 120000});"
         )
-    with open("donnees.sql", "w") as script:
+    sql = os.path.join(TRAVAIL, "donnees.sql")
+    with open(sql, "w") as script:
         script.write("\n".join(rows) + "\n")
-    adb("push", "donnees.sql", "/data/local/tmp/donnees.sql")
+    adb("push", sql, "/data/local/tmp/donnees.sql")
     print(adb("shell", f"sqlite3 {DB} < /data/local/tmp/donnees.sql && echo SQL-OK"), flush=True)
     print("Schema de la base precedente : "
           + adb("shell", f"sqlite3 {DB} \"PRAGMA user_version; SELECT name FROM sqlite_master WHERE type='table' ORDER BY name;\"").replace("\n", " "),
@@ -281,9 +286,10 @@ def main():
         f"{NUMEROS[2]};;OCR;;",
         f"{INCONNU};DUBOIS Hugo;;;",
     ]
-    with open(FICHIER, "wb") as csv:
+    local = os.path.join(TRAVAIL, FICHIER)
+    with open(local, "wb") as csv:
         csv.write(("\r\n".join(lines) + "\r\n").encode("cp1252"))
-    adb("push", FICHIER, f"/sdcard/Download/{FICHIER}")
+    adb("push", local, f"/sdcard/Download/{FICHIER}")
     adb("shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE",
         "-d", f"file:///sdcard/Download/{FICHIER}", check=False)
     time.sleep(2)
