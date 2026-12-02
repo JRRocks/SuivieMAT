@@ -401,7 +401,7 @@ donnent accès à KVM (une règle udev à poser, voir les fichiers), ce que les 
 cloud n'ont pas. `reactivecircus/android-emulator-runner@v2`, image `google_apis` API 34
 x86_64. C'est le moyen de vérifier sur émulateur **sans poste Windows**.
 
-Quatre pièges rencontrés en les écrivant :
+Cinq pièges rencontrés en les écrivant :
 
 | Piège | Symptôme | Remède |
 |---|---|---|
@@ -409,6 +409,7 @@ Quatre pièges rencontrés en les écrivant :
 | Pousser un workflow qui en modifie un autre | La compilation de l'APK part pour rien | Deux pushs : d'abord `paths-ignore` avec `[skip ci]`, puis les fichiers ignorés |
 | Dossier de sources ajouté à `sourceSets.androidTest.kotlin` depuis un script d'initialisation | `compileDebugAndroidTestKotlin NO-SOURCE`, puis `ClassNotFoundException` sur l'émulateur, sans erreur de compilation | L'ajouter à `java` : le compilateur Kotlin lit les dossiers `java` du module |
 | Lire sur le texte d'un bouton Compose s'il est éteint (`uiautomator dump`, attribut `enabled`) | Le texte se dit toujours actif : la vérification échoue à tort (`verif-suivi`, exécution n° 2) | Compose rend le bouton comme un conteneur et son texte comme un enfant ; seul le conteneur porte `enabled="false"`. Remonter du texte à ses conteneurs (`button_enabled` dans `verif-suivi/verifier.py`) |
+| Lire l'écran une seule fois (`texts()`, `dump()`), ou chercher un bouton sur une lecture et le toucher d'après une autre | L'émulateur pose « Pixel Launcher isn't responding » par-dessus l'application : la lecture ne voit plus qu'elle, et le script échoue sur un texte pourtant affiché (`verif-suivi`, exécution n° 4 : « Dossiers » n'apparaît pas) | Passer toute lecture par `screen()` (`verif-suivi/verifier.py`), qui ferme la fenêtre puis relit ; chercher et toucher d'après la même lecture. Panne rejouée hors émulateur avant et après. `ui.wait_for` le faisait déjà ; `verif-noms` et les lectures uniques de l'outil commun (`ui.texts`, `ui.find`) restent exposés |
 
 **Clé de debug versionnée** (`app/debug.keystore`, depuis le 2026-09-25) : le poste
 Windows, la CI et les sessions cloud signent tous les APK de debug avec la même clé, ce
@@ -600,6 +601,7 @@ préférences d'envoi, scan OCR (formule rechargée, bibliothèque, Regex Auto),
 
 | Vérification | Résultat | Date |
 |---|---|---|
+| Suivi rejoué sur le dernier commit, après publication (workflow `verif-suivi.yml`, exécution n° 5, outil réparé) | ✅ même parcours, de la 1.13 publiée à l'export en deux fichiers. L'exécution n° 4, lancée par l'API, avait échoué sur l'outil seul (fenêtre « Pixel Launcher isn't responding », piège du § 6 bis) | 2026-12-02 |
 | Mise à jour intégrée vers la 1.14, de bout en bout sur émulateur (workflow `verif-mise-a-jour.yml`, exécution n° 5, après publication) | ✅ release `v1.14` réelle proposée à une « version 0.1 », téléchargée, installée par Android, version installée 1.14, pied de l'onglet « SuivieMAT 1.14 » | 2026-12-02 |
 | CI GitHub, release de la 1.14 (exécution n° 20, commit `23bfaa8`, partie au push) | ✅ tests unitaires (Robolectric compris), APK optimisé déposé dans `release/`, **release `v1.14` publiée** avec `SuivieMAT-1.14-arm64-v8a.apk` (21,4 Mo) ; téléchargement relu depuis la session : taille et SHA-256 identiques à ceux de `release/` et de l'API ; même certificat de signature que la 1.13 publiée | 2026-12-02 |
 | Suivi, de bout en bout sur émulateur (workflow `verif-suivi.yml`, exécution n° 3, Android 14 x86_64, APK optimisé R8, **avant publication**) | ✅ 1.13 publiée installée avec un dossier de cinq numéros dont deux nommés, 1.14 par-dessus : base en version 3, rien de perdu, « Suivi — 2 perçus » ; état du stock, nom posé et retiré à la main écrits au journal, historique, fenêtre du nom de la perception avec le clavier (« Scanner » éteint tant que le champ est vide), réintégration sans nom, export en deux fichiers relus ligne à ligne, fenêtre de suppression, dossier sans mouvement inchangé. Huit captures sur douze relues. L'exécution n° 2 avait échoué à tort (piège du § 6 bis). Détail : `workflow.md` § 7 | 2026-12-02 |
