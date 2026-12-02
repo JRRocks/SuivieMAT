@@ -209,10 +209,10 @@ def camera_count():
 def camera_open():
     """Vrai si l'application tient la camera ouverte.
 
-    Seule la liste des clients ouverts le dit. Le reste du rapport garde la trace des
-    sessions passees : y chercher le nom de l'application (« Client package: ») repond
-    « ouverte » bien apres la fermeture. L'execution n° 7 s'y est trompee sur trois
-    constats, que seule la liste des clients, ecrite a cote, a permis de relire juste.
+    Seule la liste des clients ouverts le dit. La fiche de la camera (« Camera device
+    ... dynamic info ») nomme encore l'application apres la fermeture, tant qu'elle
+    tourne : y chercher « Client package: » repond « ouverte » bien trop longtemps. L'execution n° 7 s'y est trompee sur trois constats, que seule la liste
+    des clients, ecrite a cote, a permis de relire juste ; la n° 10 a montre ou.
     """
     return APP in camera_clients()
 
