@@ -28,7 +28,12 @@ fichier à l'application. Ce dossier les déroule sur un émulateur.
 9. une comparaison lancée depuis le dossier liste les numéros, sans les noms.
 
 L'écran de l'émulateur est réglé comme le téléphone de référence (384 dp de large,
-police à 115 %, thème sombre : `consignes/outils.md` § 1 bis).
+police à 115 %, thème sombre : `consignes/outils.md` § 1 bis), et son réseau est coupé :
+la version précédente proposerait sinon la suivante au milieu du parcours.
+
+Première vérification réussie le 2026-12-02 (1.12 publiée puis 1.13, émulateur
+Android 14) : le détail est au journal de `consignes/workflow.md` § 7, les captures à
+côté des aperçus validés dans `docs/previews/noms/`.
 
 ## Lancer la vérification
 
