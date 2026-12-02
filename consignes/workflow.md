@@ -83,8 +83,8 @@ com.scanlist.app
 │   ├── BarcodeAnalyzer       (ImageAnalysis.Analyzer, filtré par mode)  ✅ phase 4
 │   ├── ScanDebouncer         (verrou anti-rebond post-validation)       ✅ phase 4, rôle révisé le 2026-08-24
 │   ├── ScanConsensus         (validation par lectures identiques + garde d'ambiguïté) ✅ 2026-08-24
-│   ├── ScanFeedback          (vibration ; bip pour le seul scan réussi,
-│   │                          décision 33)                              ✅ phase 4
+│   ├── ScanFeedback          (vibration et bip du seul scan réussi,
+│   │                          décisions 33 et 39)                       ✅ phase 4
 │   ├── OcrAnalyzer           (ImageAnalysis.Analyzer, texte brut)       ✅ phase 5
 │   ├── AnalysisRotation      (orientation physique → rotation d'analyse) ✅ phase 9
 │   └── NfcTagDecoder         (pont Tag Android → NfcValue)
@@ -288,9 +288,9 @@ CameraX Preview ──┬──► PreviewView (affichage)
               Insertion Room (IGNORE)
         ┌─────────────┴─────────────┐
         ▼                           ▼
-   nouveau : vibration courte   doublon : vibration double
-   + son + ligne ajoutée        + bandeau, rien inséré, PAS DE SON
-                                (décision 33 : seul le scan réussi s'entend)
+   nouveau : vibration courte   doublon : rien inséré, NI SON NI
+   + son + ligne ajoutée        VIBRATION (décisions 33 puis 39 :
+                                seul le scan réussi se signale)
                       ▼
         ► retour immédiat à l'analyse (jamais de blocage)
 ```
@@ -450,8 +450,9 @@ Chargement référence (dossier local OU CSV importé)
 - L'écran affiche **deux sections** : « À valider » (rouge) puis « Validés » (vert), avec
   deux compteurs colorés et une barre d'avancement. Les rouges en tête : c'est la seule
   section sur laquelle il reste à agir, elle doit rester visible sans défiler.
-- Le hors-liste n'est signalé que par `ScanFeedback.outOfList()` — vibration longue, **sans
-  son depuis la décision 33** (le bip grave est retiré) — et un bandeau gris. **Gris et non rouge** : le rouge est réservé aux
+- Le hors-liste ne se signale plus : ni son depuis la décision 33, ni vibration depuis la
+  décision 39 (`ScanFeedback.outOfList()` et `duplicate()` sont supprimés). Il reste
+  l'évènement `ScanEvent.OutOfList` et son bandeau gris, à durée 0. **Gris et non rouge** : le rouge est réservé aux
   entrées de référence à valider ; une lecture hors liste n'est pas une erreur, elle n'est
   simplement pas prise en compte.
 - « Enregistrer » crée un dossier unique de type `COMPARISON` contenant **les seuls
@@ -494,7 +495,9 @@ Chargement référence (dossier local OU CSV importé)
   scan n'est pas suspendu. Le nom en cours et l'heure sont pris au moment de la lecture,
   sur le thread de la source ; l'écriture part sur `viewModelScope`.
 - **Un refus ne fait rien** — ni son, ni vibration, ni bandeau (règle de l'utilisateur).
-  C'est plus strict que Scanner et Comparer, où un doublon vibre encore.
+  Depuis la décision 39, Scanner et Comparer ne vibrent plus non plus sur une lecture
+  sans effet ; ils publient encore leur évènement (`ScanEvent.Duplicate`,
+  `AlreadyMatched`, `OutOfList`), le suivi n'en publie aucun.
 - **Une fenêtre ouverte suspend la lecture** (`trackingOpen`, lu par le thread
   d'analyse) : la fenêtre du nom, comme celle d'un numéro absent du dossier.
 - **Numéro absent du dossier** : sur « Ajouter », il entre par `ScanRepository.record`,
@@ -610,7 +613,34 @@ UTF-8 seulement (constat C2 de `plan-suivimat.md`, toujours ouvert).
 | 12 | **Mise à jour intégrée** (décision 34) | Release GitHub par version publiée par la CI ; recherche au lancement et à la demande, fenêtre « Mise à jour disponible », téléchargement contrôlé, installation par Android ; pied de l'onglet Nouveau scan avec la version. Voir § 3 quater | ✅ Fait (2026-11-09, 1.12) — **vérifié de bout en bout sur émulateur** (Android 14, release réelle) ; non vérifié sur téléphone |
 | 14 | **Noms attribués : « qui a quoi »** (décisions 36 et 37) | Nom par numéro (`scan_items.assignedName`, base en version 2), fenêtre « Attribuer un nom » ouverte en touchant une ligne, noms déjà saisis proposés, colonne `nom` à l'export, « Importer des noms » avec résumé avant écriture ; texte des boutons en demi-gras (défaut de police corrigé). Voir § 2 et § 5 | ✅ Fait (2026-12-02, 1.13) — **vérifié de bout en bout sur émulateur** (Android 14, par-dessus la 1.12 publiée) ; non vérifié sur téléphone |
 | 13 | **Comparaison des moteurs OCR** (décision 35) | Banc `ocrbench/` : ML Kit (C++) contre `ocrs` (Rust), traitement Kotlin contre son portage Rust, ML Kit à trois résolutions ; exécuté sur émulateur par GitHub Actions. Voir § 3 ter et `outils.md` § 2 bis | ✅ Fait (2026-11-09) — moteur actuel conservé ; à refaire sur le S25 en phase 10 |
-| 15 | **Suivi : perception et réintégration** | Bouton « Suivi » sur la fiche d'un dossier, perception (nom obligatoire) et réintégration par scan, journal des mouvements, onglets Stock et Historique, code couleur, export de l'état et du journal | 🔄 En cours : onze choix tranchés le 2026-12-02, quatre points à confirmer, plan et tâches dans `consignes/plan-suivi.md` |
+| 15 | **Suivi : perception et réintégration** | Bouton « Suivi » sur la fiche d'un dossier, perception (nom obligatoire) et réintégration par scan, journal des mouvements, onglets Stock et Historique, code couleur, export de l'état et du journal | 🔄 En cours : tout est tranché (décisions 38 et 39), code et tests terminés en 1.14 ; vérification sur émulateur en cours, publication ensuite |
+
+## 6 bis. Recette sur le téléphone
+
+**La liste unique de ce que seul le Galaxy S25 peut montrer** (créée le 2026-12-02, avec
+la 1.14, à partir des « non vérifié sur téléphone » du journal). Un point
+entre ici dès qu'une livraison le déclare non vérifié ; il en sort sur le mot de
+l'utilisateur. États : `à essayer`, `bon` (date), `défaut` (date, ses mots). Le message
+de livraison n'en cite que trois, les plus risqués.
+
+| N° | Depuis | Ce qu'il fait | Ce qu'il doit voir | État |
+|---|---|---|---|---|
+| R1 | 1.14 | Ouvrir l'application, accepter la mise à jour proposée | La 1.14 s'installe par-dessus la version en place ; les dossiers et les noms sont toujours là ; la fiche d'un dossier montre « Suivi » avec le nombre de perçus | à essayer |
+| R2 | 1.14 | Suivi › Perception : donner un nom, puis scanner trois étiquettes à la suite sans toucher l'écran | Un bip à chacune ; les trois articles passent à l'orange, au nom donné | à essayer |
+| R3 | 1.14 | Suivi › Réintégration : scanner un article perçu | Un bip ; l'article repasse au vert ; l'historique montre la perception puis la réintégration, avec l'heure | à essayer |
+| R4 | 1.14 | En perception, relire un article déjà perçu ; en réintégration, lire un article en stock | Rien : ni bip, ni vibration, rien à l'écran | à essayer |
+| R5 | 1.14 | En perception, scanner un numéro qui n'est pas dans le dossier | La fenêtre « Ajouter ce numéro ? » ; « Ajouter » le fait entrer dans le dossier et partir au nom en cours ; « Annuler » n'écrit rien | à essayer |
+| R6 | 1.14 | Ouvrir la fenêtre du nom (Perception, ou « Changer ») et taper un nom | Le clavier s'ouvre tout seul ; « Scanner » reste grisé tant que le champ est vide ; les noms déjà saisis sont proposés | à essayer |
+| R7 | 1.14 | Exporter un dossier qui a des mouvements, puis « Envoyer par email » | Le mail porte deux pièces jointes, `<dossier> inventaire <date>.csv` et `<dossier> journal <date>.csv`, qui s'ouvrent dans le tableur | à essayer |
+| R8 | 1.14 | Relire un numéro déjà dans le dossier (« Reprendre le scan ») ; dans Comparer, lire un numéro déjà validé, puis un numéro hors liste | Rien : ni bip, ni vibration | à essayer |
+| R9 | 1.13 | Toucher une ligne d'un dossier et taper un nom | La fenêtre « Attribuer un nom » s'ouvre avec le clavier ; les noms déjà saisis sont proposés ; le nom s'affiche en gras au-dessus du numéro | à essayer |
+| R10 | 1.13 | « Importer des noms » avec un fichier réellement rempli dans Excel | Le sélecteur de fichiers du téléphone s'ouvre ; le résumé annonce les noms ajoutés ; ils apparaissent sur les lignes | à essayer |
+| R11 | 1.13 | Regarder le texte des boutons (« Reprendre le scan », « Consulter », « Tout voir ») | Un trait demi-gras, plus le trait très fin de la 1.12 | à essayer |
+| R12 | 1.12 | Au pied de l'onglet Nouveau scan, « Rechercher une mise à jour » | Une réponse à chaque appui ; à la première installation, Android demande d'autoriser SuivieMAT à installer des applications | à essayer |
+| R13 | 1.8 | En OCR, tourner le téléphone pour lire une étiquette en long | Le numéro se lit quand même | à essayer |
+| R14 | 1.8 | Refuser la caméra, puis « Ouvrir les réglages », l'autoriser et revenir | L'écran de scan retrouve la caméra | à essayer |
+| R15 | 1.8 | Activer les icônes à thème sur l'écran d'accueil | L'icône de SuivieMAT prend la couleur du thème et reste lisible | à essayer |
+| R16 | phase 10 | Scanner dix étiquettes réelles dans chacun des modes utilisés (OCR, QR Code, code-barres, NFC/RFID) | Dix lignes, un bip à chacune, aucun numéro faux ; une étiquette n'est prise qu'après un court instant de visée (3 lectures identiques, 5 en OCR) | à essayer |
 
 ## 7. Journal des évolutions
 

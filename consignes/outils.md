@@ -3,9 +3,9 @@
 > **Fichier de mémoire longue durée.** Inventaire des technologies et librairies du projet.
 > À mettre à jour **à chaque ajout, suppression ou montée de version d'une dépendance**.
 >
-> Dernière mise à jour : 2026-11-09 — *Moteur OCR comparé à un moteur en Rust sur
-> émulateur (§ 2 bis), releases GitHub et mise à jour intégrée (§ 5, § 6 bis),
-> permissions réseau de ML Kit constatées (§ 5)*
+> Dernière mise à jour : 2026-12-02 — *Vérification du suivi sur émulateur (§ 6 bis),
+> tests du suivi et du silence des lectures sans effet (§ 6 quater), état de la chaîne
+> en 1.14 (§ 8)*
 
 ---
 
@@ -355,8 +355,8 @@ sur le commit compilé). C'est elle que lit la mise à jour intégrée de l'appl
   (`UpdateResolver.pickAsset`), ou un APK sans architecture dans son nom (universel).
 - L'étape est tentée même si le dépôt dans `release/` a échoué (`!cancelled()`).
 
-**Trois workflows de mesure et de vérification**, les deux premiers ajoutés le
-2026-11-09, le troisième le 2026-12-02. Ils ne produisent aucun APK et n'écrivent rien
+**Quatre workflows de mesure et de vérification**, les deux premiers ajoutés le
+2026-11-09, les deux suivants le 2026-12-02. Ils ne produisent aucun APK et n'écrivent rien
 dans la branche ; `build-debug-apk.yml` ignore leurs dossiers (`paths-ignore`), un
 changement qui ne touche qu'eux ne recompile donc pas l'APK :
 
@@ -365,12 +365,16 @@ changement qui ne touche qu'eux ne recompile donc pas l'APK :
 | `ocr-bench.yml` — *Banc OCR sur emulateur* | `ocrbench/` | Compare les moteurs de lecture OCR, voir § 2 bis |
 | `verif-mise-a-jour.yml` — *Verification de la mise a jour sur emulateur* | `verif-maj/` | Déroule la mise à jour intégrée de bout en bout |
 | `verif-noms.yml` — *Verification des noms sur emulateur* | `verif-noms/` | Installe la version publiée précédente, lui donne un dossier, installe la version de la branche par-dessus, puis joue l'attribution, l'import et l'export des noms ; rend des captures d'écran dans son journal |
+| `verif-suivi.yml` — *Verification du suivi sur emulateur* | `verif-suivi/` | Même principe, avec les outils de `verif-noms/` : la version précédente reçoit un dossier dont deux numéros ont un nom, la version de la branche s'installe par-dessus (base en version 3), puis le suivi est joué — stock, nom posé à la main, historique, fenêtre du nom de la perception, export en deux fichiers relus ligne à ligne |
 
 **Vérifier avant de publier.** Un push qui touche l'application publie une release, et
 une release ne se remplace pas. Pour essayer une version sur émulateur **avant** qu'elle
 arrive sur les téléphones : pousser le code avec `[skip ci]` dans le message (aucun
-workflow ne part), puis un commit qui ne touche que `verif-noms/` — lui seul déclenche la
-vérification, sur le code de la branche. Le commit suivant, sans `[skip ci]`, publie.
+workflow ne part), puis un commit qui ne touche que `verif-noms/` (ou `verif-suivi/`,
+selon ce qui est à vérifier) — lui seul déclenche la vérification, sur le code de la
+branche. **Deux pushs séparés** : GitHub filtre les chemins sur tout ce que contient
+un push, un seul push portant les deux commits lancerait aussi la compilation, donc
+la publication. Le commit suivant, sans `[skip ci]`, publie.
 Le lancement manuel par l'API n'est pas une solution pour un workflow neuf : il répond
 404 tant que le fichier n'existe pas sur la branche par défaut (constaté le 2026-12-02).
 
@@ -512,6 +516,8 @@ Trois choses ne se vérifiaient jusque-là que sur émulateur : la base, le
 | `DatabaseMigrationTest` | Une base de la version précédente, reconstruite d'après `app/schemas`, s'ouvre par `ScanListDatabase.open` sans rien perdre. Room contrôle lui-même le schéma obtenu ; le test échoue sur une migration faussée exprès (vérifié) |
 | `NameImportViewModelTest` | L'import des noms du fichier à la base, octets Windows-1252 compris |
 | `FontWeightsTest` | Les graisses réellement dessinées (voir le piège du § 4) |
+| `TrackingRepositoryTest`, `ScanTrackingViewModelTest` | Le suivi, de la lecture à la base (décision 38) : le vrai ViewModel de l'écran de scan sur une base en mémoire. Les lectures arrivent par la voie NFC, la seule qui s'appelle sans caméra : perception, réintégration, refus, numéro absent du dossier, changement de personne |
+| `ScanFeedbackSilenceTest` | Une lecture sans effet ne vibre pas (décision 39), relevé sur le vibreur simulé (`ShadowVibrator`). Chaque silence a son **test témoin**, qui prouve que la même mesure voit la vibration d'un scan réussi ; le test échoue sur un code faussé exprès (vérifié) |
 | `capture/FolderCapturesTest` | **Les écrans en PNG**, sous `app/build/captures/` : écran de 384 dp, police à 115 %, thème sombre et clair (§ 1 bis). À relire avec l'outil de lecture d'image avant de livrer un écran neuf |
 
 Réglages : `@Config(sdk = [34], application = Application::class)` — l'application de
@@ -589,6 +595,7 @@ préférences d'envoi, scan OCR (formule rechargée, bibliothèque, Regex Auto),
 
 | Vérification | Résultat | Date |
 |---|---|---|
+| `testDebugUnitTest` + `assembleOptimise` (session cloud), suivi, base en version 3, lectures sans effet muettes (décisions 38 et 39) | ✅ **385 tests, 0 échec** (78 de plus qu'en 1.13 : moteur du stock, mouvements d'un nom changé à la main, fichiers inventaire et journal, migration 2 → 3, dépôt et écran de scan du suivi, silence des lectures sans effet, rendus d'écran), sans avertissement ; `versionName` 1.14 (`versionCode` 15) ; une migration faussée exprès est refusée par un test de la suite, et un signal remis exprès sur les trois lectures sans effet fait échouer trois tests (essai fait à la main, code rétabli) ; écrans rendus en PNG conformes aux aperçus validés | 2026-12-02 |
 | Mise à jour intégrée vers la 1.13, de bout en bout sur émulateur (workflow `verif-mise-a-jour.yml`, exécution n° 4, après publication) | ✅ release `v1.13` réelle proposée à une « version 0.1 », téléchargée, installée par Android, version installée 1.13, « à jour » ensuite | 2026-12-02 |
 | CI GitHub, release de la 1.13 (exécution n° 19, commit `8abaf89`, lancée à la main) | ✅ tests unitaires (Robolectric compris), APK optimisé déposé dans `release/`, **release `v1.13` publiée** avec `SuivieMAT-1.13-arm64-v8a.apk` (21,4 Mo) ; téléchargement relu depuis la session : taille et SHA-256 identiques à ceux de `release/` et de l'API | 2026-12-02 |
 | Noms attribués, de bout en bout sur émulateur (workflow `verif-noms.yml`, exécution n° 2, Android 14 x86_64, APK optimisé R8, **avant publication**) | ✅ 1.12 publiée installée avec un dossier, 1.13 par-dessus : base en version 2, rien de perdu ; fenêtre du nom avec clavier, nom proposé, nom retiré, import d'un fichier Windows-1252 par le sélecteur d'Android, export avec la colonne `nom`, comparaison inchangée ; texte des boutons fin en 1.12 et demi-gras en 1.13. Détail : `workflow.md` § 7 | 2026-12-02 |

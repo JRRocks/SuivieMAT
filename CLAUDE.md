@@ -210,18 +210,20 @@ stricte : une valeur de référence non normalisée en base ne passerait jamais 
 **Seule la liste de référence change de couleur.** Elle naît **entièrement en rouge**
 (présence à valider) et chaque entrée passe au **vert** quand elle est lue. Une valeur lue
 qui ne figure pas dans la liste **n'est pas prise en compte** : rien n'est enregistré, aucun
-compteur ne bouge, aucune ligne n'apparaît. Elle est seulement signalée sur le moment
-(vibration longue + bandeau gris fugace ; le bip grave a été retiré, décision 33).
+compteur ne bouge, aucune ligne n'apparaît. Elle ne se signale plus : le bip grave a été
+retiré par la décision 33, la vibration longue par la décision 39, et son bandeau gris
+est à durée 0.
 
 Le gris n'est donc **pas un état** : il n'habille que des bandeaux neutres et transitoires.
 
-### Un bip veut dire « pris en compte », et rien d'autre
+### Un signal veut dire « pris en compte », et rien d'autre
 
-Depuis la décision 33, **seul un scan réussi s'entend** (valeur enregistrée, ou référence
-passée au vert). Un doublon, une entrée déjà validée ou une lecture hors liste ne font
-plus que vibrer, chacun avec sa signature (`ScanFeedback`). Ne pas remettre de son sur
-une lecture sans effet, et ne pas retirer ces vibrations sans demande : ce sont elles qui
-restent perceptibles sans regarder l'écran.
+Depuis la décision 33, **seul un scan réussi s'entend** ; depuis la décision 39, **lui
+seul vibre aussi** (valeur enregistrée, référence passée au vert, article perçu ou
+réintégré). Un doublon, une entrée déjà validée, une lecture hors liste ou un refus du
+suivi ne font rien : ni son, ni vibration — `ScanFeedback` n'a plus que `success()`.
+Règle de l'utilisateur : une lecture qui ne change rien ne fait rien. Ne remettre aucun
+signal sur une lecture sans effet sans sa demande ; `ScanFeedbackSilenceTest` le garde.
 
 ### Le langage n'est pas le levier de l'OCR
 
@@ -255,8 +257,7 @@ l'écriture suit. Règles de l'utilisateur, à ne pas assouplir sans lui :
   mise à jour ni de suppression ; une erreur se rattrape par le mouvement inverse ;
 - **le nom est obligatoire en perception** : rien ne se lit tant qu'il n'est pas donné ;
 - **un article déjà perçu ne change pas de main**, il doit d'abord rentrer ;
-- **un refus ne fait rien** : ni son, ni vibration, ni bandeau — plus strict que
-  Scanner et Comparer ;
+- **un refus ne fait rien** : ni son, ni vibration, ni bandeau ;
 - **un numéro absent du dossier n'y entre que sur confirmation**, en perception seulement.
 
 ### La base ne se vide jamais pour une mise à jour
@@ -364,7 +365,8 @@ par les releases GitHub** (décision 34, phase 12 de `workflow.md`) ; moteur OCR
 1.13 (2026-12-02) : **noms attribués aux numéros, « qui a quoi », avec import depuis un
 .csv** (décision 36, phase 14) et texte des boutons en demi-gras (décision 37). Depuis
 la 1.14 (2026-12-02) : **suivi d'un dossier, perception et réintégration, avec journal
-des mouvements et export de l'inventaire et du journal** (décision 38, phase 15). Nombre
+des mouvements et export de l'inventaire et du journal** (décision 38, phase 15), et
+**plus aucune vibration sur une lecture sans effet** (décision 39). Nombre
 de tests et état de la chaîne : tableau du § 8 de `consignes/outils.md`, qui fait foi. **Piège de navigation** : une route fixe ne doit
 jamais correspondre au modèle d'une autre (`scan/new` ouvrait l'écran `scan/{mode}`,
 correctif 1.9) — `RoutesTest` le vérifie. Aucune coquille ne subsiste dans l'application.
@@ -388,7 +390,9 @@ l'en-tête (`headerTrailing` / `headerBottom`), boutons via `PrimaryButton` /
 feuilles via `SheetHeader` / `SheetActionBar` / `ChoiceRow` (`ui/scan/FormulaSheetParts.kt`).
 
 Reste la phase 10 (test terrain sur le S25) — voir le tableau § 6 de
-`consignes/workflow.md`, qui fait foi.
+`consignes/workflow.md`, qui fait foi. Ce que seul le téléphone peut montrer tient dans
+une liste unique, la **recette** du § 6 bis du même fichier : tout point livré « non
+vérifié sur téléphone » y entre, et n'en sort que sur le mot de l'utilisateur.
 
 > **Avant toute distribution aux magasiniers**, dérouler la liste du § 0 de
 > `consignes/plan-suivimat.md` — en tête : **créer la clé de signature de release**,

@@ -9,8 +9,9 @@
 > propositions du § 11 ci-dessous. Une proposition validée y est reportée **par ajout de
 > ligne**, jamais en réécrivant une décision existante.
 >
-> Créé le : 2026-09-24 — dernière mise à jour : 2026-12-02, *un suivi perception /
-> réintégration est en cadrage : ce n'est pas le journal de l'étape S5* (§ 15)
+> Créé le : 2026-09-24 — dernière mise à jour : 2026-12-02, *le suivi perception /
+> réintégration arrive avec la 1.14 : ce n'est pas le journal de l'étape S5, et la base
+> est en version 3* (§ 15)
 
 ---
 
@@ -293,6 +294,9 @@ aussi l'occasion prévue par la décision 15 de **supprimer `intruder_entries`**
 > **Depuis le 2026-12-02, la base est déjà en version 2** (noms attribués, décision 36
 > de `contexte.md`) et `intruder_entries` est supprimée : lire ici « 2 → 3 ». La façon
 > de tester une migration est en place (`DatabaseMigrationTest`, `outils.md` § 6 quater).
+>
+> **Depuis la 1.14 (2026-12-02), la base est en version 3** (table `movements` du suivi,
+> décision 38 de `contexte.md`) : lire ici « 3 → 4 ».
 
 ### `referentiel_versions`
 | Colonne | Type | Note |
@@ -591,7 +595,7 @@ ont été supprimés du code avec leurs tests : cette voie est refermée.
 | S2 | **Prototype poste comptable** | Kit Excel sur fichiers spécimens, **testé sur le vrai poste** : import en texte, vérification de chaîne, continuité, tri, synthèse, génération du référentiel | S1 | M | ⬜ À faire |
 | S3 | **Correctifs du socle** | **C6 clé de signature (avant toute installation chez un magasinier)**, C1 injection CSV, C4 sauvegarde, C2 encodage d'import, C3 horodatage UTC, C7 ABI selon U9 | S0 | S | ⬜ À faire |
 | S4 | **Référentiel dans l'application** | Tables, import versionné et contrôlé, « Ouvrir avec », résumé avant remplacement, historique des versions | S1 | M | ⬜ À faire |
-| S5 | **Journal en ajout seul** | Table, triggers SQL, séquence, chaîne de hash, annulation, migration 1 → 2 (et retrait d'`intruder_entries`) — *devenue 2 → 3 le 2026-12-02, la table étant déjà retirée (§ 15)* | S1 | M | ⬜ À faire |
+| S5 | **Journal en ajout seul** | Table, triggers SQL, séquence, chaîne de hash, annulation, migration 1 → 2 (et retrait d'`intruder_entries`) — *devenue 2 → 3 le 2026-12-02, la table étant déjà retirée, puis 3 → 4 le même jour, la version 3 étant prise par le suivi (§ 15)* | S1 | M | ⬜ À faire |
 | S6 | **Écran Inventaire** | Scan du parent → liste des enfants → saisie des quantités → clôture | S4, S5 | L | ⬜ À faire |
 | S7 | **Export par lots** | Plage de séquences, nommage, évènement `EXPORT`, envoi | S5 | S | ⬜ À faire |
 | S8 | **Enrôlement et sécurité** | Identifiant d'appareil, enrôlement de la carte (§ 10 ter), identification à l'ouverture de session, verrou applicatif (D15), contrôle de l'heure automatique (D16), clé HMAC (si D3 = 2), procédure de distribution et de sortie d'un magasinier | S0 | M | ⬜ À faire |
@@ -617,4 +621,5 @@ Ce qui est vérifiable où :
 | 2026-09-25 | **D10 validée : SuivieMAT devient une application distincte de ScanList.** L'utilisateur confirme que ScanList est une application indépendante, gardée en l'état — les deux se seraient superposées sous l'ancien `applicationId` hérité du projet d'origine. `applicationId` → `com.suiviemat.app`, nom affiché → « SuivieMAT » (décision 23 de `contexte.md`). |
 | 2026-12-02 | **Noms de personnes dans les dossiers de scan, et base en version 2.** La version 1.13 (décision 36 de `contexte.md`, demandée par l'utilisateur) permet d'attribuer un nom à chaque numéro d'un dossier et l'exporte dans le `.csv`. Trois conséquences pour ce plan, **sans qu'aucune de ses décisions ne soit modifiée** : (1) les dossiers de scan portent désormais des **données personnelles** : le constat C4 (`allowBackup`, la base part dans la sauvegarde Google du téléphone) et le point RGPD du § 10 ne concernent plus seulement le futur journal ; (2) la **migration 1 → 2 est consommée** par cette fonction, avec le retrait d'`intruder_entries` : le journal de l'étape S5 demandera une migration **2 → 3** ; (3) le constat **C2** (import décodé en UTF-8 seul) est levé pour l'import des noms, qui lit aussi le Windows-1252 et l'UTF-16 d'Excel (`CsvText`), mais **reste ouvert** pour l'import de référence de Comparer, laissé tel quel à la demande de l'utilisateur. |
 | 2026-12-02 | **Un suivi perception / réintégration est en cadrage, à part de ce plan.** Demandé par l'utilisateur le jour de la 1.13 : attribuer un article à quelqu'un par scan, le remettre en stock par scan, garder un journal des mouvements et l'exporter avec l'état des comptes (`workflow.md`, phase 15 et journal du 2026-12-02). **Ce n'est pas le journal de l'étape S5** : ni séquence par appareil, ni chaîne de hash, ni identification de l'opérateur ; il sert l'usage courant, pas la preuve comptable. Deux conséquences pour ce plan, **sans qu'aucune de ses décisions ne soit modifiée** : (1) s'il est livré d'abord, il consommera la version 3 de la base, et la migration de S5 deviendra 3 → 4 ; (2) le mot « journal » désignera alors deux choses : ce plan dira « registre » pour le sien si les deux coexistent. |
+| 2026-12-02 | **Le suivi perception / réintégration arrive avec la 1.14, à part de ce plan.** *Entrée écrite par Claude (session cloud).* Décision 38 de `contexte.md`, demandée par l'utilisateur. Quatre conséquences pour ce plan, **sans qu'aucune de ses décisions ne soit modifiée** : (1) la **version 3 de la base est consommée** (table `movements`) : la migration de l'étape S5 devient **3 → 4** (notes ajoutées au § 7 et à la ligne S5 du § 14) ; (2) le mot « journal » désigne désormais, dans l'application, celui du suivi : ce plan dira **« registre »** pour le sien ; (3) ce journal du suivi est en ajout seul **par le code** (aucune requête de mise à jour ni de suppression dans `MovementDao`), pas par des triggers SQL, sans séquence, sans chaîne de hash et sans identification de l'opérateur : il sert l'usage courant, il ne remplace rien de S5 ; (4) les mouvements portent des **noms de personnes** : le constat C4 (`allowBackup`) et le point RGPD du § 10 les concernent aussi. |
 | 2026-11-09 | **Constat C8 et mise à jour intégrée.** En ajoutant une mise à jour de l'application par les releases GitHub (décision 34 de `contexte.md`, demandée par l'utilisateur), l'examen de l'APK 1.11 a montré qu'il déclarait **déjà** `INTERNET` et `ACCESS_NETWORK_STATE`, apportées par ML Kit : « aucune permission réseau » (§ 2, § 4.1) n'était vrai que du manifeste écrit. Notes de correction ajoutées aux § 2 et § 4.1, constat C8 au § 10, deux points au § 0 (permissions réseau de la version distribuée ; mise à jour intégrée face à la clé de release). **Aucune décision du plan n'est modifiée** : deux arbitrages de plus attendent l'utilisateur avant la distribution. |

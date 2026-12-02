@@ -12,3 +12,6 @@ local.properties
 
 # Banc OCR : sorties de cargo (images, modeles et bibliotheques vont dans ocrbench/build/)
 /ocrbench/rust/target/
+
+# Verifications sur emulateur : fichiers compiles de Python
+__pycache__/
