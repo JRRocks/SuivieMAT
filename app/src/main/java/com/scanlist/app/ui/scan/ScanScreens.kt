@@ -161,6 +161,7 @@ fun NewScanModeScreen(
 fun ScanScreen(
     mode: ScanMode,
     onBack: () -> Unit,
+    onReopen: (String) -> Unit,
     viewModel: ScanViewModel = hiltViewModel(),
 ) {
     val analyzer = viewModel.analyzer
@@ -197,8 +198,8 @@ fun ScanScreen(
     var editorOpen by remember { mutableStateOf(false) }
     // Filtre de conformite optionnel en QR Code et code-barres, formule obligatoire en
     // OCR ; sans objet en NFC, et en comparaison comme en suivi, ou la liste fait deja
-    // le tri.
-    val hasPattern = isOcr || (!isNfc && !isCompare && !isTracking)
+    // le tri. Le ViewModel en decide : c'est aussi lui qui retient la formule.
+    val hasPattern = viewModel.hasFormula
 
     val drawerState = rememberBottomSheetScaffoldState(
         bottomSheetState = rememberStandardBottomSheetState(skipHiddenState = true),
@@ -234,13 +235,26 @@ fun ScanScreen(
             isCompare -> sessionName ?: stringResource(R.string.compare_title)
             else -> folderName ?: stringResource(R.string.scan_new_folder_title)
         },
-        subtitle = when {
-            // Le titre dit ce que fait le scan ; le dossier passe dessous, avec le mode.
-            isTracking -> folderName?.let {
-                stringResource(R.string.tracking_scan_subtitle, it, mode.label)
-            } ?: mode.label
-            isNewFolder -> stringResource(R.string.scan_subtitle_new_folder, mode.label)
-            else -> mode.label
+        // Tant que rien n'est capture dans un nouveau scan, il n'y a pas de dossier :
+        // le mode vient d'etre choisi, a un retour en arriere.
+        subtitle = if (isNewFolder) {
+            stringResource(R.string.scan_subtitle_new_folder, mode.label)
+        } else {
+            null
+        },
+        // Un dossier ou une comparaison s'ouvre sans ecran de choix (decision 40) : le
+        // mode se lit et se change ici.
+        subtitleContent = if (isNewFolder) {
+            null
+        } else {
+            {
+                ModeLine(
+                    mode = mode,
+                    onModeSelected = { target -> onReopen(viewModel.reopenRoute(target)) },
+                    // En suivi, le titre dit le geste : le dossier passe devant le mode.
+                    folderName = folderName.takeIf { isTracking },
+                )
+            }
         },
         onBack = onBack,
         headerTrailing = when {

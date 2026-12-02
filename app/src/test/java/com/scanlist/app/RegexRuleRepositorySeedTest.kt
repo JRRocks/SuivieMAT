@@ -23,6 +23,9 @@ class RegexRuleRepositorySeedTest {
         override fun observeAll() = MutableStateFlow(rules.toList())
         override suspend fun getById(id: Long) = rules.firstOrNull { it.id == id }
         override suspend fun getByName(name: String) = rules.firstOrNull { it.name == name }
+        override suspend fun findByPattern(pattern: String, groupIndex: Int) = rules
+            .filter { it.pattern == pattern && it.groupIndex == groupIndex }
+            .maxByOrNull { it.lastUsedAt }
 
         override suspend fun insert(rule: RegexRuleEntity): Long {
             val withId = rule.copy(id = nextId++)

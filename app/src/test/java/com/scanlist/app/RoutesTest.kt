@@ -1,6 +1,9 @@
 package com.scanlist.app
 
+import com.scanlist.app.domain.model.MovementKind
+import com.scanlist.app.domain.model.ScanMode
 import com.scanlist.app.ui.navigation.Routes
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -39,5 +42,40 @@ class RoutesTest {
     @Test
     fun `l ecran d ouverture ne ressemble pas a un ecran de scan`() {
         assertTrue(!patternOf(Routes.SCAN).matches(Routes.NEW_SCAN_MODE))
+    }
+
+    /**
+     * Changer de mode rouvre le meme scan (decision 40) : la route garde le dossier, la
+     * comparaison et le sens du suivi, et le nom en cours voyage sans se casser sur ses
+     * espaces et ses accents.
+     */
+    @Test
+    fun `la route d un changement de mode garde le contexte du scan`() {
+        assertEquals(
+            Routes.scanIntoFolder(ScanMode.NFC, 12),
+            Routes.scanAgain(ScanMode.NFC, folderId = 12, sessionId = Routes.NO_ID, tracking = null, holder = null),
+        )
+        assertEquals(
+            Routes.scanIntoSession(ScanMode.OCR, 7),
+            Routes.scanAgain(ScanMode.OCR, folderId = Routes.NO_ID, sessionId = 7, tracking = null, holder = null),
+        )
+        assertEquals(
+            Routes.scanNew(ScanMode.BARCODE),
+            Routes.scanAgain(ScanMode.BARCODE, Routes.NO_ID, Routes.NO_ID, tracking = null, holder = null),
+        )
+        assertEquals(
+            Routes.scanTracking(ScanMode.OCR, 12, MovementKind.REINTEGRATION),
+            Routes.scanAgain(ScanMode.OCR, 12, Routes.NO_ID, MovementKind.REINTEGRATION, holder = null),
+        )
+    }
+
+    @Test
+    fun `le nom en cours voyage en clair pour navigation`() {
+        val route = Routes.scanAgain(ScanMode.OCR, 12, Routes.NO_ID, MovementKind.PERCEPTION, "MOREAU Léa")
+        assertTrue(route, route.endsWith("&tracking=PERCEPTION&holder=MOREAU%20L%C3%A9a"))
+        // Ni espace ni « + » : Navigation ne relit pas « + » comme un espace.
+        val name = route.substringAfter("&holder=")
+        assertTrue(name, ' ' !in name && '+' !in name)
+        assertEquals("MOREAU Léa", java.net.URLDecoder.decode(name, "UTF-8"))
     }
 }

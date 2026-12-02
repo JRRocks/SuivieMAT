@@ -37,12 +37,10 @@ import com.scanlist.app.ui.folders.FolderActionsScreen
 import com.scanlist.app.ui.folders.FolderDetailScreen
 import com.scanlist.app.ui.folders.FolderExportScreen
 import com.scanlist.app.ui.folders.FolderListScreen
-import com.scanlist.app.ui.folders.FolderResumeModeScreen
 import com.scanlist.app.ui.scan.NewScanModeScreen
 import com.scanlist.app.ui.scan.ScanScreen
 import com.scanlist.app.ui.settings.EmailPrefsScreen
 import com.scanlist.app.ui.tracking.TrackingHistoryScreen
-import com.scanlist.app.ui.tracking.TrackingModeScreen
 import com.scanlist.app.ui.tracking.TrackingScreen
 import com.scanlist.app.ui.update.UpdateHost
 import com.scanlist.app.ui.update.UpdateViewModel
@@ -136,7 +134,7 @@ private fun ScanListGraph(navController: NavHostController, updateViewModel: Upd
                 onBack = navController::popBackStack,
                 onConsult = { navController.navigate(Routes.folderDetail(folderId)) },
                 onExport = { navController.navigate(Routes.folderExport(folderId)) },
-                onResume = { navController.navigate(Routes.folderResumeMode(folderId)) },
+                onResume = { mode -> navController.navigate(Routes.scanIntoFolder(mode, folderId)) },
                 onTracking = { navController.navigate(Routes.folderTracking(folderId)) },
             )
         }
@@ -151,14 +149,16 @@ private fun ScanListGraph(navController: NavHostController, updateViewModel: Upd
                 onBack = navController::popBackStack,
                 onHistory = { navController.navigate(Routes.folderTrackingHistory(folderId)) },
                 onExport = { navController.navigate(Routes.folderExport(folderId)) },
-                onPerception = {
+                // Pas d'ecran de choix : la camera s'ouvre dans le dernier mode du
+                // dossier, et se quitte vers l'etat du stock, mis a jour (decision 40).
+                onPerception = { mode ->
                     navController.navigate(
-                        Routes.folderTrackingMode(folderId, MovementKind.PERCEPTION),
+                        Routes.scanTracking(mode, folderId, MovementKind.PERCEPTION),
                     )
                 },
-                onReintegration = {
+                onReintegration = { mode ->
                     navController.navigate(
-                        Routes.folderTrackingMode(folderId, MovementKind.REINTEGRATION),
+                        Routes.scanTracking(mode, folderId, MovementKind.REINTEGRATION),
                     )
                 },
             )
@@ -169,29 +169,6 @@ private fun ScanListGraph(navController: NavHostController, updateViewModel: Upd
             arguments = listOf(navArgument(Routes.ARG_FOLDER_ID) { type = NavType.LongType }),
         ) {
             TrackingHistoryScreen(onBack = navController::popBackStack)
-        }
-
-        composable(
-            route = Routes.FOLDER_TRACKING_MODE,
-            arguments = listOf(
-                navArgument(Routes.ARG_FOLDER_ID) { type = NavType.LongType },
-                navArgument(Routes.ARG_TRACKING) { type = NavType.StringType },
-            ),
-        ) { entry ->
-            val folderId = entry.folderId()
-            val kind = MovementKind.fromNameOrNull(entry.arguments?.getString(Routes.ARG_TRACKING))
-                ?: MovementKind.PERCEPTION
-            TrackingModeScreen(
-                kind = kind,
-                onBack = navController::popBackStack,
-                onModeSelected = { mode ->
-                    navController.navigate(Routes.scanTracking(mode, folderId, kind)) {
-                        // Le choix du mode ne reste pas dans la pile : en quittant la
-                        // camera, on retrouve l'etat du stock, mis a jour.
-                        popUpTo(Routes.FOLDER_TRACKING_MODE) { inclusive = true }
-                    }
-                },
-            )
         }
 
         composable(
@@ -216,19 +193,6 @@ private fun ScanListGraph(navController: NavHostController, updateViewModel: Upd
             FolderExportScreen(
                 onBack = navController::popBackStack,
                 onEmailPrefs = { navController.navigate(Routes.EMAIL_PREFS) },
-            )
-        }
-
-        composable(
-            route = Routes.FOLDER_RESUME_MODE,
-            arguments = listOf(navArgument(Routes.ARG_FOLDER_ID) { type = NavType.LongType }),
-        ) { entry ->
-            val folderId = entry.folderId()
-            FolderResumeModeScreen(
-                onBack = navController::popBackStack,
-                onModeSelected = { mode ->
-                    navController.navigate(Routes.scanIntoFolder(mode, folderId))
-                },
             )
         }
 
@@ -285,7 +249,15 @@ private fun ScanListGraph(navController: NavHostController, updateViewModel: Upd
             val sessionId = entry.sessionId()
             CompareSessionScreen(
                 onBack = navController::popBackStack,
-                onLaunchScan = { navController.navigate(Routes.compareScanMode(sessionId)) },
+                onLaunchScan = { mode ->
+                    navController.navigate(
+                        if (mode != null) {
+                            Routes.scanIntoSession(mode, sessionId)
+                        } else {
+                            Routes.compareScanMode(sessionId)
+                        },
+                    )
+                },
             )
         }
 
@@ -297,7 +269,11 @@ private fun ScanListGraph(navController: NavHostController, updateViewModel: Upd
             CompareScanModeScreen(
                 onBack = navController::popBackStack,
                 onModeSelected = { mode ->
-                    navController.navigate(Routes.scanIntoSession(mode, sessionId))
+                    navController.navigate(Routes.scanIntoSession(mode, sessionId)) {
+                        // Le choix du mode ne se fait qu'une fois par comparaison : il
+                        // ne reste pas dans la pile, la camera se quitte vers la liste.
+                        popUpTo(Routes.COMPARE_SCAN_MODE) { inclusive = true }
+                    }
                 },
             )
         }
@@ -332,6 +308,12 @@ private fun ScanListGraph(navController: NavHostController, updateViewModel: Upd
                     nullable = true
                     defaultValue = null
                 },
+                // Absent sauf quand une perception se rouvre dans un autre mode.
+                navArgument(Routes.ARG_HOLDER) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
             ),
         ) { entry ->
             // Le dossier, la session et le sens du suivi sont lus par le ViewModel dans
@@ -339,7 +321,15 @@ private fun ScanListGraph(navController: NavHostController, updateViewModel: Upd
             // en page.
             val mode = ScanMode.fromNameOrNull(entry.arguments?.getString(Routes.ARG_MODE))
                 ?: ScanMode.QR_CODE
-            ScanScreen(mode = mode, onBack = navController::popBackStack)
+            ScanScreen(
+                mode = mode,
+                onBack = navController::popBackStack,
+                // Changer de mode rouvre le meme scan a la place de celui-ci : un seul
+                // ecran de scan dans la pile, le retour mene toujours d'ou l'on vient.
+                onReopen = { route ->
+                    navController.navigate(route) { popUpTo(Routes.SCAN) { inclusive = true } }
+                },
+            )
         }
 
         // ------------------------------------------------------------ Reglages

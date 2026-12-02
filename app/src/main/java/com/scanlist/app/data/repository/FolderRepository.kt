@@ -5,6 +5,7 @@ import com.scanlist.app.data.db.entity.FolderEntity
 import com.scanlist.app.data.db.entity.FolderSummary
 import com.scanlist.app.domain.model.FolderKind
 import com.scanlist.app.domain.model.ScanMode
+import com.scanlist.app.domain.scan.RememberedFormula
 import kotlinx.coroutines.flow.Flow
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -34,6 +35,8 @@ class FolderRepository @Inject constructor(
         name: String,
         kind: FolderKind = FolderKind.SCAN,
         defaultScanMode: ScanMode = ScanMode.QR_CODE,
+        // La formule qui servait a la creation, retenue pour le mode du dossier.
+        formula: RememberedFormula? = null,
     ): Long {
         val now = System.currentTimeMillis()
         return folderDao.insert(
@@ -43,6 +46,10 @@ class FolderRepository @Inject constructor(
                 defaultScanMode = defaultScanMode,
                 createdAt = now,
                 updatedAt = now,
+                ocrPattern = formula?.pattern.takeIf { defaultScanMode == ScanMode.OCR },
+                ocrGroupIndex = formula?.groupIndex.takeIf { defaultScanMode == ScanMode.OCR } ?: 0,
+                qrPattern = formula?.pattern.takeIf { defaultScanMode == ScanMode.QR_CODE },
+                barcodePattern = formula?.pattern.takeIf { defaultScanMode == ScanMode.BARCODE },
             ),
         )
     }
@@ -61,8 +68,22 @@ class FolderRepository @Inject constructor(
         folderDao.getById(id)?.let { folderDao.delete(it) }
     }
 
-    suspend fun setDefaultScanMode(id: Long, mode: ScanMode) {
-        folderDao.setDefaultScanMode(id, mode, System.currentTimeMillis())
+    /**
+     * Retient le mode d'une ouverture de scan (decision 40) : le dossier s'y rouvrira.
+     * Il remonte en tete des listes par date, il vient d'etre utilise.
+     */
+    suspend fun rememberMode(id: Long, mode: ScanMode) {
+        folderDao.rememberMode(id, mode, System.currentTimeMillis())
+    }
+
+    /** Retient la formule qui sert en [mode] dans ce dossier. Le NFC n'en a pas. */
+    suspend fun rememberFormula(id: Long, mode: ScanMode, formula: RememberedFormula) {
+        when (mode) {
+            ScanMode.OCR -> folderDao.rememberOcrFormula(id, formula.pattern, formula.groupIndex)
+            ScanMode.QR_CODE -> folderDao.rememberQrFilter(id, formula.pattern)
+            ScanMode.BARCODE -> folderDao.rememberBarcodeFilter(id, formula.pattern)
+            ScanMode.NFC -> Unit
+        }
     }
 
     suspend fun touch(id: Long) = folderDao.touch(id, System.currentTimeMillis())

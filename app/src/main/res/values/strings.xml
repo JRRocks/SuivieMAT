@@ -206,6 +206,8 @@
     <string name="scan_pattern_edit">Modifier</string>
     <string name="scan_new_folder_title">Nouveau dossier</string>
     <string name="scan_subtitle_new_folder">%1$s · créé à la première capture</string>
+    <!-- Pastille du mode dans l'en-tête de l'écran de scan (décision 40) -->
+    <string name="scan_mode_change">Changer de mode</string>
 
     <!-- QR Code / Code-barres : filtre de conformité optionnel -->
     <string name="barcode_filter_label">Filtre regex (optionnel)</string>
@@ -376,7 +378,6 @@
         <item quantity="one">réintégré</item>
         <item quantity="other">réintégrés</item>
     </plurals>
-    <string name="tracking_scan_subtitle">%1$s · %2$s</string>
     <string name="tracking_holder_for">Pour %1$s</string>
     <string name="tracking_holder_change">Changer</string>
     <string name="tracking_holder_confirm">Scanner</string>

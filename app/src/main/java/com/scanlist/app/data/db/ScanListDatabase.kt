@@ -28,7 +28,7 @@ import com.scanlist.app.data.db.entity.ScanItemEntity
         ReferenceEntryEntity::class,
         MovementEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -95,10 +95,34 @@ abstract class ScanListDatabase : RoomDatabase() {
         }
 
         /**
+         * Version 3 -> 4 (application 1.15) : le mode et la formule retenus (decision 40).
+         *
+         * Sept colonnes de plus, aucune ligne reecrite : un dossier garde le mode qu'il
+         * connaissait deja et retiendra ses formules a sa prochaine utilisation ; une
+         * comparaison deja commencee n'a pas encore de mode a elle.
+         */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `folders` ADD COLUMN `ocrPattern` TEXT")
+                db.execSQL(
+                    "ALTER TABLE `folders` ADD COLUMN `ocrGroupIndex` INTEGER NOT NULL DEFAULT 0",
+                )
+                db.execSQL("ALTER TABLE `folders` ADD COLUMN `qrPattern` TEXT")
+                db.execSQL("ALTER TABLE `folders` ADD COLUMN `barcodePattern` TEXT")
+                db.execSQL("ALTER TABLE `comparison_sessions` ADD COLUMN `scanMode` TEXT")
+                db.execSQL("ALTER TABLE `comparison_sessions` ADD COLUMN `ocrPattern` TEXT")
+                db.execSQL(
+                    "ALTER TABLE `comparison_sessions` ADD COLUMN `ocrGroupIndex` " +
+                        "INTEGER NOT NULL DEFAULT 0",
+                )
+            }
+        }
+
+        /**
          * Toutes les migrations, dans l'ordre. Une migration oubliee ici fait echouer
          * DatabaseMigrationTest, et non le premier lancement sur le telephone.
          */
-        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
+        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
 
         /**
          * Ouvre la base de l'application. Pas de repli destructif : une migration

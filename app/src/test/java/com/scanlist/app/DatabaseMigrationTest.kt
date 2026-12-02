@@ -289,8 +289,9 @@ class DatabaseMigrationTest {
                 )
             }
         }
+        // La suite du chemin est la vraie : seule l'etape faussee doit etre en cause.
         val db = Room.databaseBuilder(context, ScanListDatabase::class.java, ScanListDatabase.NAME)
-            .addMigrations(ScanListDatabase.MIGRATION_1_2, faussee)
+            .addMigrations(ScanListDatabase.MIGRATION_1_2, faussee, ScanListDatabase.MIGRATION_3_4)
             .build()
         try {
             val refus = try {
@@ -301,6 +302,123 @@ class DatabaseMigrationTest {
             }
             assertTrue("la migration faussee a ete acceptee", refus != null)
             assertTrue(refus!!.message.orEmpty(), refus.message.orEmpty().contains("movements"))
+        } finally {
+            db.close()
+        }
+    }
+
+    // --------------------------------------------- version 3 (application 1.14)
+
+    /** La base telle que la 1.14 la laisse : celle de la 1.13, plus un mouvement et un import. */
+    private fun remplirVersion3(db: SupportSQLiteDatabase) {
+        remplirVersion2(db)
+        db.execSQL(
+            "INSERT INTO movements (id, folderId, value, kind, name, movedAt, origin) " +
+                "VALUES (1, 1, '000 000 271 604 318 C', 'PERCEPTION', 'DURAND Paul', 5000, 'SCAN')",
+        )
+        db.execSQL(
+            "INSERT INTO folders (id, name, kind, defaultScanMode, createdAt, updatedAt) " +
+                "VALUES (2, 'Badges', 'SCAN', 'NFC', 1500, 3500)",
+        )
+        db.execSQL(
+            "INSERT INTO comparison_sessions (id, name, sourceKind, sourceRef, resultFolderId, createdAt) " +
+                "VALUES (5, 'Comparaison inventaire.csv', 'CSV_IMPORT', 'inventaire.csv', NULL, 6000)",
+        )
+    }
+
+    @Test
+    fun `une base de la version 3 garde tout apres la mise a jour`() = runBlocking {
+        creerBase(3, ::remplirVersion3)
+
+        val db = ScanListDatabase.open(context)
+        try {
+            assertEquals(VERSION_COURANTE, db.openHelper.readableDatabase.version)
+
+            val radios = db.folderDao().getById(1)!!
+            assertEquals("Radios", radios.name)
+            assertEquals(3000L, radios.updatedAt)
+            // Le mode que le dossier connaissait deja est garde ; ses formules ne s'inventent pas.
+            assertEquals(ScanMode.OCR, radios.defaultScanMode)
+            assertEquals(
+                listOf<String?>(null, null, null),
+                listOf(radios.ocrPattern, radios.qrPattern, radios.barcodePattern),
+            )
+            assertEquals(0, radios.ocrGroupIndex)
+            assertEquals(ScanMode.NFC, db.folderDao().getById(2)!!.defaultScanMode)
+
+            val items = db.scanItemDao().getByFolder(1)
+            assertEquals(listOf("000 000 271 604 318 C", "BAT-0002"), items.map { it.value })
+            assertEquals(listOf("DURAND Paul", null), items.map { it.assignedName })
+            assertEquals(listOf("DURAND Paul"), db.movementDao().getByFolder(1).map { it.name })
+            assertEquals("\\d{3}", db.regexRuleDao().getById(7)!!.pattern)
+
+            // Une comparaison deja commencee n'a pas encore de mode a elle.
+            val sessions = listOf(db.comparisonDao().getSession(4)!!, db.comparisonDao().getSession(5)!!)
+            assertEquals(listOf<ScanMode?>(null, null), sessions.map { it.scanMode })
+            assertEquals(listOf<String?>(null, null), sessions.map { it.ocrPattern })
+            assertEquals(
+                listOf(ReferenceState.FOUND),
+                db.comparisonDao().getReferences(4).map { it.state },
+            )
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun `apres la mise a jour un dossier et une comparaison retiennent mode et formule`() = runBlocking {
+        creerBase(3, ::remplirVersion3)
+
+        val db = ScanListDatabase.open(context)
+        try {
+            db.folderDao().rememberMode(1, ScanMode.BARCODE, 7000)
+            db.folderDao().rememberOcrFormula(1, "N° (\\d+)", 1)
+            db.folderDao().rememberBarcodeFilter(1, "\\d{13}")
+            db.folderDao().rememberQrFilter(2, "")
+            db.comparisonDao().rememberMode(5, ScanMode.BARCODE)
+            db.comparisonDao().rememberOcrFormula(4, "\\bM\\d{4}\\b", 0)
+
+            val radios = db.folderDao().getById(1)!!
+            assertEquals(ScanMode.BARCODE, radios.defaultScanMode)
+            assertEquals(7000L, radios.updatedAt)
+            // Une formule par mode : celle de l'OCR attend a cote du filtre des codes-barres.
+            assertEquals("N° (\\d+)", radios.ocrPattern)
+            assertEquals(1, radios.ocrGroupIndex)
+            assertEquals("\\d{13}", radios.barcodePattern)
+            // Retenir une formule ne fait pas remonter le dossier dans les listes par date.
+            assertEquals(3500L, db.folderDao().getById(2)!!.updatedAt)
+            assertEquals("", db.folderDao().getById(2)!!.qrPattern)
+            assertEquals(ScanMode.BARCODE, db.comparisonDao().getSession(5)!!.scanMode)
+            assertEquals("\\bM\\d{4}\\b", db.comparisonDao().getSession(4)!!.ocrPattern)
+        } finally {
+            db.close()
+        }
+    }
+
+    /** Meme controle que pour la version 2 : une colonne oubliee doit faire refuser l'ouverture. */
+    @Test
+    fun `une migration vers la version 4 faussee expres est refusee`() {
+        creerBase(3, ::remplirVersion3)
+
+        val faussee = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // Il manque le groupe capture, les deux filtres, et tout ce qui concerne
+                // les comparaisons.
+                db.execSQL("ALTER TABLE `folders` ADD COLUMN `ocrPattern` TEXT")
+            }
+        }
+        val db = Room.databaseBuilder(context, ScanListDatabase::class.java, ScanListDatabase.NAME)
+            .addMigrations(ScanListDatabase.MIGRATION_1_2, ScanListDatabase.MIGRATION_2_3, faussee)
+            .build()
+        try {
+            val refus = try {
+                db.openHelper.writableDatabase
+                null
+            } catch (e: IllegalStateException) {
+                e
+            }
+            assertTrue("la migration faussee a ete acceptee", refus != null)
+            assertTrue(refus!!.message.orEmpty(), refus.message.orEmpty().contains("folders"))
         } finally {
             db.close()
         }
@@ -336,7 +454,7 @@ class DatabaseMigrationTest {
         }
         context.deleteDatabase(ScanListDatabase.NAME)
 
-        // Meme constat en partant de la 1.13, la version reellement installee.
+        // Meme constat en partant de la 1.13.
         creerBase(2, ::remplirVersion2)
         val depuis2 = ScanListDatabase.open(context)
         try {
@@ -346,10 +464,21 @@ class DatabaseMigrationTest {
         } finally {
             depuis2.close()
         }
+        context.deleteDatabase(ScanListDatabase.NAME)
+
+        // Et en partant de la 1.14, la version reellement installee.
+        creerBase(3, ::remplirVersion3)
+        val depuis3 = ScanListDatabase.open(context)
+        try {
+            depuis3.scanItemDao().getByFolder(1)
+            assertEquals(attendues, tables(depuis3).sorted())
+        } finally {
+            depuis3.close()
+        }
     }
 
     private companion object {
         /** La version de la base que cette application ecrit. */
-        const val VERSION_COURANTE = 3
+        const val VERSION_COURANTE = 4
     }
 }

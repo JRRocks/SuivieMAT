@@ -11,6 +11,8 @@ import com.scanlist.app.domain.model.MovementKind
 import com.scanlist.app.domain.model.MovementOrigin
 import com.scanlist.app.domain.model.ReferenceState
 import com.scanlist.app.domain.model.ScanMode
+import com.scanlist.app.domain.scan.RememberedFormula
+import com.scanlist.app.domain.scan.ScanMemory
 
 /**
  * Les entites Room servent directement de modeles metier.
@@ -28,11 +30,31 @@ data class FolderEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
     val kind: FolderKind = FolderKind.SCAN,
-    /** Dernier mode utilise : pre-selectionne par "Reprendre le scan". */
+    /** Dernier mode utilise : celui dans lequel le dossier se rouvre (decision 40). */
     val defaultScanMode: ScanMode = ScanMode.QR_CODE,
     val createdAt: Long,
     val updatedAt: Long,
-)
+    /**
+     * Derniere formule utilisee dans ce dossier, mode par mode (decision 40) : la
+     * formule d'extraction de l'OCR et son groupe capture, puis le filtre de
+     * conformite des codes 2D et celui des codes-barres. Null tant que rien n'a ete
+     * retenu pour ce mode. Une colonne par mode : changer de mode ne fait rien perdre.
+     */
+    val ocrPattern: String? = null,
+    @ColumnInfo(defaultValue = "0") val ocrGroupIndex: Int = 0,
+    val qrPattern: String? = null,
+    val barcodePattern: String? = null,
+) {
+    /** Ce que le dossier a retenu : son dernier mode, et sa derniere formule dans chaque mode. */
+    fun scanMemory(): ScanMemory = ScanMemory(
+        mode = defaultScanMode,
+        formulas = buildMap {
+            ocrPattern?.let { put(ScanMode.OCR, RememberedFormula(it, ocrGroupIndex)) }
+            qrPattern?.let { put(ScanMode.QR_CODE, RememberedFormula(it)) }
+            barcodePattern?.let { put(ScanMode.BARCODE, RememberedFormula(it)) }
+        },
+    )
+}
 
 /**
  * Une ligne = un code.
@@ -100,7 +122,27 @@ data class ComparisonSessionEntity(
     /** Dossier unique ou la session a ete enregistree, null tant qu'elle ne l'est pas. */
     val resultFolderId: Long? = null,
     val createdAt: Long,
-)
+    /**
+     * Dernier mode utilise pour scanner cette comparaison (decision 40). Null tant
+     * qu'elle n'a pas ete scannee : le mode vient alors de son dossier d'origine, ou se
+     * demande pour un fichier importe.
+     */
+    val scanMode: ScanMode? = null,
+    /**
+     * Derniere formule OCR de cette comparaison ; null tant qu'elle n'a pas la sienne,
+     * celle de son dossier d'origine sert alors. Les codes s'y lisent sans filtre.
+     */
+    val ocrPattern: String? = null,
+    @ColumnInfo(defaultValue = "0") val ocrGroupIndex: Int = 0,
+) {
+    /** Ce que la comparaison a retenu : son dernier mode, s'il y en a un, et sa formule OCR. */
+    fun scanMemory(): ScanMemory = ScanMemory(
+        mode = scanMode,
+        formulas = buildMap {
+            ocrPattern?.let { put(ScanMode.OCR, RememberedFormula(it, ocrGroupIndex)) }
+        },
+    )
+}
 
 @Entity(
     tableName = "reference_entries",

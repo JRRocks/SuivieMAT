@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
+import android.view.WindowManager
 import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
@@ -24,6 +25,8 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.lifecycle.SavedStateHandle
 import androidx.room.Room
@@ -51,7 +54,6 @@ import com.scanlist.app.export.ExportManager
 import com.scanlist.app.ui.folders.ExportViewModel
 import com.scanlist.app.ui.folders.FolderExportScreen
 import com.scanlist.app.ui.tracking.TrackingHistoryScreen
-import com.scanlist.app.ui.tracking.TrackingModeScreen
 import com.scanlist.app.ui.tracking.TrackingScreen
 import com.scanlist.app.ui.tracking.TrackingViewModel
 import com.scanlist.app.data.repository.CompareRepository
@@ -63,6 +65,7 @@ import com.scanlist.app.ui.scan.ScanViewModel
 import com.scanlist.app.ui.theme.ScanListTheme
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -217,6 +220,34 @@ class FolderCapturesTest {
         compose.waitForIdle()
         val zone = compose.onNodeWithTag("capture").fetchSemanticsNode().boundsInWindow
         val plein = dessiner(compose.activity.window.decorView)
+        ecrire(
+            Bitmap.createBitmap(
+                plein,
+                zone.left.toInt(),
+                zone.top.toInt(),
+                zone.width.toInt(),
+                zone.height.toInt().coerceAtMost(plein.height - zone.top.toInt()),
+            ),
+            nom,
+        )
+    }
+
+    /**
+     * Un menu deroulant vit dans sa propre fenetre, posee sur l'ecran : il est dessine a
+     * part, puis remis a la place ou le systeme l'a pose.
+     */
+    private fun capturerAvecMenu(nom: String) {
+        compose.waitForIdle()
+        val ecranVue = compose.activity.window.decorView
+        val global = Class.forName("android.view.WindowManagerGlobal")
+        val vues = global.getDeclaredField("mViews").apply { isAccessible = true }
+            .get(global.getMethod("getInstance").invoke(null)) as List<*>
+        val menu = vues.filterIsInstance<View>().last { it !== ecranVue }
+        val place = menu.layoutParams as WindowManager.LayoutParams
+
+        val zone = compose.onNodeWithTag("capture").fetchSemanticsNode().boundsInWindow
+        val plein = dessiner(ecranVue)
+        Canvas(plein).drawBitmap(dessiner(menu), place.x.toFloat(), place.y.toFloat(), null)
         ecrire(
             Bitmap.createBitmap(
                 plein,
@@ -387,16 +418,6 @@ class FolderCapturesTest {
         attendre("DUBOIS Hugo")
         capturer("14-historique")
 
-        afficher {
-            TrackingModeScreen(
-                kind = MovementKind.REINTEGRATION,
-                onBack = {},
-                onModeSelected = {},
-                viewModel = suivi(id),
-            )
-        }
-        attendre("Réintégration")
-        capturer("15-choix-du-mode")
 
         afficher {
             FolderExportScreen(
@@ -464,13 +485,16 @@ class FolderCapturesTest {
         capturer("19-suivi-noms-anciens")
     }
 
-    private fun scanDuSuivi(id: Long, sens: MovementKind) = ScanViewModel(
+    private fun scanDuSuivi(id: Long, sens: MovementKind) = scan(id, sens = sens)
+
+    /** L'ecran de scan en NFC, pour un dossier, son suivi ou une comparaison. */
+    private fun scan(id: Long = Routes.NO_ID, sens: MovementKind? = null, session: Long = Routes.NO_ID) = ScanViewModel(
         SavedStateHandle(
             mapOf(
                 Routes.ARG_MODE to ScanMode.NFC.name,
                 Routes.ARG_FOLDER_ID to id,
-                Routes.ARG_SESSION_ID to Routes.NO_ID,
-                Routes.ARG_TRACKING to sens.name,
+                Routes.ARG_SESSION_ID to session,
+                Routes.ARG_TRACKING to sens?.name,
             ),
         ),
         scans,
@@ -496,7 +520,7 @@ class FolderCapturesTest {
         // La fenetre du nom ne se rend pas ici (champ de texte dans une fenetre, voir
         // plus haut) : le nom est donne par le meme appel qu'elle.
         perception.setHolder("DUBOIS Hugo")
-        afficher { ScanScreen(mode = ScanMode.NFC, onBack = {}, viewModel = perception) }
+        afficher { ScanScreen(mode = ScanMode.NFC, onBack = {}, onReopen = {}, viewModel = perception) }
         attendre("DUBOIS Hugo")
         attendre("Changer")
         capturer("21-scan-perception-avant")
@@ -515,12 +539,80 @@ class FolderCapturesTest {
         perception.dismissAddition()
 
         val reintegration = scanDuSuivi(id, MovementKind.REINTEGRATION)
-        afficher { ScanScreen(mode = ScanMode.NFC, onBack = {}, viewModel = reintegration) }
+        afficher { ScanScreen(mode = ScanMode.NFC, onBack = {}, onReopen = {}, viewModel = reintegration) }
         attendre("Réintégration")
         reintegration.onNfcTagRead(DetectedNfcTag("000 000 271 604 318 C", "UID"))
         attendreBandeau("Réintégré : 000 000 271 604 318 C")
         capturer("23-scan-reintegration")
         compose.mainClock.autoAdvance = true
+    }
+
+    /**
+     * La pastille du mode et son menu (decision 40), sur un dossier de puces : le NFC
+     * est le seul mode qui se dessine sans camera, et l'en-tete est le meme dans les
+     * quatre.
+     */
+    @Test
+    fun `scan d un dossier la pastille du mode et son menu`() {
+        val id = runBlocking {
+            val created = db.folderDao().insert(
+                FolderEntity(
+                    name = "Badges",
+                    defaultScanMode = ScanMode.NFC,
+                    createdAt = instant("2026-12-02 08:15:00"),
+                    updatedAt = instant("2026-12-02 08:22:49"),
+                ),
+            )
+            listOf("04A1B2C3D4E5F6", "04A1B2C3D4E5F7").forEachIndexed { index, value ->
+                db.scanItemDao().insertIgnore(
+                    ScanItemEntity(
+                        folderId = created,
+                        value = value,
+                        rawValue = value,
+                        mode = ScanMode.NFC,
+                        scannedAt = instant("2026-12-02 08:2$index:00"),
+                    ),
+                )
+            }
+            created
+        }
+        cadre()
+
+        var route: String? = null
+        val dossier = scan(id)
+        afficher {
+            ScanScreen(mode = ScanMode.NFC, onBack = {}, onReopen = { route = it }, viewModel = dossier)
+        }
+        attendre("Badges")
+        attendre("NFC/RFID")
+        capturer("31-scan-dossier-pastille")
+
+        sombre = false
+        capturer("32-scan-dossier-pastille-clair")
+        sombre = true
+
+        // Un appui sur la pastille ouvre le menu des quatre modes, le mode en cours coche.
+        compose.onNodeWithText("NFC/RFID").performClick()
+        attendre("Code-barres")
+        attendre("Code 2D")
+        capturerAvecMenu("33-menu-des-modes")
+
+        // Un appui sur un autre mode demande de rouvrir ce meme dossier dans ce mode.
+        compose.onNodeWithText("OCR").performClick()
+        attendreQue("la demande de changement de mode") { route != null }
+        assertEquals(Routes.scanIntoFolder(ScanMode.OCR, id), route)
+
+        // La meme pastille sous le nom d'une comparaison.
+        val session = runBlocking {
+            CompareRepository(db.comparisonDao(), db.folderDao(), db.scanItemDao(), folders).createFromFolder(id)!!
+        }
+        val comparaison = scan(session = session)
+        afficher {
+            ScanScreen(mode = ScanMode.NFC, onBack = {}, onReopen = {}, viewModel = comparaison)
+        }
+        attendre("Comparaison Badges")
+        attendre("NFC/RFID")
+        capturer("34-scan-comparaison")
     }
 
     /**

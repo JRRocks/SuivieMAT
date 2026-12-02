@@ -79,7 +79,6 @@ import com.scanlist.app.ui.common.LocalSnackbarHostState
 import com.scanlist.app.ui.common.MenuCard
 import com.scanlist.app.ui.common.PrimaryButton
 import com.scanlist.app.ui.common.ScanListScaffold
-import com.scanlist.app.ui.common.ScanModePicker
 import com.scanlist.app.ui.common.SecondaryButton
 import com.scanlist.app.ui.common.SectionTitle
 import com.scanlist.app.ui.common.TimelineRow
@@ -246,7 +245,7 @@ fun FolderActionsScreen(
     onBack: () -> Unit,
     onConsult: () -> Unit,
     onExport: () -> Unit,
-    onResume: () -> Unit,
+    onResume: (ScanMode) -> Unit,
     onTracking: () -> Unit,
     viewModel: FolderDetailViewModel = hiltViewModel(),
     importViewModel: NameImportViewModel = hiltViewModel(),
@@ -313,7 +312,8 @@ fun FolderActionsScreen(
             SecondaryButton(
                 text = stringResource(R.string.folder_action_resume),
                 icon = Icons.AutoMirrored.Filled.PlaylistAdd,
-                onClick = onResume,
+                // Droit a la camera, dans le dernier mode du dossier (decision 40).
+                onClick = { folder?.let { onResume(it.defaultScanMode) } },
                 modifier = Modifier.fillMaxWidth(),
             )
             TrackingEntryButton(
@@ -821,36 +821,6 @@ private fun ScanItemRow(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-    }
-}
-
-/** Reprendre le scan : sous-options OCR / Code 2D / Code-barres / NFC. */
-@Composable
-fun FolderResumeModeScreen(
-    onBack: () -> Unit,
-    onModeSelected: (ScanMode) -> Unit,
-    viewModel: FolderDetailViewModel = hiltViewModel(),
-) {
-    val folder by viewModel.folder.collectAsStateWithLifecycle()
-    val count by viewModel.itemCount.collectAsStateWithLifecycle()
-
-    ScanListScaffold(
-        title = stringResource(R.string.folder_action_resume),
-        subtitle = folder?.name,
-        onBack = onBack,
-        headerTrailing = { ItemCounter(count) },
-    ) { padding ->
-        // Le mode du dernier scan est mis en avant : c'est presque toujours celui
-        // qu'on veut reprendre pour completer la meme liste.
-        ScanModePicker(
-            onModeSelected = onModeSelected,
-            highlighted = folder?.defaultScanMode,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-        )
     }
 }
 

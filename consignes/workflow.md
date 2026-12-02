@@ -74,6 +74,10 @@ com.scanlist.app
 │   │                réintégration, en mémoire ; NameChangeMovements : ce
 │   │                que vaut un nom posé à la main ; StockDates : date du
 │   │                dernier mouvement — pur, testable, décision 38)     ✅ 2026-12-02
+│   ├── scan        (ScanMemory : le mode et les formules qu'un dossier ou une
+│   │                comparaison a retenus ; ScanMemoryResolver : quelle formule
+│   │                remettre, dans quel mode rouvrir, quoi retenir — pur,
+│   │                testable, décision 40)                              ✅ 2026-12-02
 │   └── update      (AppVersion : comparaison numérique des versions ;
 │                    ReleaseCatalog : ReleaseParser [réponse de GitHub],
 │                    UpdateResolver [proposer ou non, quel APK], UpdatePolicy
@@ -141,15 +145,17 @@ les aperçus soumis à l'utilisateur avant le code.
 
 ## 2. Modèle de données (Room)
 
-> **Version 3 de la base depuis l'application 1.14** (2026-12-02). La migration 1 → 2
+> **Version 4 de la base depuis l'application 1.15** (2026-12-02). La migration 1 → 2
 > (`ScanListDatabase.MIGRATION_1_2`, application 1.13) ajoute `scan_items.assignedName`
-> et retire la table dormante `intruder_entries` ; la migration 2 → 3 (`MIGRATION_2_3`)
-> ajoute la table `movements`, le journal du suivi, sans toucher à aucune ligne
-> existante. Elles sont écrites à la main, sans repli destructif : une migration
-> manquante doit se voir, jamais effacer les dossiers du téléphone.
-> `DatabaseMigrationTest` reconstruit la base des versions 1 et 2 d'après leur schéma
-> exporté (`app/schemas/…`), l'ouvre par le chemin de l'application, et vérifie qu'une
-> migration faussée exprès est refusée.
+> et retire la table dormante `intruder_entries` ; la migration 2 → 3 (`MIGRATION_2_3`,
+> application 1.14) ajoute la table `movements`, le journal du suivi ; la migration
+> 3 → 4 (`MIGRATION_3_4`) ajoute sept colonnes, le mode et les formules retenus par un
+> dossier ou une comparaison (décision 40). Aucune ne touche à une ligne existante.
+> Elles sont écrites à la main, sans repli destructif : une migration manquante doit se
+> voir, jamais effacer les dossiers du téléphone. `DatabaseMigrationTest` reconstruit
+> la base des versions 1, 2 et 3 d'après leur schéma exporté (`app/schemas/…`), l'ouvre
+> par le chemin de l'application, et vérifie que deux migrations faussées exprès sont
+> refusées.
 
 > **Décision d'implémentation :** les entités Room servent directement de modèles
 > métier (`data/db/entity/Entities.kt`). Une couche de mapping entité ↔ modèle
@@ -163,8 +169,15 @@ les aperçus soumis à l'utilisateur avant le code.
 | `id` | Long PK auto | |
 | `name` | String | nom affiché dans la liste déroulante |
 | `kind` | enum | `SCAN` ou `COMPARISON` |
-| `defaultScanMode` | enum | dernier mode utilisé, pour « Reprendre le scan » |
+| `defaultScanMode` | enum | dernier mode utilisé : celui dans lequel le dossier se rouvre (décision 40) |
 | `createdAt` / `updatedAt` | Long | epoch ms |
+| `ocrPattern` / `ocrGroupIndex` | String? / Int | *(version 4)* dernière formule OCR du dossier et son groupe capturé |
+| `qrPattern` | String? | *(version 4)* dernier filtre de conformité en Code 2D |
+| `barcodePattern` | String? | *(version 4)* dernier filtre de conformité en Code-barres |
+
+Une formule **par mode**, null tant que ce mode n'en a pas retenu : changer de mode ne
+fait rien perdre, et la formule de l'OCR ne devient pas un filtre de codes. Retenir une
+formule ne touche pas `updatedAt` : le dossier ne remonte pas dans les listes par date.
 
 ### `scan_items`
 | Colonne | Type | Note |
@@ -201,6 +214,8 @@ les aperçus soumis à l'utilisateur avant le code.
 | `sourceRef` | String | id du dossier ou nom du fichier importé |
 | `resultFolderId` | Long? | dossier unique où la session est enregistrée |
 | `createdAt` | Long | |
+| `scanMode` | enum? | *(version 4)* dernier mode du scan de cette comparaison ; null tant qu'elle n'a pas été scannée |
+| `ocrPattern` / `ocrGroupIndex` | String? / Int | *(version 4)* sa dernière formule OCR ; null tant qu'elle n'a pas la sienne, celle du dossier d'origine sert alors |
 
 ### `reference_entries`
 | Colonne | Type | Note |
@@ -477,7 +492,7 @@ Chargement référence (dossier local OU CSV importé)
 > un article perçu. Tout mouvement s'écrit au journal, qui ne s'efface pas.
 
 ```
-Écran Suivi d'un dossier ──► Perception | Réintégration ──► choix du mode ──► scan
+Écran Suivi d'un dossier ──► Perception | Réintégration ──► scan, dans le mode du dossier
                                                                               │
         (perception : la fenêtre du nom d'abord ; rien ne se lit sans nom)    │
                                                                               ▼
@@ -513,8 +528,52 @@ Chargement référence (dossier local OU CSV importé)
 | Journal et état | `data/repository/TrackingRepository.kt`, `data/db/dao/MovementDao.kt` | écrit le nom et le mouvement dans une transaction |
 | Noms posés hors du suivi | `data/repository/ScanRepository.kt` (`assignName`, `applyNameImport`) + `domain/tracking/MovementDraft.kt` | un nom posé à la main ou importé écrit son mouvement |
 | Scan branché | `ui/scan/ScanViewModel.kt` (`tracking`) | même pipeline, troisième destination |
-| Écrans | `ui/tracking/TrackingScreens.kt`, `TrackingScanParts.kt` | stock, historique, choix du mode ; nom et fenêtres du scan |
+| Écrans | `ui/tracking/TrackingScreens.kt`, `TrackingScanParts.kt` | stock, historique ; nom et fenêtres du scan (le choix du mode a disparu avec la décision 40) |
 | Export | `data/csv/InventoryCsvBuilder.kt`, `JournalCsvBuilder.kt`, `export/ExportManager.writeAll` | deux fichiers, un envoi |
+
+## 4 ter. Mode et formule retenus (décision 40)
+
+> Un dossier se rouvre dans son dernier mode, avec sa dernière formule ; l'écran de
+> choix du mode ne reste que sous « Nouveau scan ».
+
+```
+« Reprendre le scan » | Perception | Réintégration ──► scan (mode du dossier)
+« Lancer le scan » d'une comparaison ──► scan (son mode, sinon celui de son dossier)
+                                    └──► choix du mode, la première fois d'un fichier .csv
+
+Ouverture de l'écran de scan (ScanViewModel.init)
+   1. lire ce que la cible a retenu            folders / comparison_sessions
+   2. formule du mode ouvert ?                  ScanMemoryResolver.formulaFor
+        oui ─► la remettre (cochée si la bibliothèque la connaît)
+        non ─► en OCR, la dernière formule enregistrée utilisée ; sinon, pas de filtre
+   3. retenir le mode                           rememberMode
+   4. retenir la formule si elle vient d'ailleurs   toRememberAtOpening
+Pendant le scan : chaque formule valide tapée, choisie ou vidée ─► retenue pour ce mode
+Pastille du mode ─► menu des quatre modes ─► Routes.scanAgain ─► le même scan, rouvert
+```
+
+- **Une formule par mode** (OCR, Code 2D, Code-barres), et non une par dossier : un
+  détour par un autre mode ne fait rien perdre. Le NFC n'a pas de formule.
+- **Pas de filtre caché** : en suivi et en comparaison, les codes se lisent sans filtre,
+  comme avant ; celui du dossier n'y est ni appliqué ni effacé (`hasFormula`).
+- **Une formule fausse en cours de frappe ne se retient pas** : la cible garde la
+  dernière qui marchait.
+- **Changer de mode rouvre l'écran** au lieu de changer de mode à chaud : un ViewModel
+  et un analyseur neufs par mode, comme pour toute ouverture — le chemin critique du
+  scan n'est pas touché. Le nom en cours d'une perception voyage dans la route
+  (`ARG_HOLDER`) ; la liste « Mouvements » de l'écran repart de zéro.
+- **Dans « Nouveau scan »**, tant que rien n'est capturé, il n'y a pas de dossier :
+  l'en-tête reste comme avant, la pastille apparaît avec le dossier, qui naît avec la
+  formule de sa première capture.
+
+| Rôle | Fichier |
+|---|---|
+| Règles, sans Android | `domain/scan/ScanMemory.kt` (`ScanMemoryResolver`) |
+| Colonnes et migration | `Entities.kt`, `ScanListDatabase.MIGRATION_3_4` |
+| Lecture et écriture | `FolderRepository.rememberMode` / `rememberFormula`, `CompareRepository.scanMemory` / `launchMode` |
+| Ouverture et suivi des changements | `ui/scan/ScanViewModel.kt` (`init`, `restore`, `writeFormula`, `reopenRoute`) |
+| Pastille et menu | `ui/scan/ModeChip.kt` (`ModeLine`), logée dans `ScanListScaffold(subtitleContent = …)` |
+| Navigation | `Routes.scanAgain`, `ScanListNavHost` (`onReopen`) ; `FolderResumeModeScreen` et `TrackingModeScreen` sont supprimés |
 
 ## 5. Format CSV
 
@@ -614,7 +673,7 @@ UTF-8 seulement (constat C2 de `plan-suivimat.md`, toujours ouvert).
 | 14 | **Noms attribués : « qui a quoi »** (décisions 36 et 37) | Nom par numéro (`scan_items.assignedName`, base en version 2), fenêtre « Attribuer un nom » ouverte en touchant une ligne, noms déjà saisis proposés, colonne `nom` à l'export, « Importer des noms » avec résumé avant écriture ; texte des boutons en demi-gras (défaut de police corrigé). Voir § 2 et § 5 | ✅ Fait (2026-12-02, 1.13) — **vérifié de bout en bout sur émulateur** (Android 14, par-dessus la 1.12 publiée) ; non vérifié sur téléphone |
 | 13 | **Comparaison des moteurs OCR** (décision 35) | Banc `ocrbench/` : ML Kit (C++) contre `ocrs` (Rust), traitement Kotlin contre son portage Rust, ML Kit à trois résolutions ; exécuté sur émulateur par GitHub Actions. Voir § 3 ter et `outils.md` § 2 bis | ✅ Fait (2026-11-09) — moteur actuel conservé ; à refaire sur le S25 en phase 10 |
 | 15 | **Suivi : perception et réintégration** (décisions 38 et 39) | Bouton « Suivi » sur la fiche d'un dossier, état du stock avec bande verte ou orange, perception (nom obligatoire, puis scans à la chaîne) et réintégration par scan, numéro absent ajouté sur confirmation, journal des mouvements en ajout seul (base en version 3), écran Historique, export en deux fichiers (inventaire et journal) ; plus aucune vibration sur une lecture sans effet. Voir § 4 bis et § 5 | ✅ Fait (2026-12-02, 1.14) — **vérifié de bout en bout sur émulateur** (Android 14, par-dessus la 1.13 publiée), hors lecture d'étiquettes ; non vérifié sur téléphone : points R1 à R8 de la recette (§ 6 bis) |
-| 16 | **Mode et formule retenus par dossier** | « Reprendre le scan » et le Suivi ouvrent la caméra dans le dernier mode du dossier, avec sa dernière formule ; le mode se change depuis l'écran de scan ; « Nouveau scan » garde son écran de choix | 🔄 Cadrage : quatre questions posées le 2026-12-02 sur aperçus (`docs/previews/mode-par-dossier/`), aucun code |
+| 16 | **Mode et formule retenus par dossier** | « Reprendre le scan » et le Suivi ouvrent la caméra dans le dernier mode du dossier, avec sa dernière formule ; le mode se change depuis l'écran de scan ; « Nouveau scan » garde son écran de choix | 🔄 En cours : quatre choix tranchés le 2026-12-02 (décision 40), code en cours |
 
 ## 6 bis. Recette sur le téléphone
 
@@ -642,6 +701,11 @@ de livraison n'en cite que trois, les plus risqués.
 | R14 | 1.8 | Refuser la caméra, puis « Ouvrir les réglages », l'autoriser et revenir | L'écran de scan retrouve la caméra | à essayer |
 | R15 | 1.8 | Activer les icônes à thème sur l'écran d'accueil | L'icône de SuivieMAT prend la couleur du thème et reste lisible | à essayer |
 | R16 | phase 10 | Scanner dix étiquettes réelles dans chacun des modes utilisés (OCR, QR Code, code-barres, NFC/RFID) | Dix lignes, un bip à chacune, aucun numéro faux ; une étiquette n'est prise qu'après un court instant de visée (3 lectures identiques, 5 en OCR) | à essayer |
+| R17 | 1.15 | Installer la 1.15, ouvrir un dossier, « Reprendre le scan » | La caméra s'ouvre tout de suite, sans écran de choix, dans le mode du dossier : OCR pour un dossier de cartes, NFC/RFID pour un dossier de puces. Les dossiers et le journal sont toujours là | à essayer |
+| R18 | 1.15 | Dans un dossier lu en OCR : « Modifier », taper une formule sans l'enregistrer, scanner, quitter, revenir par « Reprendre le scan » | La formule est encore là ; un autre dossier garde la sienne | à essayer |
+| R19 | 1.15 | Sur l'écran de scan, toucher la pastille du mode (« OCR ») et choisir un autre mode, puis revenir à l'OCR | Le menu montre les quatre modes, le mode en cours coché ; la caméra repart dans le mode choisi ; de retour en OCR, la formule est toujours là | à essayer |
+| R20 | 1.15 | Suivi › Perception : donner un nom, puis changer de mode par la pastille | Le nom en cours reste affiché, il n'est pas redemandé | à essayer |
+| R21 | 1.15 | Comparer : « Lancer le scan » sur une comparaison faite d'un dossier, puis sur une comparaison faite d'un fichier .csv | Dossier : caméra directe, dans son mode et avec sa formule. Fichier : le choix du mode la première fois, plus ensuite | à essayer |
 
 ## 7. Journal des évolutions
 

@@ -22,6 +22,17 @@ interface RegexRuleDao {
     @Query("SELECT * FROM regex_rules WHERE name = :name LIMIT 1")
     suspend fun getByName(name: String): RegexRuleEntity?
 
+    /** Deux noms peuvent porter la meme formule : la plus recemment utilisee l'emporte. */
+    @Query(
+        """
+        SELECT * FROM regex_rules
+        WHERE pattern = :pattern AND groupIndex = :groupIndex
+        ORDER BY lastUsedAt DESC
+        LIMIT 1
+        """,
+    )
+    suspend fun findByPattern(pattern: String, groupIndex: Int): RegexRuleEntity?
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(rule: RegexRuleEntity): Long
 

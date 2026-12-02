@@ -15,6 +15,9 @@ import com.scanlist.app.domain.model.FolderKind
 import com.scanlist.app.domain.model.ReferenceState
 import com.scanlist.app.domain.model.ScanMode
 import com.scanlist.app.domain.model.ScanValue
+import com.scanlist.app.domain.scan.ComparisonScanMemory
+import com.scanlist.app.domain.scan.RememberedFormula
+import com.scanlist.app.domain.scan.ScanMemoryResolver
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -128,6 +131,40 @@ class CompareRepository @Inject constructor(
         val engine = CompareEngine(comparisonDao.getReferenceValues(sessionId))
         engine.restoreFound(comparisonDao.getFoundValues(sessionId))
         return engine
+    }
+
+    /**
+     * Ce qu'une comparaison a retenu de son dernier scan, et ce qu'a retenu son dossier
+     * d'origine quand elle vient d'un dossier (decision 40).
+     */
+    suspend fun scanMemory(sessionId: Long): ComparisonScanMemory {
+        val session = comparisonDao.getSession(sessionId) ?: return ComparisonScanMemory(null, null)
+        val folder = if (session.sourceKind == CompareSourceKind.LOCAL_FOLDER) {
+            session.sourceRef.toLongOrNull()?.let { folderDao.getById(it) }
+        } else {
+            null
+        }
+        return ComparisonScanMemory(session.scanMemory(), folder?.scanMemory())
+    }
+
+    /**
+     * Le mode dans lequel « Lancer le scan » ouvre cette comparaison, ou null s'il faut
+     * le demander : un fichier importe, jamais scanne, n'a rien a reprendre.
+     */
+    suspend fun launchMode(sessionId: Long): ScanMode? {
+        val memory = scanMemory(sessionId)
+        return ScanMemoryResolver.compareLaunchMode(memory.own, memory.sourceFolder)
+    }
+
+    /** Retient le mode du scan de cette comparaison : elle s'y rouvrira. */
+    suspend fun rememberMode(sessionId: Long, mode: ScanMode) = comparisonDao.rememberMode(sessionId, mode)
+
+    /**
+     * Retient la formule OCR de cette comparaison. Les autres modes n'en ont pas ici :
+     * une comparaison lit les codes tels quels, la liste de reference fait le tri.
+     */
+    suspend fun rememberFormula(sessionId: Long, mode: ScanMode, formula: RememberedFormula) {
+        if (mode == ScanMode.OCR) comparisonDao.rememberOcrFormula(sessionId, formula.pattern, formula.groupIndex)
     }
 
     /**

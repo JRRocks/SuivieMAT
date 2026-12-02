@@ -324,7 +324,7 @@ fun CompareScanModeScreen(
 @Composable
 fun CompareSessionScreen(
     onBack: () -> Unit,
-    onLaunchScan: () -> Unit,
+    onLaunchScan: (ScanMode?) -> Unit,
     viewModel: CompareSessionViewModel = hiltViewModel(),
 ) {
     val session by viewModel.session.collectAsStateWithLifecycle()
@@ -392,7 +392,9 @@ fun CompareSessionScreen(
         } else {
             { CompareProgressHeader(found = found.size, total = references.size) }
         },
-        bottomBar = { LaunchScanBar(onLaunchScan) },
+        // Le mode est celui du dernier scan de cette comparaison, sinon celui de son
+        // dossier ; pour un fichier jamais scanne, il se demande (decision 40).
+        bottomBar = { LaunchScanBar(onLaunchScan = { viewModel.resolveLaunchMode(onLaunchScan) }) },
     ) { padding ->
         Column(
             modifier = Modifier

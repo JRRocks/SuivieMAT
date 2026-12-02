@@ -3,6 +3,7 @@ package com.scanlist.app.data.prefs
 import android.content.Context
 import androidx.annotation.StringRes
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -11,8 +12,10 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.scanlist.app.R
 import com.scanlist.app.domain.model.ScanMode
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -82,31 +85,33 @@ class SettingsDataStore @Inject constructor(
         prefs[Keys.LAST_UPDATE_CHECK_AT] ?: 0L
     }
 
-    suspend fun setEmailPrefs(prefs: EmailPrefs) {
-        context.dataStore.edit { store ->
-            store[Keys.EMAIL_RECIPIENT] = prefs.recipient
-            store[Keys.EMAIL_SUBJECT] = prefs.subject
-            store[Keys.EMAIL_BODY] = prefs.body
-        }
+    /**
+     * Toute ecriture part sur le fil des entrees-sorties. DataStore execute sa
+     * transformation dans le contexte de l'appelant, presque toujours le fil
+     * principal, et traite les ecritures une par une : une transformation restee en
+     * attente d'un fil principal qui ne tourne plus bloquait toutes les suivantes
+     * derriere elle. Constate dans les tests, ou le fil principal s'arrete a la fin de
+     * chacun : l'ouverture de l'ecran de scan n'aboutissait plus.
+     */
+    private suspend fun write(transform: (MutablePreferences) -> Unit) {
+        withContext(Dispatchers.IO) { context.dataStore.edit { transform(it) } }
     }
 
-    suspend fun setLastScanMode(mode: ScanMode) {
-        context.dataStore.edit { it[Keys.LAST_SCAN_MODE] = mode.name }
+    suspend fun setEmailPrefs(prefs: EmailPrefs) = write { store ->
+        store[Keys.EMAIL_RECIPIENT] = prefs.recipient
+        store[Keys.EMAIL_SUBJECT] = prefs.subject
+        store[Keys.EMAIL_BODY] = prefs.body
     }
 
-    suspend fun setLastRegexRuleId(id: Long?) {
-        context.dataStore.edit { store ->
-            if (id == null) store.remove(Keys.LAST_REGEX_RULE_ID) else store[Keys.LAST_REGEX_RULE_ID] = id
-        }
+    suspend fun setLastScanMode(mode: ScanMode) = write { it[Keys.LAST_SCAN_MODE] = mode.name }
+
+    suspend fun setLastRegexRuleId(id: Long?) = write { store ->
+        if (id == null) store.remove(Keys.LAST_REGEX_RULE_ID) else store[Keys.LAST_REGEX_RULE_ID] = id
     }
 
-    suspend fun markRegexDefaultsSeeded() {
-        context.dataStore.edit { it[Keys.REGEX_DEFAULTS_SEEDED] = true }
-    }
+    suspend fun markRegexDefaultsSeeded() = write { it[Keys.REGEX_DEFAULTS_SEEDED] = true }
 
-    suspend fun setLastUpdateCheckAt(at: Long) {
-        context.dataStore.edit { it[Keys.LAST_UPDATE_CHECK_AT] = at }
-    }
+    suspend fun setLastUpdateCheckAt(at: Long) = write { it[Keys.LAST_UPDATE_CHECK_AT] = at }
 
     private companion object {
         // Defauts des premieres versions, du temps du nom d'origine (decision 23).

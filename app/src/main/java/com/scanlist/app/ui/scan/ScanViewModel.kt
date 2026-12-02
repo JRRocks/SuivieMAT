@@ -23,6 +23,9 @@ import com.scanlist.app.domain.model.MovementKind
 import com.scanlist.app.domain.model.ScanMode
 import com.scanlist.app.domain.names.AssignedName
 import com.scanlist.app.domain.regex.RegexRuleEngine
+import com.scanlist.app.domain.scan.RememberedFormula
+import com.scanlist.app.domain.scan.ScanMemory
+import com.scanlist.app.domain.scan.ScanMemoryResolver
 import com.scanlist.app.domain.tracking.StockArticle
 import com.scanlist.app.domain.tracking.StockEngine
 import com.scanlist.app.domain.tracking.StockOutcome
@@ -37,6 +40,7 @@ import com.scanlist.app.scanner.ScanFeedback
 import com.scanlist.app.ui.navigation.Routes
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -149,7 +153,24 @@ class ScanViewModel @Inject constructor(
 
     val isTracking: Boolean = tracking != null
 
+    /**
+     * Vrai quand cet ecran a une formule a montrer : toujours en OCR, ou rien ne se lit
+     * sans elle ; pour les codes, seulement en remplissant un dossier (filtre de
+     * conformite). Le suivi et la comparaison lisent les codes tels quels, et le NFC
+     * n'a pas de formule.
+     */
+    val hasFormula: Boolean =
+        mode == ScanMode.OCR || (mode != ScanMode.NFC && !isCompare && !isTracking)
+
     private val initialFolderId: Long = savedStateHandle[Routes.ARG_FOLDER_ID] ?: Routes.NO_ID
+
+    /**
+     * Nom deja en cours quand l'ecran se rouvre dans un autre mode (decision 40) :
+     * changer de mode au milieu d'une perception ne redemande pas pour qui.
+     */
+    private val initialHolder: String? = savedStateHandle.get<String>(Routes.ARG_HOLDER)
+        ?.let(AssignedName::normalize)
+        ?.takeIf { tracking == MovementKind.PERCEPTION }
 
     /**
      * Dossier alimente. Vaut [Routes.NO_ID] tant que rien n'a ete capture dans un
@@ -204,7 +225,7 @@ class ScanViewModel @Inject constructor(
 
     // ---------------------------------------------------------------- Suivi
 
-    private val holderState = MutableStateFlow<String?>(null)
+    private val holderState = MutableStateFlow(initialHolder)
 
     /**
      * La personne qui percoit. Le nom est obligatoire (regle de l'utilisateur) : tant
@@ -212,7 +233,8 @@ class ScanViewModel @Inject constructor(
      */
     val holder: StateFlow<String?> = holderState.asStateFlow()
 
-    private val askingHolderState = MutableStateFlow(tracking == MovementKind.PERCEPTION)
+    private val askingHolderState =
+        MutableStateFlow(tracking == MovementKind.PERCEPTION && initialHolder == null)
 
     /**
      * La fenetre du nom est ouverte : a l'entree d'une perception, puis a chaque
@@ -244,7 +266,8 @@ class ScanViewModel @Inject constructor(
      * thread UI, lu depuis le thread d'analyse, qui s'arrete la sans rien calculer.
      */
     @Volatile
-    private var trackingOpen = tracking == MovementKind.REINTEGRATION
+    private var trackingOpen =
+        tracking == MovementKind.REINTEGRATION || (tracking == MovementKind.PERCEPTION && initialHolder != null)
 
     /**
      * L'etat du stock du dossier, charge une fois puis conserve : comme le moteur de
@@ -295,6 +318,18 @@ class ScanViewModel @Inject constructor(
     @Volatile
     private var compiledRegex: Regex? = null
 
+    /** Reveille l'ecriture de la formule retenue ; une seule valeur en attente suffit. */
+    private val formulaChanges = Channel<Unit>(Channel.CONFLATED)
+
+    private val memoryReadyState = MutableStateFlow(false)
+
+    /**
+     * Faux tant que l'ouverture n'a pas remis la formule retenue : la remettre ne doit
+     * pas compter comme un changement a retenir. Lisible des tests, qui attendent la
+     * fin de l'ouverture avant de juger.
+     */
+    internal val memoryReady: StateFlow<Boolean> = memoryReadyState.asStateFlow()
+
     private val debouncer = ScanDebouncer()
 
     /**
@@ -335,37 +370,124 @@ class ScanViewModel @Inject constructor(
      *
      * Null en NFC : ce mode ne lit pas le flux camera, la lecture est evenementielle
      * (voir `NfcScanSurface`, pilote par `NfcAdapter.enableReaderMode`).
+     *
+     * Cree au premier besoin, quand l'ecran se dessine : le ViewModel se construit
+     * ainsi sans ML Kit, et les tests peuvent l'ouvrir dans les quatre modes.
      */
-    val analyzer: ImageAnalysis.Analyzer? = when (mode) {
-        ScanMode.OCR -> OcrAnalyzer(isActive = { capturingState.value }, ::onTextRecognized)
-        ScanMode.QR_CODE, ScanMode.BARCODE -> BarcodeAnalyzer(mode, ::onCodesDetected)
-        ScanMode.NFC -> null
+    private val analyzerHolder = lazy<ImageAnalysis.Analyzer?> {
+        when (mode) {
+            ScanMode.OCR -> OcrAnalyzer(isActive = { capturingState.value }, ::onTextRecognized)
+            ScanMode.QR_CODE, ScanMode.BARCODE -> BarcodeAnalyzer(mode, ::onCodesDetected)
+            ScanMode.NFC -> null
+        }
     }
+    val analyzer: ImageAnalysis.Analyzer? by analyzerHolder
 
     init {
         viewModelScope.launch {
             settings.setLastScanMode(mode)
+            // Ce que la cible a retenu (decision 40) : le sien d'abord ; pour une
+            // comparaison qui n'a pas encore sa formule, celui de son dossier d'origine.
+            var own: ScanMemory? = null
+            var inherited: ScanMemory? = null
             if (isCompare) {
                 sessionNameState.value = compareRepository.getSession(sessionId)?.name
+                val memory = compareRepository.scanMemory(sessionId)
+                own = memory.own
+                inherited = memory.sourceFolder
                 // Charge des l'ouverture : le premier code ne doit pas attendre la
                 // lecture de la liste de reference.
                 ensureEngine()
             }
             if (initialFolderId > 0) {
-                folderNameState.value = folderRepository.getById(initialFolderId)?.name
-                folderRepository.setDefaultScanMode(initialFolderId, mode)
+                val folder = folderRepository.getById(initialFolderId)
+                folderNameState.value = folder?.name
+                own = folder?.scanMemory()
             }
             // Meme raison que pour la comparaison : le premier article ne doit pas
             // attendre la lecture du stock.
             if (isTracking) ensureStock()
-            // La derniere formule utilisee est rechargee : c'est tout l'interet de la
-            // bibliotheque, retrouver son filtre sans le retaper a chaque inventaire.
-            if (mode == ScanMode.OCR) {
-                val lastId = settings.lastRegexRuleId.first()
-                lastId?.let { id -> regexRuleRepository.getById(id)?.let(::applyRule) }
+            if (hasFormula) {
+                val remembered = ScanMemoryResolver.formulaFor(mode, own, inherited)
+                when {
+                    remembered != null -> restore(remembered)
+                    // Rien de retenu pour ce mode : la derniere formule enregistree
+                    // utilisee, toutes listes confondues, comme avant la decision 40.
+                    mode == ScanMode.OCR -> settings.lastRegexRuleId.first()
+                        ?.let { id -> regexRuleRepository.getById(id) }
+                        ?.let(::applyRule)
+                }
             }
+            // La cible se rouvrira dans ce mode.
+            when {
+                isCompare -> compareRepository.rememberMode(sessionId, mode)
+                initialFolderId > 0 -> folderRepository.rememberMode(initialFolderId, mode)
+            }
+            // Une formule venue d'ailleurs — derniere enregistree, dossier d'origine
+            // d'une comparaison — devient celle de la cible des cette ouverture : la
+            // prochaine fois, elle ne dependra plus de ce qui s'est fait entre-temps.
+            if (hasFormula) {
+                val current = RememberedFormula(patternState.value, groupIndexState.value)
+                if (ScanMemoryResolver.toRememberAtOpening(current, own?.formulas?.get(mode))) {
+                    store(current)
+                }
+            }
+            memoryReadyState.value = true
+        }
+        // Une seule file pour retenir la formule : les ecritures se suivent dans l'ordre,
+        // et seule la derniere valeur compte quand la frappe va plus vite que la base.
+        viewModelScope.launch {
+            for (change in formulaChanges) writeFormula()
         }
     }
+
+    /**
+     * Remet en service la formule retenue. Si la bibliotheque la connait, elle y reste
+     * cochee et les captures gardent la trace de la formule qui les a produites.
+     */
+    private suspend fun restore(formula: RememberedFormula) {
+        val rule = regexRuleRepository.findByPattern(formula.pattern, formula.groupIndex)
+        if (rule != null) {
+            applyRule(rule)
+        } else {
+            setPattern(formula.pattern)
+            setGroupIndex(formula.groupIndex)
+        }
+    }
+
+    /** Signale que la formule a change : elle sera retenue pour le dossier ou la comparaison. */
+    private fun rememberFormula() {
+        if (memoryReadyState.value && hasFormula) formulaChanges.trySend(Unit)
+    }
+
+    private suspend fun writeFormula() {
+        val pattern = patternState.value
+        if (!ScanMemoryResolver.worthRemembering(pattern)) return
+        store(RememberedFormula(pattern, groupIndexState.value))
+    }
+
+    /** Ecrit la formule de ce mode sur la comparaison ou sur le dossier. */
+    private suspend fun store(formula: RememberedFormula) {
+        val folder = folderIdState.value
+        when {
+            isCompare -> compareRepository.rememberFormula(sessionId, mode, formula)
+            // Dans « Nouveau scan », le dossier n'existe qu'a la premiere capture : il
+            // nait alors avec la formule du moment (ensureFolder).
+            folder > 0 -> folderRepository.rememberFormula(folder, mode, formula)
+        }
+    }
+
+    /**
+     * La route qui rouvre ce meme scan dans un autre mode (decision 40) : meme dossier,
+     * meme comparaison, meme sens du suivi, et le nom en cours d'une perception.
+     */
+    fun reopenRoute(newMode: ScanMode): String = Routes.scanAgain(
+        mode = newMode,
+        folderId = folderIdState.value,
+        sessionId = sessionId,
+        tracking = tracking,
+        holder = holderState.value,
+    )
 
     // ------------------------------------------------- Reception des analyses
 
@@ -448,8 +570,11 @@ class ScanViewModel @Inject constructor(
      *
      * Capture desarmee, rien n'est extrait : sans apercu en direct (decision 26), une
      * extraction a chaque image ne servirait plus a rien sur ce thread critique.
+     *
+     * Visible du module : un test y injecte un texte reconnu, faute de camera hors du
+     * telephone.
      */
-    private fun onTextRecognized(rawText: String) {
+    internal fun onTextRecognized(rawText: String) {
         if (!capturingState.value) return
         if (isTracking && !trackingOpen) return
         val regex = compiledRegex ?: return
@@ -773,9 +898,13 @@ class ScanViewModel @Inject constructor(
         val current = folderIdState.value
         if (current > 0) return@withLock current
 
+        val pattern = patternState.value
         val created = folderRepository.create(
             name = folderRepository.defaultName(mode),
             defaultScanMode = mode,
+            // Le dossier nait avec la formule qui a produit sa premiere capture.
+            formula = RememberedFormula(pattern, groupIndexState.value)
+                .takeIf { hasFormula && pattern.isNotEmpty() && ScanMemoryResolver.worthRemembering(pattern) },
         )
         folderIdState.value = created
         folderNameState.value = folderRepository.getById(created)?.name
@@ -795,10 +924,12 @@ class ScanViewModel @Inject constructor(
         activeRuleIdState.value = null
         // Desarmer : on ne veut pas enregistrer avec une formule en cours de frappe.
         if (mode == ScanMode.OCR) capturingState.value = false
+        rememberFormula()
     }
 
     fun setGroupIndex(index: Int) {
         groupIndexState.value = index
+        rememberFormula()
     }
 
     fun applyRule(rule: RegexRuleEntity) {
@@ -809,6 +940,7 @@ class ScanViewModel @Inject constructor(
         groupIndexState.value = rule.groupIndex
         activeRuleIdState.value = rule.id
         capturingState.value = false
+        rememberFormula()
         viewModelScope.launch {
             regexRuleRepository.markUsed(rule.id)
             settings.setLastRegexRuleId(rule.id)
@@ -875,9 +1007,12 @@ class ScanViewModel @Inject constructor(
     }
 
     override fun onCleared() {
-        when (val current = analyzer) {
-            is BarcodeAnalyzer -> current.close()
-            is OcrAnalyzer -> current.close()
+        // Jamais demande, jamais cree : il n'y a alors rien a fermer.
+        if (analyzerHolder.isInitialized()) {
+            when (val current = analyzer) {
+                is BarcodeAnalyzer -> current.close()
+                is OcrAnalyzer -> current.close()
+            }
         }
         feedback.release()
         super.onCleared()

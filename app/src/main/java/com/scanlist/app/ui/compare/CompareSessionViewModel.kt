@@ -13,6 +13,7 @@ import com.scanlist.app.data.prefs.EmailPrefs
 import com.scanlist.app.data.prefs.SettingsDataStore
 import com.scanlist.app.data.repository.CompareRepository
 import com.scanlist.app.data.repository.FolderRepository
+import com.scanlist.app.domain.model.ScanMode
 import com.scanlist.app.export.ExportManager
 import com.scanlist.app.ui.navigation.Routes
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -77,6 +78,14 @@ class CompareSessionViewModel @Inject constructor(
 
     fun consumeMessage() {
         messageState.value = null
+    }
+
+    /**
+     * Le mode dans lequel « Lancer le scan » ouvre la camera, ou null s'il faut le
+     * demander : lu en base au moment de l'appui, il suit le dernier scan.
+     */
+    fun resolveLaunchMode(onReady: (ScanMode?) -> Unit) = viewModelScope.launch {
+        onReady(compareRepository.launchMode(sessionId))
     }
 
     /**

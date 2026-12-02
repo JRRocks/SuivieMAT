@@ -4,8 +4,8 @@
 > À mettre à jour **à chaque ajout, suppression ou montée de version d'une dépendance**.
 >
 > Dernière mise à jour : 2026-12-02 — *Vérification du suivi sur émulateur (§ 6 bis),
-> tests du suivi et du silence des lectures sans effet (§ 6 quater), état de la chaîne
-> en 1.14 (§ 8)*
+> tests du suivi, du silence des lectures sans effet et de la mémoire du scan, deux
+> pièges de Robolectric (§ 6 quater), état de la chaîne en 1.15 (§ 8)*
 
 ---
 
@@ -523,6 +523,7 @@ Trois choses ne se vérifiaient jusque-là que sur émulateur : la base, le
 | `NameImportViewModelTest` | L'import des noms du fichier à la base, octets Windows-1252 compris |
 | `FontWeightsTest` | Les graisses réellement dessinées (voir le piège du § 4) |
 | `TrackingRepositoryTest`, `ScanTrackingViewModelTest` | Le suivi, de la lecture à la base (décision 38) : le vrai ViewModel de l'écran de scan sur une base en mémoire. Les lectures arrivent par la voie NFC, la seule qui s'appelle sans caméra : perception, réintégration, refus, numéro absent du dossier, changement de personne |
+| `ScanMemoryViewModelTest` | Le mode et la formule retenus (décision 40) : le vrai ViewModel de l'écran de scan, ouvert puis rouvert comme le fait « Reprendre le scan », dans les quatre modes, en suivi et en comparaison. Six règles faussées exprès font chacune échouer au moins un test (vérifié) |
 | `ScanFeedbackSilenceTest` | Une lecture sans effet ne vibre pas (décision 39), relevé sur le vibreur simulé (`ShadowVibrator`). Chaque silence a son **test témoin**, qui prouve que la même mesure voit la vibration d'un scan réussi ; le test échoue sur un code faussé exprès (vérifié) |
 | `capture/FolderCapturesTest` | **Les écrans en PNG**, sous `app/build/captures/` : écran de 384 dp, police à 115 %, thème sombre et clair (§ 1 bis). À relire avec l'outil de lecture d'image avant de livrer un écran neuf |
 
@@ -542,6 +543,22 @@ debug (`ui-test-manifest` n'existe que là).
   il dépend de l'ordre dans lequel les polices ont été chargées depuis le lancement.
   `FontWeightsTest` impose cet ordre ;
 - la **barre d'état** n'est pas dessinée.
+
+**Deux pièges levés le 2026-12-02 en ouvrant l'écran de scan dans les quatre modes :**
+
+- **ML Kit n'est pas initialisé** dans ces tests (`MlKitContext has not been
+  initialized`) : construire `OcrAnalyzer` ou `BarcodeAnalyzer` y échoue. L'analyseur
+  est donc créé au premier besoin (`ScanViewModel.analyzer`, `by lazy`), quand l'écran
+  se dessine : le ViewModel s'ouvre sans lui. Les lectures s'injectent par
+  `onNfcTagRead` et `onTextRecognized` ;
+- **une écriture DataStore restée en vol à la fin d'un test bloque toutes les
+  suivantes.** DataStore exécute la transformation d'un `edit` dans le contexte de
+  l'appelant — le fil principal, que Robolectric remet à zéro entre deux tests — et
+  traite ses écritures une par une : la transformation jamais reprise bouche la file,
+  et l'ouverture de l'écran de scan, qui commence par une écriture, n'aboutit plus
+  (« ouverture : rien après 10 s », sur tous les tests suivants de la classe).
+  `SettingsDataStore.write` fait donc partir toute écriture sur `Dispatchers.IO`. Le
+  symptôme dépend de l'ordre des tests : un test qui passe seul peut échouer en série.
 
 **En session cloud**, Robolectric télécharge lui-même son Android simulé, hors de
 Gradle, et Maven Central répond 429 : passer aux tests

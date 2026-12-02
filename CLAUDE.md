@@ -156,7 +156,8 @@ ui/          Compose : un écran = un composable + un ViewModel Hilt
 domain/      logique pure, testable sans Android (CompareEngine, RegexRuleEngine,
              RegexSuggester, ScanValue, FolderSearch, FolderTimeline, CompareOverview,
              NfcValue, AppVersion, ReleaseParser, UpdateResolver, AssignedName,
-             NameImport, NameSuggestions, StockEngine) — c'est là que vivent les tests
+             NameImport, NameSuggestions, StockEngine, ScanMemoryResolver) — c'est là
+             que vivent les tests
 data/        Room (entités = modèles métier), DataStore, CsvCodec, CsvText, NameCsv,
              InventoryCsvBuilder, JournalCsvBuilder, repositories
 scanner/     CameraX + ML Kit + NFC, aucune dépendance à l'UI
@@ -260,9 +261,29 @@ l'écriture suit. Règles de l'utilisateur, à ne pas assouplir sans lui :
 - **un refus ne fait rien** : ni son, ni vibration, ni bandeau ;
 - **un numéro absent du dossier n'y entre que sur confirmation**, en perception seulement.
 
+### Un dossier se rouvre dans son mode, avec sa formule
+
+Depuis la décision 40, **l'écran de choix du mode ne reste que sous « Nouveau scan »**
+(et la première fois d'une comparaison faite d'un fichier `.csv`). « Reprendre le
+scan », Perception, Réintégration et « Lancer le scan » ouvrent la caméra dans le
+dernier mode du dossier ou de la comparaison ; le mode s'affiche dans une pastille sous
+le titre, qui ouvre le menu des quatre modes (`ui/scan/ModeChip.kt`). Règles, détaillées
+dans `workflow.md` § 4 ter :
+
+- **une formule par mode** et par dossier (`domain/scan/ScanMemoryResolver`) : changer
+  de mode ne fait rien perdre, et la formule de l'OCR ne devient jamais un filtre de
+  codes ;
+- **pas de filtre caché** : là où l'écran ne montre pas de formule (`hasFormula` faux —
+  NFC, codes en suivi ou en comparaison), rien ne s'applique et rien ne s'efface ;
+- **changer de mode rouvre l'écran** (`Routes.scanAgain`), il ne change pas de mode à
+  chaud : un analyseur neuf par mode, le chemin critique du scan n'est pas touché ;
+- retenir la formule est une écriture à part, jamais sur le chemin d'une lecture.
+
+Ne pas remettre d'écran de choix devant un dossier sans demande de l'utilisateur.
+
 ### La base ne se vide jamais pour une mise à jour
 
-La base est en version 3 depuis la 1.14. Toute évolution du schéma passe par une
+La base est en version 4 depuis la 1.15. Toute évolution du schéma passe par une
 migration écrite dans `ScanListDatabase.MIGRATIONS`, sans repli destructif, et par
 `DatabaseMigrationTest` : les dossiers du téléphone sont les seules copies.
 
@@ -366,7 +387,9 @@ par les releases GitHub** (décision 34, phase 12 de `workflow.md`) ; moteur OCR
 .csv** (décision 36, phase 14) et texte des boutons en demi-gras (décision 37). Depuis
 la 1.14 (2026-12-02) : **suivi d'un dossier, perception et réintégration, avec journal
 des mouvements et export de l'inventaire et du journal** (décision 38, phase 15), et
-**plus aucune vibration sur une lecture sans effet** (décision 39). Nombre
+**plus aucune vibration sur une lecture sans effet** (décision 39). Depuis la 1.15
+(2026-12-02) : **chaque dossier retient son mode et sa formule, la caméra s'ouvre sans
+écran de choix** (décision 40, phase 16). Nombre
 de tests et état de la chaîne : tableau du § 8 de `consignes/outils.md`, qui fait foi. **Piège de navigation** : une route fixe ne doit
 jamais correspondre au modèle d'une autre (`scan/new` ouvrait l'écran `scan/{mode}`,
 correctif 1.9) — `RoutesTest` le vérifie. Aucune coquille ne subsiste dans l'application.

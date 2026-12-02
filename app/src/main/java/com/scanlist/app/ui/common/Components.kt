@@ -73,6 +73,9 @@ fun ScanListScaffold(
     onBack: (() -> Unit)? = null,
     subtitle: String? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
+    // Remplace [subtitle] quand la ligne sous le titre n'est pas un simple texte : sur
+    // l'ecran de scan, elle porte la pastille du mode.
+    subtitleContent: (@Composable () -> Unit)? = null,
     headerTrailing: (@Composable () -> Unit)? = null,
     headerBottom: (@Composable ColumnScope.() -> Unit)? = null,
     bottomBar: @Composable () -> Unit = {},
@@ -85,6 +88,7 @@ fun ScanListScaffold(
             ShellHeader(
                 title = title,
                 subtitle = subtitle,
+                subtitleContent = subtitleContent,
                 onBack = onBack,
                 actions = actions,
                 trailing = headerTrailing,
@@ -100,6 +104,7 @@ fun ScanListScaffold(
 private fun ShellHeader(
     title: String,
     subtitle: String?,
+    subtitleContent: (@Composable () -> Unit)?,
     onBack: (() -> Unit)?,
     actions: (@Composable RowScope.() -> Unit)?,
     trailing: (@Composable () -> Unit)?,
@@ -162,7 +167,9 @@ private fun ShellHeader(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    if (subtitle != null) {
+                    if (subtitleContent != null) {
+                        subtitleContent()
+                    } else if (subtitle != null) {
                         Text(
                             subtitle,
                             style = MaterialTheme.typography.bodyLarge,

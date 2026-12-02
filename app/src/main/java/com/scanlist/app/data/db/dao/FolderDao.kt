@@ -56,8 +56,21 @@ interface FolderDao {
     @Query("UPDATE folders SET updatedAt = :timestamp WHERE id = :id")
     suspend fun touch(id: Long, timestamp: Long)
 
+    /** Le mode d'une ouverture de scan : le dossier s'y rouvrira (decision 40). */
     @Query("UPDATE folders SET defaultScanMode = :mode, updatedAt = :timestamp WHERE id = :id")
-    suspend fun setDefaultScanMode(id: Long, mode: ScanMode, timestamp: Long)
+    suspend fun rememberMode(id: Long, mode: ScanMode, timestamp: Long)
+
+    // La derniere formule de chaque mode. Retenir une formule ne fait pas remonter le
+    // dossier dans les listes par date : son contenu n'a pas change.
+
+    @Query("UPDATE folders SET ocrPattern = :pattern, ocrGroupIndex = :groupIndex WHERE id = :id")
+    suspend fun rememberOcrFormula(id: Long, pattern: String, groupIndex: Int)
+
+    @Query("UPDATE folders SET qrPattern = :pattern WHERE id = :id")
+    suspend fun rememberQrFilter(id: Long, pattern: String)
+
+    @Query("UPDATE folders SET barcodePattern = :pattern WHERE id = :id")
+    suspend fun rememberBarcodeFilter(id: Long, pattern: String)
 
     @Query("UPDATE folders SET name = :name, updatedAt = :timestamp WHERE id = :id")
     suspend fun rename(id: Long, name: String, timestamp: Long)

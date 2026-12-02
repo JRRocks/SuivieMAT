@@ -23,6 +23,10 @@ class RegexRuleRepository @Inject constructor(
 
     suspend fun getById(id: Long): RegexRuleEntity? = regexRuleDao.getById(id)
 
+    /** La formule enregistree qui a exactement ce texte et ce groupe, s'il y en a une. */
+    suspend fun findByPattern(pattern: String, groupIndex: Int): RegexRuleEntity? =
+        regexRuleDao.findByPattern(pattern, groupIndex)
+
     /**
      * Enregistre une formule saisie a la volee, apres validation.
      *

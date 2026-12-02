@@ -8,6 +8,7 @@ import com.scanlist.app.data.db.entity.ComparisonSessionEntity
 import com.scanlist.app.data.db.entity.ReferenceEntryEntity
 import com.scanlist.app.domain.compare.SessionProgress
 import com.scanlist.app.domain.model.ReferenceState
+import com.scanlist.app.domain.model.ScanMode
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -55,6 +56,15 @@ interface ComparisonDao {
 
     @Query("UPDATE comparison_sessions SET resultFolderId = :folderId WHERE id = :sessionId")
     suspend fun attachResultFolder(sessionId: Long, folderId: Long)
+
+    /** Le mode du dernier scan de cette comparaison : elle s'y rouvrira (decision 40). */
+    @Query("UPDATE comparison_sessions SET scanMode = :mode WHERE id = :sessionId")
+    suspend fun rememberMode(sessionId: Long, mode: ScanMode)
+
+    @Query(
+        "UPDATE comparison_sessions SET ocrPattern = :pattern, ocrGroupIndex = :groupIndex WHERE id = :sessionId",
+    )
+    suspend fun rememberOcrFormula(sessionId: Long, pattern: String, groupIndex: Int)
 
     @Query("DELETE FROM comparison_sessions WHERE id = :id")
     suspend fun deleteSession(id: Long)

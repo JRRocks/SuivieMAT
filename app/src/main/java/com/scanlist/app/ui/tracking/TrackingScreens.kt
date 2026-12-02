@@ -20,9 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.CallMade
 import androidx.compose.material.icons.automirrored.filled.CallReceived
@@ -58,7 +56,6 @@ import com.scanlist.app.ui.common.EmptyState
 import com.scanlist.app.ui.common.HeaderCounter
 import com.scanlist.app.ui.common.PrimaryButton
 import com.scanlist.app.ui.common.ScanListScaffold
-import com.scanlist.app.ui.common.ScanModePicker
 import com.scanlist.app.ui.common.SecondaryButton
 import com.scanlist.app.ui.theme.AssignedNameTextStyle
 import com.scanlist.app.ui.theme.ScanValueSmallTextStyle
@@ -100,8 +97,8 @@ fun TrackingScreen(
     onBack: () -> Unit,
     onHistory: () -> Unit,
     onExport: () -> Unit,
-    onPerception: () -> Unit,
-    onReintegration: () -> Unit,
+    onPerception: (ScanMode) -> Unit,
+    onReintegration: (ScanMode) -> Unit,
     viewModel: TrackingViewModel = hiltViewModel(),
 ) {
     val folder by viewModel.folder.collectAsStateWithLifecycle()
@@ -135,8 +132,9 @@ fun TrackingScreen(
                 // ouverte, un numero absent du dossier peut encore y entrer.
                 canPerceive = !lines.isNullOrEmpty(),
                 canReintegrate = (stock?.outCount ?: 0) > 0,
-                onPerception = onPerception,
-                onReintegration = onReintegration,
+                // Droit a la camera, dans le dernier mode du dossier (decision 40).
+                onPerception = { folder?.let { onPerception(it.defaultScanMode) } },
+                onReintegration = { folder?.let { onReintegration(it.defaultScanMode) } },
             )
         },
     ) { padding ->
@@ -459,33 +457,3 @@ private fun MovementRow(movement: MovementEntity, isFirst: Boolean, isLast: Bool
 
 /** Le nom et le numero s'alignent sous le mot, pas sous la fleche qui le precede. */
 private val TEXT_INDENT = 28.dp
-
-/**
- * Le choix du mode avant une perception ou une reintegration : le meme ecran que pour
- * « Reprendre le scan », le dernier mode du dossier en tete.
- */
-@Composable
-fun TrackingModeScreen(
-    kind: MovementKind,
-    onBack: () -> Unit,
-    onModeSelected: (ScanMode) -> Unit,
-    viewModel: TrackingViewModel = hiltViewModel(),
-) {
-    val folder by viewModel.folder.collectAsStateWithLifecycle()
-
-    ScanListScaffold(
-        title = stringResource(kind.labelRes),
-        subtitle = folder?.name,
-        onBack = onBack,
-    ) { padding ->
-        ScanModePicker(
-            onModeSelected = onModeSelected,
-            highlighted = folder?.defaultScanMode,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-        )
-    }
-}
