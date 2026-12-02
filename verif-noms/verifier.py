@@ -22,7 +22,7 @@ import time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "verif-maj"))
 
 import ui  # noqa: E402
-from ui import adb, dump, find, show, texts, wait_for  # noqa: E402
+from ui import adb, dump, find, show, texts  # noqa: E402
 
 APP = "com.suiviemat.app"
 ACTIVITY = f"{APP}/com.scanlist.app.MainActivity"
@@ -55,11 +55,51 @@ def fail(message):
     sys.exit(1)
 
 
+def dismiss_system_dialog(found):
+    """Ferme la fenetre « ... isn't responding » qu'Android pose par-dessus l'application.
+
+    Elle vient du lanceur de l'emulateur, deborde par le changement de taille d'ecran sur
+    une machine lente : rien a voir avec l'application, mais elle masque tout le reste.
+    """
+    if not any("isn't responding" in node.get("text") for node in found):
+        return False
+    for node in found:
+        if node.get("text") == "Wait":
+            ui.tap(node)
+            time.sleep(2)
+            break
+    return True
+
+
+def settle(seconds):
+    """Laisse l'emulateur se poser, en fermant les fenetres systeme qui surgissent."""
+    deadline = time.time() + seconds
+    while time.time() < deadline:
+        dismiss_system_dialog(ui.nodes(dump()))
+        time.sleep(2)
+
+
 def expect(label, timeout=30, exact=True):
-    node = wait_for(label, timeout, exact)
-    if node is None:
-        fail(f"« {label} » n'est pas a l'ecran")
-    return node
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        found = ui.nodes(dump())
+        for node in found:
+            text = node.get("text")
+            if text == label or (not exact and label in text):
+                return node
+        dismiss_system_dialog(found)
+        time.sleep(1)
+    fail(f"« {label} » n'est pas a l'ecran")
+
+
+def appears(label, timeout):
+    """Vrai si le texte arrive a l'ecran avant l'expiration ; n'echoue pas sinon."""
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        if find(label) is not None:
+            return True
+        time.sleep(1)
+    return False
 
 
 def tap_text(label, timeout=30, exact=True, index=0):
@@ -108,7 +148,7 @@ def expected_version():
 
 def launch():
     adb("shell", "am", "start", "-W", "-n", ACTIVITY)
-    expect("Nouveau scan", timeout=60)
+    expect("Nouveau scan", timeout=90)
 
 
 def open_folder(name):
@@ -176,7 +216,7 @@ def fill_old_database():
 
 def pick_file():
     """Choisit le fichier dans le selecteur d'Android, ouvert par « Importer des noms »."""
-    if wait_for(FICHIER, timeout=10) is None:
+    if not appears(FICHIER, timeout=10):
         show("Selecteur de fichiers a l'ouverture")
         roots = by_description("Show roots")
         if roots is None:
@@ -195,6 +235,9 @@ def main():
     adb("wait-for-device")
     time.sleep(3)
     prepare_screen()
+    # Le changement de taille d'ecran relance le lanceur : on attend qu'il soit pose.
+    adb("shell", "input", "keyevent", "KEYCODE_HOME")
+    settle(25)
 
     # 1. La version precedente, telle que publiee, et un dossier dans sa base.
     adb("install", "-r", old_apk)
