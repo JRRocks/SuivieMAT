@@ -25,7 +25,7 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(ICI, "..", "verif-maj"))
 
 import ui  # noqa: E402
-from ui import adb, dump, show, texts  # noqa: E402
+from ui import adb, dump  # noqa: E402
 
 # Les memes outils que la verification des noms, charges sous un autre nom : les deux
 # scripts s'appellent verifier.py.
@@ -33,8 +33,8 @@ _spec = importlib.util.spec_from_file_location("verif_noms", os.path.join(ICI, "
 noms = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(noms)
 
-capture, fail, settle = noms.capture, noms.fail, noms.settle
-wait_until, by_description, back = noms.wait_until, noms.by_description, noms.back
+fail, settle = noms.fail, noms.settle
+wait_until, back = noms.wait_until, noms.back
 installed_version, expected_version = noms.installed_version, noms.expected_version
 launch, prepare_screen, keyboard_shown = noms.launch, noms.prepare_screen, noms.keyboard_shown
 
@@ -50,6 +50,40 @@ NUMEROS = [
 ]
 # Les noms que portait deja le dossier avant la mise a jour.
 ANCIENS = {0: "DURAND Paul", 2: "MOREAU Lea"}
+
+
+def screen():
+    """L'arbre de l'ecran de l'application, jamais celui d'une fenetre du systeme.
+
+    L'emulateur pose de temps a autre « Pixel Launcher isn't responding » par-dessus
+    l'application : une lecture faite a cet instant ne voit plus qu'elle, et une
+    lecture ratee ne voit rien. L'execution n° 4 est tombee dessus entre la recherche
+    d'un bouton et l'appui. Toute lecture passe donc par ici : la fenetre est fermee,
+    puis l'ecran relu.
+    """
+    deadline = time.time() + 30
+    while True:
+        root = dump()
+        found = ui.nodes(root)
+        if found and not ui.dismiss_system_dialog(found):
+            return root
+        if time.time() > deadline:
+            fail("l'ecran de l'application ne se lit pas")
+        time.sleep(1)
+
+
+def texts():
+    return [node.get("text") for node in ui.nodes(screen())]
+
+
+def show(title):
+    print(f"--- {title} : {texts()}", flush=True)
+
+
+def capture(name):
+    # La fenetre du systeme ecartee avant la photo, sinon c'est elle qu'on archive.
+    screen()
+    noms.capture(name)
 
 
 def shown(label):
@@ -74,26 +108,39 @@ def refuse(label, why):
 
 
 def tap(label, timeout=30, index=0):
-    """Appuie sur la [index]-ieme zone dont le texte contient [label]."""
-    expect(label, timeout)
-    matches = [n for n in ui.nodes(dump()) if label in n.get("text")]
-    if len(matches) <= index:
-        fail(f"« {label} » n'apparait pas {index + 1} fois")
-    ui.tap(matches[index])
-    time.sleep(1)
+    """Appuie sur la [index]-ieme zone dont le texte contient [label].
+
+    La zone est cherchee et touchee d'apres la meme lecture de l'ecran : chercher sur
+    une lecture puis toucher d'apres une autre laissait la fenetre du systeme se
+    glisser entre les deux.
+    """
+    deadline = time.time() + timeout
+    while True:
+        matches = [n for n in ui.nodes(screen()) if label in n.get("text")]
+        if len(matches) > index:
+            ui.tap(matches[index])
+            time.sleep(1)
+            return
+        if time.time() > deadline:
+            fail(f"« {label} » n'apparait pas {index + 1} fois")
+        time.sleep(1)
+
+
+def by_description(description):
+    return next((n for n in screen().iter("node") if n.get("content-desc") == description), None)
 
 
 def tap_description(description):
-    node = None
     deadline = time.time() + 20
-    while node is None and time.time() < deadline:
+    while True:
         node = by_description(description)
-        if node is None:
+        if node is not None:
+            ui.tap(node)
             time.sleep(1)
-    if node is None:
-        fail(f"le bouton « {description} » est absent")
-    ui.tap(node)
-    time.sleep(1)
+            return
+        if time.time() > deadline:
+            fail(f"le bouton « {description} » est absent")
+        time.sleep(1)
 
 
 def button_enabled(label):
@@ -104,7 +151,7 @@ def button_enabled(label):
     que le texte a fait echouer a tort l'execution n° 2. On remonte donc du texte a
     ses conteneurs, et la chaine lue s'ecrit dans le journal.
     """
-    root = dump()
+    root = screen()
     found = next((n for n in ui.nodes(root) if label in n.get("text")), None)
     if found is None:
         fail(f"« {label} » n'est pas a l'ecran")
