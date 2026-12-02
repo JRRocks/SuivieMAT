@@ -91,8 +91,9 @@ private val TIME_FORMAT = SimpleDateFormat("HH:mm:ss", Locale.FRANCE)
  * Duree d'affichage du bandeau de derniere capture.
  *
  * A 0 sur decision explicite de l'utilisateur : outil pro, la rapidite prime sur le
- * confort visuel. Le retour reste assure par la vibration et, pour un scan reussi, le
- * bip (ScanFeedback), independants de ce delai.
+ * confort visuel. Le retour d'un scan reussi reste assure par sa vibration et son bip
+ * (ScanFeedback), independants de ce delai ; une lecture sans effet n'en a aucun
+ * (decision 39).
  */
 private const val BANNER_DURATION_MS = 0L
 
@@ -147,8 +148,8 @@ fun NewScanModeScreen(
  * (camera pour OCR/QR/code-barres, surface d'attente pour NFC) occupe toute la hauteur
  * sous l'en-tete ; les resultats vivent dans un tiroir qui montre les dernieres lignes et
  * se deplie d'un appui. La formule se replie en pastille sur l'image. Aucune validation,
- * aucune boite de dialogue pendant le scan — le retour se fait par vibration, et par un
- * bip quand la lecture est prise en compte.
+ * aucune boite de dialogue pendant le scan — le retour se fait par une vibration et un
+ * bip, quand la lecture est prise en compte et seulement alors (decision 39).
  *
  * En scan de dossier, le tiroir porte les captures, la plus recente en tete. En
  * comparaison, c'est la liste de reference qui se vide de son rouge. En suivi

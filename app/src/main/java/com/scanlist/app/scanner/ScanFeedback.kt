@@ -16,11 +16,11 @@ import javax.inject.Inject
  * En usage terrain l'utilisateur ne regarde pas l'ecran entre deux codes : le signal
  * doit passer par la main et l'oreille.
  *
- * Le son est reserve au scan reussi (decision 33, demande de l'utilisateur) : un bip
- * veut toujours dire "pris en compte", on n'a plus a distinguer trois sons a l'oreille
- * dans le bruit d'un atelier. Une lecture sans effet (doublon, deja valide, hors liste)
- * ne s'entend pas ; elle garde sa vibration propre, nettement distincte de celle du
- * succes, pour rester perceptible sans regarder l'ecran.
+ * Il n'existe qu'un signal, celui du scan reussi : une impulsion et un bip veulent
+ * toujours dire "pris en compte". Le son etait deja reserve a la reussite (decision
+ * 33) ; depuis la decision 39, une lecture sans effet (doublon, deja valide, hors
+ * liste, refus du suivi) ne vibre plus non plus. Regle de l'utilisateur : une lecture
+ * qui ne change rien ne fait rien. Ne pas rajouter de signal pour ces cas sans demande.
  */
 class ScanFeedback @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -55,25 +55,6 @@ class ScanFeedback @Inject constructor(
     fun success() {
         vibrate(VibrationEffect.createOneShot(40, VibrationEffect.DEFAULT_AMPLITUDE))
         tones()?.startTone(ToneGenerator.TONE_PROP_BEEP, 120)
-    }
-
-    /** Deja present dans ce dossier, ou deja valide : double impulsion, sans son. */
-    fun duplicate() {
-        vibrate(
-            VibrationEffect.createWaveform(longArrayOf(0, 40, 90, 40), -1),
-        )
-    }
-
-    /**
-     * Valeur lue hors de la liste de reference, en mode Comparer.
-     *
-     * Ni reussite ni doublon : une impulsion longue, sans son, pour que l'utilisateur
-     * sache sans regarder qu'il vient de viser autre chose que ce qu'il controle. Rien
-     * n'est enregistre : ce signal et le bandeau gris sont les seules traces de la
-     * lecture.
-     */
-    fun outOfList() {
-        vibrate(VibrationEffect.createOneShot(220, VibrationEffect.DEFAULT_AMPLITUDE))
     }
 
     private fun vibrate(effect: VibrationEffect) {

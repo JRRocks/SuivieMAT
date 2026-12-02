@@ -62,7 +62,7 @@ sealed interface ScanEvent {
     /** Comparaison : entree deja passee au vert lors d'un passage precedent. */
     data class AlreadyMatched(val value: String) : ScanEvent
 
-    /** Comparaison : valeur etrangere a la liste, signalee mais pas enregistree. */
+    /** Comparaison : valeur etrangere a la liste, jamais enregistree. */
     data class OutOfList(val value: String) : ScanEvent
 
     /**
@@ -515,10 +515,9 @@ class ScanViewModel @Inject constructor(
      * validee prime sur tout le reste, c'est la confirmation attendue ; une entree
      * deja validee vient ensuite ; une valeur hors liste ferme la marche.
      *
-     * Le hors-liste n'est signale que par ce bandeau et sa vibration longue, sans son
-     * (decision 33) : rien n'est ecrit et aucun compteur ne bouge. L'operateur doit
-     * savoir qu'il vient de viser autre chose que ce qu'il controle, sans que cela
-     * laisse la moindre trace.
+     * Seule l'entree validee se signale a la main et a l'oreille. Une entree deja
+     * validee ou une valeur hors liste ne fait ni son ni vibration (decisions 33 puis
+     * 39) : rien n'est ecrit et aucun compteur ne bouge.
      */
     private fun publishCompare(outcomes: List<CompareOutcome>) {
         val matched = outcomes.filterIsInstance<CompareOutcome.Matched>()
@@ -534,12 +533,10 @@ class ScanViewModel @Inject constructor(
             }
 
             already.isNotEmpty() -> {
-                feedback.duplicate()
                 lastEventState.value = ScanEvent.AlreadyMatched(already.first().referenceValue)
             }
 
             outOfList.isNotEmpty() -> {
-                feedback.outOfList()
                 lastEventState.value = ScanEvent.OutOfList(outOfList.first().value)
             }
 
@@ -638,8 +635,7 @@ class ScanViewModel @Inject constructor(
 
             // Une lecture refusee — article deja percu, deja en stock — ne fait rien :
             // ni son, ni vibration, ni bandeau. Regle de l'utilisateur (« un refus ne
-            // fait rien », decision 38), plus stricte ici que dans Scanner et Comparer,
-            // ou un doublon vibre encore. Ne pas y remettre de signal sans demande.
+            // fait rien », decision 38). Ne pas y remettre de signal sans demande.
             else -> false
         }
     }
@@ -747,8 +743,8 @@ class ScanViewModel @Inject constructor(
 
     private fun publish(results: List<ScanRecordResult>) {
         // Un seul signal par image, meme si elle contenait plusieurs codes : enchainer
-        // cinq bips serait illisible a l'oreille. Seul l'enregistrement s'entend, un
-        // doublon ne fait que vibrer (decision 33).
+        // cinq bips serait illisible a l'oreille. Seul l'enregistrement se signale :
+        // un doublon ne fait ni son ni vibration (decisions 33 puis 39).
         val saved = results.filterIsInstance<ScanRecordResult.Saved>()
         val duplicates = results.filterIsInstance<ScanRecordResult.Duplicate>()
 
@@ -761,7 +757,6 @@ class ScanViewModel @Inject constructor(
             }
 
             duplicates.isNotEmpty() -> {
-                feedback.duplicate()
                 lastEventState.value = ScanEvent.Duplicate(duplicates.first().value)
             }
 

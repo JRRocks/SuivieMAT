@@ -3,6 +3,7 @@ package com.scanlist.app
 import android.app.Application
 import android.content.Context
 import android.os.Looper
+import android.os.Vibrator
 import androidx.lifecycle.SavedStateHandle
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -130,6 +131,12 @@ class ScanTrackingViewModelTest {
             shadowOf(Looper.getMainLooper()).idle()
             Thread.sleep(5)
         }
+    }
+
+    /** Vrai si le telephone a vibre depuis le debut du test (temoin : ScanFeedbackSilenceTest). */
+    private fun aVibre(): Boolean {
+        val vibreur = shadowOf(context.getSystemService(Vibrator::class.java))
+        return vibreur.isVibrating || vibreur.milliseconds != 0L || vibreur.pattern != null
     }
 
     private fun noms(): List<String?> = runBlocking { scans.getItems(folderId).map { it.assignedName } }
@@ -354,15 +361,17 @@ class ScanTrackingViewModelTest {
         perception.setHolder("DURAND Paul")
         lire(perception, radio2)
         laisserPasser()
-        // Ni bandeau, ni fenetre : « un refus ne fait rien ».
+        // Ni bandeau, ni fenetre, ni vibration : « un refus ne fait rien ».
         assertNull(perception.lastEvent.value)
         assertNull(perception.pendingAddition.value)
+        assertFalse(aVibre())
 
         val reintegration = ecran(MovementKind.REINTEGRATION)
         lire(reintegration, radio1)
         lire(reintegration, inconnu)
         laisserPasser()
         assertNull(reintegration.lastEvent.value)
+        assertFalse(aVibre())
     }
 
     @Test
