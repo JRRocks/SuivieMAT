@@ -7,6 +7,8 @@ import com.scanlist.app.data.db.dao.FolderDao
 import com.scanlist.app.data.db.dao.MovementDao
 import com.scanlist.app.data.db.dao.RegexRuleDao
 import com.scanlist.app.data.db.dao.ScanItemDao
+import com.scanlist.app.update.UpdateRepository
+import com.scanlist.app.update.UpdateSource
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -37,4 +39,7 @@ object AppModule {
 
     @Provides
     fun provideMovementDao(db: ScanListDatabase): MovementDao = db.movementDao()
+
+    @Provides
+    fun provideUpdateSource(repository: UpdateRepository): UpdateSource = repository
 }

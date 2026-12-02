@@ -387,12 +387,12 @@ Deux règles de mesure, apprises en le faisant tourner :
   à l'avance (`cmd package compile -m speed`). En debuggable, il serait bridé et le Rust
   paraîtrait gagner davantage.
 
-### 3 quater. Mise à jour par les releases GitHub (décision 34)
+### 3 quater. Mise à jour par les releases GitHub (décisions 34 et 41)
 
 ```
 CI (build-debug-apk.yml)                      Application
 ────────────────────────                      ───────────
-assembleOptimise -Papk.phoneOnly              lancement (au plus toutes les 6 h)
+assembleOptimise -Papk.phoneOnly              chaque ouverture, chaque retour
    │                                          ou « Rechercher une mise à jour »
    ├─► release/SuivieMAT-debug.apk                    │
    │   (dans la branche, comme avant)                 ▼
@@ -416,9 +416,27 @@ assembleOptimise -Papk.phoneOnly              lancement (au plus toutes les 6 h)
 ```
 
 - **Où vit quoi** : la décision (plus récent ? quel APK ?) est pure et testée
-  (`domain/update`, 31 tests) ; le réseau et l'APK sont dans `update/UpdateRepository` ;
-  l'état de la fenêtre dans `ui/update/UpdateViewModel`, porté par l'Activity pour
-  survivre aux changements d'onglet.
+  (`domain/update`) ; le réseau et l'APK sont dans `update/UpdateRepository`, derrière
+  l'interface `UpdateSource` qui permet de le remplacer dans les tests ; l'état de la
+  fenêtre dans `ui/update/UpdateViewModel`, porté par l'Activity pour survivre aux
+  changements d'onglet. Le moment de la recherche est gardé par `UpdateViewModelTest`
+  (ce que fait une ouverture) et `UpdateHostTest` (l'ouverture et le retour y sont bien
+  branchés, dans une vraie activité quittée puis retrouvée).
+- **Quand elle cherche** (décision 41, depuis la 1.16) : à chaque ouverture de
+  l'application et à chaque retour dessus. `UpdateHost` écoute le moment où l'Activity
+  redevient visible (`ON_START`) et appelle `UpdateViewModel.onAppOpened()` ; le
+  lancement passe par le même chemin, il n'y a pas d'autre déclencheur. Aucune cadence,
+  aucune date retenue : jusqu'à la 1.15, la recherche attendait six heures et ne
+  repartait qu'au lancement, si bien qu'une version publiée dans la journée n'était pas
+  proposée. Rien ne part tant qu'une fenêtre de mise à jour est en cours (proposition,
+  téléchargement, installation), ni tant qu'une recherche est déjà partie.
+- **« Plus tard » ne retient rien** : la fenêtre se ferme, et revient au retour suivant
+  dans l'application tant que la version n'est pas installée. Choix de l'utilisateur,
+  contre la recommandation (« six heures après »).
+- **Le coût** : une requête à l'API de GitHub par ouverture. Sans compte, GitHub en
+  accorde soixante par heure et par adresse ; au-delà, la recherche se tait comme hors
+  connexion. Sans effet pour un téléphone ; à revoir avant d'en mettre plusieurs sur un
+  même réseau (`plan-suivimat.md` § 0).
 - **Sur erreur, ne rien faire** : hors connexion, réponse illisible, release sans APK
   pour l'appareil — la recherche automatique se tait. Seule la recherche demandée répond
   (« à jour », ou « recherche impossible »).
@@ -434,7 +452,8 @@ assembleOptimise -Papk.phoneOnly              lancement (au plus toutes les 6 h)
   même clé, dans une version qu'Android acceptera. Android refait ces contrôles et lui
   seul fait foi. Limite connue : la clé de debug est publique (`plan-suivimat.md` § 0).
 - **Vérification de bout en bout** : `verif-maj/` (workflow *Verification de la mise a
-  jour sur emulateur*) installe une « version 0.1 » et déroule tout le parcours.
+  jour sur emulateur*) installe une « version 0.1 » et déroule tout le parcours, retour
+  dans l'application et réouverture compris.
 
 ## 4. Moteur de comparaison
 
@@ -684,6 +703,7 @@ UTF-8 seulement (constat C2 de `plan-suivimat.md`, toujours ouvert).
 | 13 | **Comparaison des moteurs OCR** (décision 35) | Banc `ocrbench/` : ML Kit (C++) contre `ocrs` (Rust), traitement Kotlin contre son portage Rust, ML Kit à trois résolutions ; exécuté sur émulateur par GitHub Actions. Voir § 3 ter et `outils.md` § 2 bis | ✅ Fait (2026-11-09) — moteur actuel conservé ; à refaire sur le S25 en phase 10 |
 | 15 | **Suivi : perception et réintégration** (décisions 38 et 39) | Bouton « Suivi » sur la fiche d'un dossier, état du stock avec bande verte ou orange, perception (nom obligatoire, puis scans à la chaîne) et réintégration par scan, numéro absent ajouté sur confirmation, journal des mouvements en ajout seul (base en version 3), écran Historique, export en deux fichiers (inventaire et journal) ; plus aucune vibration sur une lecture sans effet. Voir § 4 bis et § 5 | ✅ Fait (2026-12-02, 1.14) — **vérifié de bout en bout sur émulateur** (Android 14, par-dessus la 1.13 publiée), hors lecture d'étiquettes ; non vérifié sur téléphone : points R1 à R8 de la recette (§ 6 bis) |
 | 16 | **Mode et formule retenus par dossier** | « Reprendre le scan » et le Suivi ouvrent la caméra dans le dernier mode du dossier, avec sa dernière formule ; le mode se change depuis l'écran de scan ; « Nouveau scan » garde son écran de choix | ✅ Fait (1.15, 2026-12-02). Vérifié sur émulateur avant publication, caméra et veille comprises ; reste la recette R17 à R21 sur le téléphone |
+| 17 | **Mise à jour cherchée à chaque ouverture** (décision 41) | L'application demande à GitHub sa dernière release à chaque ouverture et à chaque retour dessus, sans attendre six heures ; « Plus tard » ne vaut que jusqu'au retour suivant | 🔄 En cours : ses deux réponses du 2026-12-02, code écrit et testé, vérification sur émulateur en cours |
 
 ## 6 bis. Recette sur le téléphone
 

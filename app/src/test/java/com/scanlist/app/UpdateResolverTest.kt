@@ -4,12 +4,9 @@ import com.scanlist.app.domain.update.AppVersion
 import com.scanlist.app.domain.update.ReleaseAsset
 import com.scanlist.app.domain.update.ReleaseInfo
 import com.scanlist.app.domain.update.UpdateOutcome
-import com.scanlist.app.domain.update.UpdatePolicy
 import com.scanlist.app.domain.update.UpdateResolver
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class UpdateResolverTest {
@@ -93,30 +90,4 @@ class UpdateResolverTest {
     }
 
     // ------------------------------------------------------ Cadence de la verification
-
-    @Test
-    fun `la premiere verification automatique est due tout de suite`() {
-        assertTrue(UpdatePolicy.isAutoCheckDue(lastCheckAt = 0, now = 1_000))
-    }
-
-    @Test
-    fun `une verification recente n est pas refaite`() {
-        val now = 100 * UpdatePolicy.AUTO_CHECK_INTERVAL_MS
-
-        assertFalse(UpdatePolicy.isAutoCheckDue(now - 1, now))
-        assertFalse(UpdatePolicy.isAutoCheckDue(now - UpdatePolicy.AUTO_CHECK_INTERVAL_MS + 1, now))
-    }
-
-    @Test
-    fun `la verification redevient due apres l intervalle`() {
-        val now = 100 * UpdatePolicy.AUTO_CHECK_INTERVAL_MS
-
-        assertTrue(UpdatePolicy.isAutoCheckDue(now - UpdatePolicy.AUTO_CHECK_INTERVAL_MS, now))
-    }
-
-    @Test
-    fun `une derniere verification dans le futur ne bloque pas la suivante`() {
-        // Horloge du telephone recalee en arriere entre deux lancements.
-        assertTrue(UpdatePolicy.isAutoCheckDue(lastCheckAt = 5_000, now = 1_000))
-    }
 }

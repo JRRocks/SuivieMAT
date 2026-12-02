@@ -47,6 +47,15 @@
       à l'application), soit retirer la mise à jour intégrée de la version distribuée.
       C'est aussi une réponse possible au canal de distribution de D13, à condition que
       la DSI accepte un téléchargement depuis GitHub.
+- [ ] **Quota de la recherche de mise à jour** (décision 41 de `contexte.md`,
+      2026-12-02). Depuis la 1.16, chaque ouverture de l'application pose une question
+      à l'API de GitHub, qui en accorde soixante par heure **et par adresse** sans
+      compte. Un téléphone ne s'en approche pas ; vingt téléphones derrière le même
+      Wi-Fi l'épuiseraient, et la recherche se tairait pour tous. Avant distribution :
+      lire la version par la redirection de la page `releases/latest` (qui ne compte
+      pas dans ce quota) et ne questionner l'API que s'il y a du neuf, ou remettre une
+      cadence — avec l'accord de l'utilisateur, qui a demandé la recherche à chaque
+      ouverture.
 
 ---
 

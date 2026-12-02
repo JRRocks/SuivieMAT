@@ -66,7 +66,10 @@ debuggable), sous le même nom `SuivieMAT-debug.apk`.
 
 **Depuis la 1.12 (2026-11-09), la même compilation publie une release GitHub**
 `v<versionName>` portant cet APK, et l'application installée la propose d'elle-même
-(mise à jour intégrée, décision 34). Une release n'est jamais remplacée : **monter
+(mise à jour intégrée, décision 34) — **à chaque ouverture depuis la 1.16** (décision
+41). Un téléphone resté en 1.15 ou avant ne cherche qu'à son lancement, au plus toutes
+les six heures : ne pas lui promettre une version « à l'ouverture », lui dire de
+toucher « Rechercher une mise à jour ». Une release n'est jamais remplacée : **monter
 `versionCode` et `versionName` à chaque version livrée**, sinon la compilation n'arrive
 pas sur les téléphones (le run l'écrit en avertissement). Seule la branche de travail
 publie (`BRANCHE_DES_RELEASES` dans `build-debug-apk.yml`). Détail : `outils.md` § 6 bis.
@@ -301,6 +304,14 @@ silence sans réseau. Rien ne doit jamais s'afficher par-dessus la caméra : la 
 mise à jour n'apparaît que sur les trois onglets. Rien ne s'installe sans un appui, et
 c'est Android qui installe.
 
+Depuis la décision 41, **l'application cherche sa mise à jour à chaque ouverture et à
+chaque retour dessus**, sans délai, et « Plus tard » ne vaut que jusqu'au retour
+suivant — demandé par l'utilisateur après qu'une version publiée dans la journée ne lui
+a pas été proposée. Ne remettre ni cadence ni mémoire de « Plus tard » sans lui ;
+`UpdateViewModelTest` et `UpdateHostTest` le gardent. Limite connue : une requête à
+l'API de GitHub par ouverture, soixante par heure et par adresse sans compte
+(`plan-suivimat.md` § 0).
+
 ### La vérification par consensus protège du bruit optique, pas la fonction Comparer
 
 En scan de dossier (OCR, QR Code, code-barres), une valeur n'est enregistrée qu'après avoir
@@ -402,7 +413,8 @@ la 1.14 (2026-12-02) : **suivi d'un dossier, perception et réintégration, avec
 des mouvements et export de l'inventaire et du journal** (décision 38, phase 15), et
 **plus aucune vibration sur une lecture sans effet** (décision 39). Depuis la 1.15
 (2026-12-02) : **chaque dossier retient son mode et sa formule, la caméra s'ouvre sans
-écran de choix** (décision 40, phase 16). Nombre
+écran de choix** (décision 40, phase 16). Depuis la 1.16 (2026-12-02) : **la mise à
+jour se cherche à chaque ouverture** (décision 41, phase 17). Nombre
 de tests et état de la chaîne : tableau du § 8 de `consignes/outils.md`, qui fait foi. **Piège de navigation** : une route fixe ne doit
 jamais correspondre au modèle d'une autre (`scan/new` ouvrait l'écran `scan/{mode}`,
 correctif 1.9) — `RoutesTest` le vérifie. Aucune coquille ne subsiste dans l'application.

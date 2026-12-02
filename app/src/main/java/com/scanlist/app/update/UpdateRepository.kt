@@ -59,14 +59,13 @@ sealed interface UpdateDownload {
 @Singleton
 class UpdateRepository @Inject constructor(
     @ApplicationContext private val context: Context,
-) {
+) : UpdateSource {
 
-    /** `versionName` de l'application installee, tel qu'Android le connait. */
-    val installedVersionName: String by lazy {
+    override val installedVersionName: String by lazy {
         runCatching { installedPackage(0).versionName }.getOrNull().orEmpty()
     }
 
-    suspend fun check(): UpdateCheck = withContext(Dispatchers.IO) {
+    override suspend fun check(): UpdateCheck = withContext(Dispatchers.IO) {
         val installed = AppVersion.parseOrNull(installedVersionName) ?: return@withContext UpdateCheck.Unreachable
         var connection: HttpURLConnection? = null
         try {
@@ -99,7 +98,7 @@ class UpdateRepository @Inject constructor(
      * [onProgress] recoit une fraction de 0 a 1, ou `null` si la taille est inconnue.
      * L'annulation de la coroutine arrete le telechargement et efface le fichier.
      */
-    suspend fun download(asset: ReleaseAsset, onProgress: (Float?) -> Unit): UpdateDownload =
+    override suspend fun download(asset: ReleaseAsset, onProgress: (Float?) -> Unit): UpdateDownload =
         withContext(Dispatchers.IO) {
             val directory = File(context.cacheDir, UPDATE_DIR)
             // Un seul APK a la fois : celui d'une version precedente n'a plus d'usage.
@@ -163,7 +162,7 @@ class UpdateRepository @Inject constructor(
      * Intention d'installation : Android affiche sa propre demande de confirmation, et,
      * la premiere fois, celle qui autorise SuivieMAT a installer des applications.
      */
-    fun installIntent(apk: File): Intent {
+    override fun installIntent(apk: File): Intent {
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", apk)
         return Intent(Intent.ACTION_VIEW).apply {
             setDataAndType(uri, APK_MIME_TYPE)
@@ -173,9 +172,8 @@ class UpdateRepository @Inject constructor(
     }
 
     /** Efface l'APK d'une mise a jour deja faite : le cache ne doit pas garder 20 Mo pour rien. */
-    suspend fun purgeDownloads() = withContext(Dispatchers.IO) {
-        File(context.cacheDir, UPDATE_DIR).deleteRecursively()
-        Unit
+    override suspend fun purgeDownloads() {
+        withContext(Dispatchers.IO) { File(context.cacheDir, UPDATE_DIR).deleteRecursively() }
     }
 
     private fun invalid(target: File): UpdateDownload {

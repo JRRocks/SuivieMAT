@@ -25,9 +25,12 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(na
  * Preferences locales.
  *
  * Contient uniquement des reglages d'usage : destinataire et objet par defaut de
- * l'export, dernier mode de scan, derniere formule regex, date de la derniere recherche
- * de mise a jour. Aucun identifiant de messagerie n'y est stocke, l'envoi passant par un
- * Intent vers le client mail.
+ * l'export, dernier mode de scan, derniere formule regex. Aucun identifiant de
+ * messagerie n'y est stocke, l'envoi passant par un Intent vers le client mail.
+ *
+ * La date de la derniere recherche de mise a jour n'y est plus : depuis la decision
+ * 41, l'application cherche a chaque ouverture. Sa cle ("last_update_check_at") reste
+ * dans le fichier des telephones deja installes, sans effet.
  */
 @Singleton
 class SettingsDataStore @Inject constructor(
@@ -41,7 +44,6 @@ class SettingsDataStore @Inject constructor(
         val LAST_SCAN_MODE = stringPreferencesKey("last_scan_mode")
         val LAST_REGEX_RULE_ID = longPreferencesKey("last_regex_rule_id")
         val REGEX_DEFAULTS_SEEDED = booleanPreferencesKey("regex_defaults_seeded")
-        val LAST_UPDATE_CHECK_AT = longPreferencesKey("last_update_check_at")
     }
 
     val emailPrefs: Flow<EmailPrefs> = context.dataStore.data.map { prefs ->
@@ -80,11 +82,6 @@ class SettingsDataStore @Inject constructor(
         prefs[Keys.REGEX_DEFAULTS_SEEDED] ?: false
     }
 
-    /** Date (epoch ms) de la derniere recherche de mise a jour aboutie, ou 0 si aucune. */
-    val lastUpdateCheckAt: Flow<Long> = context.dataStore.data.map { prefs ->
-        prefs[Keys.LAST_UPDATE_CHECK_AT] ?: 0L
-    }
-
     /**
      * Toute ecriture part sur le fil des entrees-sorties. DataStore execute sa
      * transformation dans le contexte de l'appelant, presque toujours le fil
@@ -110,8 +107,6 @@ class SettingsDataStore @Inject constructor(
     }
 
     suspend fun markRegexDefaultsSeeded() = write { it[Keys.REGEX_DEFAULTS_SEEDED] = true }
-
-    suspend fun setLastUpdateCheckAt(at: Long) = write { it[Keys.LAST_UPDATE_CHECK_AT] = at }
 
     private companion object {
         // Defauts des premieres versions, du temps du nom d'origine (decision 23).

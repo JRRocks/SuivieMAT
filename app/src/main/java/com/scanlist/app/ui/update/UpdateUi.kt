@@ -23,6 +23,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.scanlist.app.R
 import com.scanlist.app.ui.common.LocalSnackbarHostState
@@ -40,6 +42,11 @@ fun UpdateHost(viewModel: UpdateViewModel, promptAllowed: Boolean) {
     val notice by viewModel.notice.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbarHostState = LocalSnackbarHostState.current
+
+    // Chaque ouverture de l'application et chaque retour dessus (decision 41). Un
+    // observateur inscrit sur un ecran deja visible recoit ON_START aussitot : le
+    // lancement passe par ici lui aussi, il n'y a pas d'autre declencheur.
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.onAppOpened() }
 
     // Le texte est resolu en composition : stringResource n'est pas appelable depuis
     // l'effet lui-meme.

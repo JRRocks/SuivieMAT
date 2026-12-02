@@ -116,21 +116,3 @@ object UpdateResolver {
 
     private val KNOWN_ABIS = listOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
 }
-
-/** Cadence de la verification automatique, au lancement de l'application. */
-object UpdatePolicy {
-
-    /**
-     * Six heures : assez pour qu'une version publiee le matin soit proposee dans la
-     * journee, sans interroger GitHub a chaque ouverture de l'application.
-     */
-    const val AUTO_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000L
-
-    /**
-     * [lastCheckAt] a 0 : jamais verifie. Une date dans le futur (horloge recalee)
-     * compte comme une verification perimee, sinon elle bloquerait tout jusqu'a ce que
-     * l'horloge la rattrape.
-     */
-    fun isAutoCheckDue(lastCheckAt: Long, now: Long): Boolean =
-        lastCheckAt <= 0 || lastCheckAt > now || now - lastCheckAt >= AUTO_CHECK_INTERVAL_MS
-}
