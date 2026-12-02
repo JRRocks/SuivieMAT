@@ -56,6 +56,8 @@ NUMEROS = [
 # La formule tapee pendant le parcours : sans barre oblique inversee, que la saisie par
 # adb ne transmet pas telle quelle.
 FORMULE = "M[0-9]{4}"
+# Le fichier de reference de la comparaison sans dossier, invente lui aussi.
+FICHIER_REFERENCE = "Reference_essai.csv"
 # Les noms que portait deja le dossier avant la mise a jour.
 ANCIENS = {0: "DURAND Paul", 2: "MOREAU Lea"}
 
@@ -207,12 +209,23 @@ def camera_count():
 def camera_open():
     """Vrai si l'application tient la camera ouverte.
 
-    Deux endroits du meme rapport le disent, selon la version d'Android : la liste des
-    clients ouverts, et la fiche de chaque camera (« Client package: »). Le journal des
-    evenements, lui, garde la trace des ouvertures passees : il ne compte pas.
+    Seule la liste des clients ouverts le dit. Le reste du rapport garde la trace des
+    sessions passees : y chercher le nom de l'application (« Client package: ») repond
+    « ouverte » bien apres la fermeture. L'execution n° 7 s'y est trompee sur trois
+    constats, que seule la liste des clients, ecrite a cote, a permis de relire juste.
     """
-    out = adb("shell", "dumpsys", "media.camera")
-    return APP in camera_clients() or f"Client package: {APP}" in out
+    return APP in camera_clients()
+
+
+def camera_leftovers(count=3):
+    """Ou le rapport nomme encore l'application quand la camera est fermee.
+
+    Pour le journal seulement : c'est ce qui dit pourquoi la liste des clients est la
+    seule lecture fiable.
+    """
+    out = adb("shell", "dumpsys", "media.camera").splitlines()
+    marks = ("Client package", "previous open session", "Device ")
+    return [" ".join(line.split()) for line in out if any(mark in line for mark in marks)][:count]
 
 
 def camera_events(count=3):
@@ -268,6 +281,8 @@ def settled(read, expected, timeout=20):
 def constat(where, camera, awake):
     """Compare la camera et la veille a ce que l'ecran en cours doit donner."""
     seen_camera = settled(camera_open, camera)
+    # Relus tout de suite : la lecture de la veille peut prendre dix secondes.
+    clients, events = camera_clients(), camera_events()
     seen_awake = settled(keeps_screen_on, awake, timeout=10)
     said = {True: "ouverte", False: "fermee"}
     kept = {True: "interdite", False: "permise"}
@@ -277,8 +292,10 @@ def constat(where, camera, awake):
         flush=True,
     )
     # Ce que le telephone a repondu, pour relire un constat sans le rejouer.
-    print(f"    clients de la camera : [{camera_clients()}]", flush=True)
-    print(f"    derniers evenements : {camera_events()}", flush=True)
+    print(f"    clients de la camera : [{clients}]", flush=True)
+    print(f"    derniers evenements : {events}", flush=True)
+    if not seen_camera:
+        print(f"    ce que le rapport garde d'elle : {camera_leftovers()}", flush=True)
     print(f"    drapeaux de la fenetre : {window_flags()}", flush=True)
     if seen_camera != camera:
         ECARTS.append(f"{where} : camera {said[seen_camera]}, attendue {said[camera]}")
@@ -323,6 +340,36 @@ def expect_memory(expected, what):
     print(f"    Memoire du dossier {what} : {scan_memory()}", flush=True)
     if scan_memory() != expected:
         fail(f"le dossier devait retenir « {expected} » {what}")
+
+
+def session_memory():
+    """Ce que la derniere comparaison creee a retenu : mode | formule OCR | groupe."""
+    return adb(
+        "shell",
+        f"sqlite3 {DB} \"SELECT IFNULL(scanMode, '-') || '|' || IFNULL(ocrPattern, '-') || '|' || ocrGroupIndex "
+        f"FROM comparison_sessions ORDER BY id DESC LIMIT 1;\"",
+    ).strip()
+
+
+def expect_session_memory(expected, what):
+    deadline = time.time() + 15
+    while session_memory() != expected and time.time() < deadline:
+        time.sleep(1)
+    print(f"    Memoire de la comparaison {what} : {session_memory()}", flush=True)
+    if session_memory() != expected:
+        fail(f"la comparaison devait retenir « {expected} » {what}")
+
+
+def pick_file(name):
+    """Choisit un fichier dans le selecteur d'Android, qui s'ouvre ou non sur son dossier."""
+    deadline = time.time() + 10
+    while not shown(name) and time.time() < deadline:
+        time.sleep(1)
+    if not shown(name):
+        show("Selecteur de fichiers a l'ouverture")
+        tap_description("Show roots")
+        tap("Downloads")
+    tap(name)
 
 
 def fill_old_database():
@@ -783,6 +830,101 @@ def main():
     capture("18-reprise-en-code-2d")
     constat("dossier de codes 2D, ouvert depuis la fiche (temoin)", camera=True, awake=True)
 
+    # 17. Comparer (decision 40) : la comparaison d'un dossier ouvre la camera dans le
+    # mode de ce dossier, sans ecran de choix.
+    adb("shell", "input", "keyevent", "KEYCODE_HOME")
+    adb("shell", "am", "force-stop", APP)
+    launch()
+    tap("Comparer")
+    tap("Radios")
+    expect("Lancer le scan")
+    show("Comparaison du dossier de puces")
+    tap("Lancer le scan")
+    expect("Liste de référence")
+    show("Scan de la comparaison d'un dossier")
+    refuse("Code-barres", "l'ecran de choix du mode ne devait plus preceder la camera")
+    if not shown("NFC/RFID"):
+        fail("la comparaison du dossier de puces ne s'est pas ouverte en NFC")
+    capture("20-comparaison-du-dossier")
+    constat("comparaison d'un dossier de puces, ouverte depuis sa liste (temoin)", camera=False, awake=True)
+    expect_session_memory("NFC|-|0", "a l'ouverture, dans le mode de son dossier")
+
+    # Elle passe a l'OCR : la formule du dossier l'y attend, et le dossier, lui, garde
+    # son mode.
+    tap("NFC/RFID")
+    expect("Code-barres")
+    tap("OCR")
+    wait_until("comparaison rouverte en OCR", lambda: shown("Formule") and not shown("Code-barres"))
+    show("Comparaison rouverte en OCR")
+    if not shown(FORMULE):
+        fail("la comparaison n'a pas repris la formule de son dossier")
+    capture("21-comparaison-en-ocr")
+    constat("comparaison passee du NFC a l'OCR par la pastille", camera=True, awake=True)
+    expect_session_memory(f"OCR|{FORMULE}|0", "apres le passage a l'OCR")
+    expect_memory(f"NFC|{FORMULE}|0|-|-", "apres le changement de mode de sa comparaison")
+
+    # Relancee, elle s'ouvre dans son propre mode, plus dans celui du dossier.
+    back()
+    expect("Lancer le scan")
+    tap("Lancer le scan")
+    expect("Liste de référence")
+    refuse("Code-barres", "l'ecran de choix du mode ne devait plus preceder la camera")
+    for label in ("OCR", "Formule", FORMULE):
+        if not shown(label):
+            fail(f"la comparaison relancee ne montre pas « {label} »")
+    refuse("NFC/RFID", "la comparaison devait se rouvrir dans son propre mode")
+
+    # 18. La comparaison d'un fichier .csv n'a pas de dossier : le mode se demande la
+    # premiere fois, puis se retient.
+    local = os.path.join(noms.TRAVAIL, FICHIER_REFERENCE)
+    with open(local, "wb") as csv:
+        csv.write("valeur\r\nREF-0001\r\nREF-0002\r\nREF-0003\r\n".encode("utf-8"))
+    adb("push", local, f"/sdcard/Download/{FICHIER_REFERENCE}")
+    # Le selecteur de fichiers lit l'index des medias : le fichier doit y entrer.
+    adb("shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE",
+        "-d", f"file:///sdcard/Download/{FICHIER_REFERENCE}", check=False)
+    adb("shell", "content", "call", "--uri", "content://media", "--method", "scan_file",
+        "--arg", f"/sdcard/Download/{FICHIER_REFERENCE}", check=False)
+    back()
+    expect("Lancer le scan")
+    back()
+    expect("Importer un fichier .csv")
+    tap("Importer un fichier .csv")
+    time.sleep(2)
+    pick_file(FICHIER_REFERENCE)
+    expect("Lancer le scan")
+    show("Comparaison du fichier .csv")
+    for value in ("REF-0001", "REF-0002", "REF-0003"):
+        if not shown(value):
+            fail(f"la comparaison du fichier ne liste pas {value}")
+    expect_session_memory("-|-|0", "a sa creation, avant tout scan")
+    tap("Lancer le scan")
+    for label in ("OCR", "Code 2D", "Code-barres", "NFC/RFID"):
+        expect(label)
+    show("Choix du mode, la premiere fois d'un fichier .csv")
+    capture("22-choix-du-mode-fichier")
+    tap("Code-barres")
+    expect("Liste de référence")
+    show("Scan de la comparaison d'un fichier")
+    refuse("NFC/RFID", "le choix du mode devait laisser la place a la camera")
+    refuse("Filtre", "en comparaison, les codes se lisent sans filtre")
+    if not shown("Code-barres"):
+        fail("la comparaison du fichier ne s'est pas ouverte dans le mode choisi")
+    capture("23-comparaison-du-fichier")
+    constat("comparaison d'un fichier, ouverte par le choix du mode (temoin)", camera=True, awake=True)
+    expect_session_memory("BARCODE|-|0", "apres le choix du mode")
+
+    # Le retour mene a la liste, pas au choix du mode ; relancee, la comparaison ne le
+    # redemande pas.
+    back()
+    expect("Lancer le scan")
+    refuse("NFC/RFID", "le retour devait quitter le choix du mode avec la camera")
+    tap("Lancer le scan")
+    expect("Liste de référence")
+    refuse("NFC/RFID", "le mode ne devait se demander qu'une fois")
+    if not shown("Code-barres"):
+        fail("la comparaison du fichier ne s'est pas rouverte dans son mode")
+
     # Le bilan des constats, une fois tout le parcours joue.
     for ecart in ECARTS:
         print(f"ECART : {ecart}", flush=True)
@@ -791,7 +933,8 @@ def main():
 
     print(
         "VERIFICATION REUSSIE : mise a jour sans perte, suivi, historique, export, "
-        "mode et formule retenus par dossier, camera et veille tenues au changement de mode",
+        "mode et formule retenus par dossier et par comparaison, camera et veille tenues "
+        "au changement de mode",
         flush=True,
     )
 

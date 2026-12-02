@@ -40,7 +40,13 @@ dans son mode, avec sa formule.
     <date>.csv` et `Radios journal <date>.csv`, relus ligne à ligne ;
 11. la fenêtre de suppression du dossier prévient que le journal part avec lui ;
 12. un dossier sans mouvement s'exporte comme avant, et « Reprendre le scan » ouvre un
-    dossier de codes 2D dans son mode, avec son filtre.
+    dossier de codes 2D dans son mode, avec son filtre ;
+13. la comparaison d'un dossier s'ouvre **dans le mode de ce dossier**, sans écran de
+    choix ; passée à l'OCR, elle y trouve la formule du dossier, retient son propre mode
+    (vérifié dans la base) et le dossier garde le sien ;
+14. la comparaison d'un fichier `.csv`, choisi dans le sélecteur d'Android, **demande le
+    mode la première fois** ; le retour mène à la liste et non au choix du mode, et la
+    relancer ne le redemande pas.
 
 **La caméra et la veille, à chaque écran de scan.** L'écran ne dit pas si la caméra
 tourne : un aperçu figé se lit comme un aperçu vivant. Le script interroge donc le
@@ -74,6 +80,17 @@ travail — et c'est le moyen de vérifier une version **avant** de la publier, 
 `verif-suivi.yml`. Le bouton
 *Run workflow* de l'onglet *Actions* n'a pas été essayé : GitHub ne le propose en principe
 que pour un workflow présent sur la branche par défaut.
+
+**Sur un code plus ancien** : lancée à la main avec l'entrée `app_ref` (le commit
+complet), elle compile l'application de ce commit et lui fait suivre le parcours
+d'aujourd'hui. C'est le moyen de prouver qu'un contrôle voit un défaut avant son
+correctif, ou de chercher depuis quand un défaut existe. Ce rejeu n'annule pas la
+vérification de la branche.
+
+```bash
+gh api -X POST repos/<dépôt>/actions/workflows/verif-suivi.yml/dispatches \
+  -f ref=<branche> -f 'inputs[app_ref]=<commit complet>'
+```
 
 **Sur un émulateur local** (anglais, API 30 ou plus, image sans Google Play pour
 `adb root`) :
