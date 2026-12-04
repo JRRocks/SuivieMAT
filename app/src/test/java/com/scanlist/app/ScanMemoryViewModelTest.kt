@@ -24,6 +24,7 @@ import com.scanlist.app.scanner.DetectedNfcTag
 import com.scanlist.app.scanner.ScanFeedback
 import com.scanlist.app.ui.navigation.Routes
 import com.scanlist.app.ui.scan.ScanViewModel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -211,6 +212,13 @@ class ScanMemoryViewModelTest {
         val ailleurs = dossier("Radios", ScanMode.OCR, "000 000 271 604 318 C")
         ouvrir(ScanMode.OCR, ailleurs).applyRule(rules.getById(saved.id)!!)
         attendre("formule retenue") { formule(ailleurs, ScanMode.OCR) == formuleRadios }
+        // La derniere formule utilisee est notee dans les reglages a part, sur le fil des
+        // entrees-sorties, et ces reglages survivent d'un test a l'autre : ouvrir le
+        // dossier avant que la note soit ecrite y lisait celle d'un test precedent. Le
+        // test echouait ainsi une fois sur trois (constate le 2026-12-04).
+        attendre("formule notee comme la derniere utilisee") {
+            runBlocking { SettingsDataStore(context).lastRegexRuleId.first() } == saved.id
+        }
 
         val vm = ouvrir(ScanMode.OCR, cartes)
 
@@ -269,6 +277,27 @@ class ScanMemoryViewModelTest {
         assertEquals(ScanMemory(ScanMode.OCR, mapOf(ScanMode.OCR to RememberedFormula(formuleCartes))), retenu(neuf))
         // Une formule changee ensuite est retenue par ce dossier tout neuf.
         taper(vm, neuf, "\\bM\\d{5}\\b")
+    }
+
+    @Test
+    fun `une formule a parentheses enregistre le numero sans son espace`() {
+        // Decision 42, de la lecture a la base : la meme formule lit l'etiquette ou la
+        // lettre est separee des chiffres et celle ou ils sont colles.
+        val vm = ouvrir(ScanMode.OCR)
+        vm.setPattern("""\b(M)\s*(\d{4})\b""")
+        vm.toggleCapture()
+
+        repeat(5) { vm.onTextRecognized("CARTE N° M 4821") }
+        attendre("creation du dossier") { vm.folderId.value > 0 }
+        val dossier = vm.folderId.value
+        attendre("premiere capture") { runBlocking { db.scanItemDao().getValues(dossier) }.isNotEmpty() }
+        repeat(5) { vm.onTextRecognized("CARTE N° M7305") }
+        attendre("seconde capture") { runBlocking { db.scanItemDao().getValues(dossier) }.size == 2 }
+        // La premiere etiquette relue collee : la meme valeur, pas de seconde ligne.
+        repeat(5) { vm.onTextRecognized("CARTE N° M4821") }
+        laisserPasser()
+
+        assertEquals(setOf("M4821", "M7305"), runBlocking { db.scanItemDao().getValues(dossier) }.toSet())
     }
 
     // --------------------------------------------------------------------- suivi

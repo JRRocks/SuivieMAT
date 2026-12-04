@@ -202,7 +202,7 @@ formule ne touche pas `updatedAt` : le dossier ne remonte pas dans les listes pa
 | `id` | Long PK auto | |
 | `name` | String unique | nom donné par l'utilisateur |
 | `pattern` | String | expression régulière |
-| `groupIndex` | Int | 0 = match complet, n = groupe capturant |
+| `groupIndex` | Int | 0 = « Tout » : ce qui est entre parenthèses, mis bout à bout, ou le match complet si la formule n'en a pas (décision 42, depuis la 1.17 ; avant, toujours le match complet) ; n = le seul groupe capturant n |
 | `createdAt` / `lastUsedAt` | Long | tri de la bibliothèque par usage récent |
 
 ### `comparison_sessions`
@@ -704,7 +704,7 @@ UTF-8 seulement (constat C2 de `plan-suivimat.md`, toujours ouvert).
 | 15 | **Suivi : perception et réintégration** (décisions 38 et 39) | Bouton « Suivi » sur la fiche d'un dossier, état du stock avec bande verte ou orange, perception (nom obligatoire, puis scans à la chaîne) et réintégration par scan, numéro absent ajouté sur confirmation, journal des mouvements en ajout seul (base en version 3), écran Historique, export en deux fichiers (inventaire et journal) ; plus aucune vibration sur une lecture sans effet. Voir § 4 bis et § 5 | ✅ Fait (2026-12-02, 1.14) — **vérifié de bout en bout sur émulateur** (Android 14, par-dessus la 1.13 publiée), hors lecture d'étiquettes ; non vérifié sur téléphone : points R1 à R8 de la recette (§ 6 bis) |
 | 16 | **Mode et formule retenus par dossier** | « Reprendre le scan » et le Suivi ouvrent la caméra dans le dernier mode du dossier, avec sa dernière formule ; le mode se change depuis l'écran de scan ; « Nouveau scan » garde son écran de choix | ✅ Fait (1.15, 2026-12-02). Vérifié sur émulateur avant publication, caméra et veille comprises ; reste la recette R17 à R21 sur le téléphone |
 | 17 | **Mise à jour cherchée à chaque ouverture** (décision 41) | L'application demande à GitHub sa dernière release à chaque ouverture et à chaque retour dessus, sans attendre six heures ; « Plus tard » ne vaut que jusqu'au retour suivant | ✅ Fait (1.16, 2026-12-02). Vérifié sur émulateur avant publication ; reste la recette R22, qui ne se verra qu'à la version suivante |
-| 18 | **Formule OCR : ce que gardent les parenthèses** | Lire une étiquette « lettre, espace, chiffres » et une étiquette collée avec une seule formule, et enregistrer le numéro sans espace | 🔄 Question posée le 2026-12-04 (quatre variantes sur aperçu), aucun code |
+| 18 | **Formule OCR : ce que gardent les parenthèses** | Lire une étiquette « lettre, espace, chiffres » et une étiquette collée avec une seule formule, et enregistrer le numéro sans espace | 🔄 Sa réponse du 2026-12-04 : « A · Bout à bout » (décision 42) ; code écrit et testé, vérification sur émulateur en cours |
 
 ## 6 bis. Recette sur le téléphone
 
@@ -738,6 +738,7 @@ de livraison n'en cite que trois, les plus risqués.
 | R20 | 1.15 | Suivi › Perception : donner un nom, puis changer de mode par la pastille | Le nom en cours reste affiché, il n'est pas redemandé | à essayer |
 | R21 | 1.15 | Comparer : « Lancer le scan » sur une comparaison faite d'un dossier, puis sur une comparaison faite d'un fichier .csv | Dossier : caméra directe, dans son mode et avec sa formule. Fichier : le choix du mode la première fois, plus ensuite | à essayer |
 | R22 | 1.16 | **À la prochaine version publiée** : ouvrir l'application sans rien toucher ; puis « Plus tard », passer à une autre application et revenir | La fenêtre « Mise à jour disponible » est là dès l'ouverture, sans passer par « Rechercher une mise à jour » ; après « Plus tard », elle revient au retour dans l'application ; jamais pendant un scan | à essayer |
+| R23 | 1.17 | Dans un dossier OCR, écrire `\b(M)\s*(\d{4})\b`, laisser « Groupe capturé » sur « Tout », puis scanner une étiquette où la lettre est séparée des chiffres et une où ils sont collés | Les deux s'enregistrent sans espace, lettre et chiffres collés ; relue dans l'autre forme, la même étiquette ne fait pas de seconde ligne ; ce qui était déjà enregistré avec un espace reste tel quel | à essayer |
 
 ## 7. Journal des évolutions
 

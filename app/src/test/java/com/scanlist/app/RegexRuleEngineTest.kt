@@ -99,6 +99,80 @@ class RegexRuleEngineTest {
         assertEquals(listOf("AB1234", "CD5678"), valeurs)
     }
 
+    // ------------------------------- Les parentheses gardent leur contenu (decision 42)
+
+    private val formuleLettreChiffres = """\b(M)\s*(\d{4})\b"""
+
+    @Test
+    fun `Tout garde ce qui est entre parentheses, mis bout a bout`() {
+        val valeurs = RegexRuleEngine.extract("CARTE M 4821 et CARTE M7305", formuleLettreChiffres)
+
+        assertEquals(listOf("M4821", "M7305"), valeurs)
+    }
+
+    @Test
+    fun `la meme etiquette lue avec et sans espace ne donne qu une ligne`() {
+        val valeurs = RegexRuleEngine.extract("M 4821 ... M4821", formuleLettreChiffres)
+
+        assertEquals(listOf("M4821"), valeurs)
+    }
+
+    @Test
+    fun `sans parenthese, Tout garde toute la correspondance, espace compris`() {
+        assertEquals(listOf("M 4821"), RegexRuleEngine.extract("CARTE M 4821", """\bM\s*\d{4}\b"""))
+    }
+
+    @Test
+    fun `un groupe non capturant ne compte pas comme des parentheses a garder`() {
+        val valeurs = RegexRuleEngine.extract("M 4821 / P7305", """\b(?:M|P)\s*\d{4}\b""")
+
+        assertEquals(listOf("M 4821", "P7305"), valeurs)
+    }
+
+    @Test
+    fun `un groupe choisi garde son seul morceau, comme avant`() {
+        val texte = "CARTE M 4821 et CARTE M7305"
+
+        assertEquals(listOf("M"), RegexRuleEngine.extract(texte, formuleLettreChiffres, groupIndex = 1))
+        assertEquals(listOf("4821", "7305"), RegexRuleEngine.extract(texte, formuleLettreChiffres, groupIndex = 2))
+    }
+
+    @Test
+    fun `des parentheses imbriquees ne comptent qu une fois`() {
+        // Le groupe 1 contient les deux autres : lui seul est garde, sans rien doubler.
+        val valeurs = RegexRuleEngine.extract("M 4821 / M7305", """\b((M)\s*(\d{4}))\b""")
+
+        assertEquals(listOf("M 4821", "M7305"), valeurs)
+    }
+
+    @Test
+    fun `des groupes voisins apres un groupe imbrique sont gardes`() {
+        val valeurs = RegexRuleEngine.extract("REF AB-12 / 345", """((A)B)-(\d{2})\s*/\s*(\d{3})""")
+
+        assertEquals(listOf("AB12345"), valeurs)
+    }
+
+    @Test
+    fun `une partie facultative qui n a rien capture est sautee`() {
+        val valeurs = RegexRuleEngine.extract("4821 puis M7305", """\b(M)?\s*(\d{4})\b""")
+
+        assertEquals(listOf("4821", "M7305"), valeurs)
+    }
+
+    @Test
+    fun `une lecture dont aucune parenthese n a rien capture ne donne rien`() {
+        // Regle du projet : sur erreur, ne rien faire. Rien a garder, rien d'enregistre.
+        assertEquals(emptyList<String>(), RegexRuleEngine.extract("CARTE 4821", """\b(M|P)?\d{4}\b"""))
+    }
+
+    @Test
+    fun `des parentheses posees pour un ou ne gardent que leur contenu`() {
+        // Le revers accepte par l'utilisateur avec la decision 42 : un « ou » qui ne doit
+        // pas compter s'ecrit (?:...).
+        assertEquals(listOf("M"), RegexRuleEngine.extract("M4821", """\b(M|P)\d{4}\b"""))
+        assertEquals(listOf("M4821"), RegexRuleEngine.extract("M4821", """\b(?:M|P)\d{4}\b"""))
+    }
+
     @Test
     fun `une meme valeur lue deux fois dans l image ne cree qu une ligne`() {
         val valeurs = RegexRuleEngine.extract("BAT-0001 ... BAT-0001", "BAT-\\d{4}")

@@ -312,6 +312,20 @@ a pas été proposée. Ne remettre ni cadence ni mémoire de « Plus tard » san
 l'API de GitHub par ouverture, soixante par heure et par adresse sans compte
 (`plan-suivimat.md` § 0).
 
+### Une formule OCR garde ce qui est entre parenthèses
+
+Depuis la décision 42, « Tout » (le choix d'office de « Groupe capturé ») garde **ce qui
+est entre parenthèses, mis bout à bout** : `\b(M)\s*(\d{4})\b` enregistre « M4821 » que
+l'étiquette porte « M 4821 » ou « M4821 ». Sans parenthèses, toute la correspondance,
+comme avant ; « 1 », « 2 »… gardent un seul groupe. Seules les parenthèses les plus
+extérieures comptent, un groupe qui n'a rien capturé est sauté, et une lecture qui ne
+laisse rien à garder ne donne rien. Revers accepté par l'utilisateur : un « ou » entre
+parenthèses ne garde que son contenu, il s'écrit `(?:…)` pour ne pas compter. Tout vit
+dans `RegexRuleEngine.extract`, sur le chemin critique : pas de suspension, pas
+d'allocation au-delà d'un `StringBuilder` par correspondance. `RegexRuleEngineTest` et
+`ScanMemoryViewModelTest` le gardent. Le filtre des codes (QR, code-barres) n'est pas
+concerné : il valide la valeur entière.
+
 ### La vérification par consensus protège du bruit optique, pas la fonction Comparer
 
 En scan de dossier (OCR, QR Code, code-barres), une valeur n'est enregistrée qu'après avoir
@@ -414,7 +428,9 @@ des mouvements et export de l'inventaire et du journal** (décision 38, phase 15
 **plus aucune vibration sur une lecture sans effet** (décision 39). Depuis la 1.15
 (2026-12-02) : **chaque dossier retient son mode et sa formule, la caméra s'ouvre sans
 écran de choix** (décision 40, phase 16). Depuis la 1.16 (2026-12-02) : **la mise à
-jour se cherche à chaque ouverture** (décision 41, phase 17). Nombre
+jour se cherche à chaque ouverture** (décision 41, phase 17). Depuis la 1.17
+(2026-12-04) : **une formule OCR garde ce qui est entre parenthèses, mis bout à bout**
+(décision 42, phase 18). Nombre
 de tests et état de la chaîne : tableau du § 8 de `consignes/outils.md`, qui fait foi. **Piège de navigation** : une route fixe ne doit
 jamais correspondre au modèle d'une autre (`scan/new` ouvrait l'écran `scan/{mode}`,
 correctif 1.9) — `RoutesTest` le vérifie. Aucune coquille ne subsiste dans l'application.

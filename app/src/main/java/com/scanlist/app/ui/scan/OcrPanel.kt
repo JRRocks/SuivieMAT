@@ -218,7 +218,8 @@ fun CaptureToggleButton(
  * Edition de la formule, ouverte depuis la pastille.
  *
  * En OCR, la formule isole un fragment dans du texte libre, avec le choix du groupe
- * capture. En QR Code et code-barres, c'est un filtre de conformite : le code est deja
+ * capture : « Tout » garde ce qui est entre parentheses, mis bout a bout (decision 42),
+ * ou toute la correspondance si la formule n'en a pas. En QR Code et code-barres, c'est un filtre de conformite : le code est deja
  * une valeur delimitee, la formule le valide ou le rejette en totalite, sans groupe ni
  * armement. Chaque frappe s'applique tout de suite, comme avant ; en OCR elle desarme
  * la capture (decision 12).

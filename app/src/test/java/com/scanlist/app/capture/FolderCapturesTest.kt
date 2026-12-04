@@ -616,6 +616,64 @@ class FolderCapturesTest {
     }
 
     /**
+     * Attente sans ecran pose : rien ne fait tourner le fil principal a la place du test,
+     * c'est a lui de le faire, pour les coroutines du ViewModel.
+     */
+    private fun attendreHorsEcran(quoi: String, condition: () -> Boolean) {
+        val limite = System.currentTimeMillis() + 15_000
+        while (!condition()) {
+            if (System.currentTimeMillis() > limite) throw AssertionError("$quoi : rien apres 15 s")
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(5)
+        }
+    }
+
+    /**
+     * Decision 42 : une formule a parentheses enregistre le numero sans son espace. Les
+     * lectures passent par le vrai ecran de scan en OCR (la camera remplacee par le texte
+     * qu'elle aurait rendu), puis la fiche du dossier ne dessine que ce qui est en base.
+     */
+    @Test
+    fun `une formule a parentheses enregistre le numero sans espace, vu sur la fiche`() {
+        val lecture = ScanViewModel(
+            SavedStateHandle(mapOf(Routes.ARG_MODE to ScanMode.OCR.name)),
+            scans,
+            folders,
+            RegexRuleRepository(db.regexRuleDao()),
+            CompareRepository(db.comparisonDao(), db.folderDao(), db.scanItemDao(), folders),
+            tracking,
+            SettingsDataStore(context),
+            ScanFeedback(context),
+        )
+        attendreHorsEcran("ouverture du scan") { lecture.memoryReady.value }
+        lecture.setPattern("""\b(M)\s*(\d{4})\b""")
+        lecture.toggleCapture()
+        // Cinq lectures identiques : le consensus de l'OCR. Lettre separee, puis collee.
+        repeat(5) { lecture.onTextRecognized("CARTE N° M 4821") }
+        attendreHorsEcran("premiere capture") { lecture.folderId.value > 0 }
+        val id = lecture.folderId.value
+        attendreHorsEcran("premiere valeur") { runBlocking { db.scanItemDao().getValues(id) }.size == 1 }
+        repeat(5) { lecture.onTextRecognized("CARTE N° M7305") }
+        attendreHorsEcran("seconde valeur") { runBlocking { db.scanItemDao().getValues(id) }.size == 2 }
+
+        cadre()
+        afficher {
+            FolderActionsScreen(
+                onBack = {},
+                onConsult = {},
+                onExport = {},
+                onResume = {},
+                onTracking = {},
+                viewModel = FolderDetailViewModel(handle(id), folders, scans, tracking),
+                importViewModel = NameImportViewModel(handle(id), context, scans),
+            )
+        }
+        attendre("M4821")
+        attendre("M7305")
+        capturer("35-fiche-formule-a-parentheses")
+    }
+
+    /**
      * Attend le bandeau de la derniere lecture, horloge de Compose a l'arret : il
      * s'efface seul apres un delai, et l'attente ordinaire fait avancer ce delai d'un
      * trait — le bandeau disparaitrait avant d'etre vu. L'horloge reste a l'arret au

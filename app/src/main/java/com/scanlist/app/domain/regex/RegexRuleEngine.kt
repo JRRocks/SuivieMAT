@@ -99,9 +99,10 @@ object RegexRuleEngine {
     /**
      * Applique [regex] a [text] et renvoie les valeurs a enregistrer.
      *
-     * [groupIndex] a 0 renvoie la correspondance complete, sinon le n-ieme groupe
-     * capturant. Un groupe absent ou non capture pour une correspondance donnee fait
-     * ignorer cette correspondance, sans interrompre les suivantes.
+     * [groupIndex] a 0 (« Tout » a l'ecran) : ce qui est entre parentheses, mis bout a
+     * bout ([outerGroups], decision 42) ; sans parenthese, la correspondance complete.
+     * Sinon, le n-ieme groupe capturant seul. Une correspondance qui ne laisse rien a
+     * garder est ignoree, sans interrompre les suivantes.
      *
      * Le resultat est dedoublonne en conservant l'ordre de lecture : un meme code lu
      * deux fois dans la meme image ne cree pas deux lignes.
@@ -113,15 +114,39 @@ object RegexRuleEngine {
         var count = 0
         for (match in regex.findAll(text)) {
             if (++count > MAX_MATCHES_PER_FRAME) return emptyList()
-            val raw = if (groupIndex == 0) {
-                match.value
-            } else {
-                match.groupValues.getOrNull(groupIndex)
+            val raw = when {
+                groupIndex != 0 -> match.groupValues.getOrNull(groupIndex)
+                match.groups.size > 1 -> outerGroups(match)
+                else -> match.value
             } ?: continue
             val value = ScanValue.normalize(raw)
             if (value.isNotEmpty()) results.add(value)
         }
         return results.toList()
+    }
+
+    /**
+     * Les groupes de [match] mis bout a bout, dans l'ordre de la formule : c'est ainsi
+     * que l'utilisateur lit des parentheses, « ce qu'on garde » (decision 42).
+     * `\b(M)\s*(\d{4})\b` donne « M4821 » sur « M 4821 » comme sur « M4821 » : une
+     * correspondance etant toujours d'un seul tenant, c'est le seul moyen d'en retirer
+     * le milieu.
+     *
+     * Seuls les groupes les plus exterieurs comptent : un groupe imbrique commence avant
+     * la fin de celui qui le contient, et le recopier doublerait son texte. Un groupe qui
+     * n'a rien capture (branche d'un « ou », partie facultative) est saute.
+     */
+    private fun outerGroups(match: MatchResult): String {
+        val joined = StringBuilder()
+        // Fin (exclue) du dernier groupe garde, dans le texte lu.
+        var end = -1
+        for (index in 1 until match.groups.size) {
+            val group = match.groups[index] ?: continue
+            if (group.range.first < end) continue
+            joined.append(group.value)
+            end = group.range.last + 1
+        }
+        return joined.toString()
     }
 
     /** Variante tolerante : une formule invalide renvoie une liste vide. */
