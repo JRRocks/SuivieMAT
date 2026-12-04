@@ -3,7 +3,8 @@
 > **Fichier de mémoire longue durée.** Inventaire des technologies et librairies du projet.
 > À mettre à jour **à chaque ajout, suppression ou montée de version d'une dépendance**.
 >
-> Dernière mise à jour : 2026-12-02 — *Mise à jour cherchée à chaque ouverture : tests,
+> Dernière mise à jour : 2026-12-04 — *Parenthèses d'une formule OCR : tests et vérification
+> sur émulateur (§ 8) ; mise à jour cherchée à chaque ouverture : tests,
 > vérification sur émulateur et deux pièges (§ 6 bis, § 6 quater, § 8) ;
 > vérification du suivi sur émulateur, caméra et
 > veille lues sur le téléphone, rejeu sur un code plus ancien (§ 6 bis), tests du suivi,
@@ -635,6 +636,8 @@ préférences d'envoi, scan OCR (formule rechargée, bibliothèque, Regex Auto),
 
 | Vérification | Résultat | Date |
 |---|---|---|
+| Parenthèses d'une formule OCR, installation par-dessus la 1.16 sur émulateur (workflow `verif-suivi.yml`, exécution n° 13, **avant publication**) | ✅ 1.16 publiée installée avec ses données, 1.17 par-dessus, base en version 4, rien de perdu ; suivi, modes, formules retenues, Comparer ; onze constats sans écart sur la caméra et la veille. La lecture d'une étiquette ne s'y exerce pas (aucun texte dans l'image simulée) | 2026-12-04 |
+| `testDebugUnitTest` + `assembleOptimise` (session cloud), parenthèses d'une formule OCR mises bout à bout (décision 42) | ✅ **453 tests, 0 échec** (12 nouveaux : 10 du moteur, un de bout en bout par le vrai écran de scan, un rendu de la fiche), sans avertissement ; `versionName` 1.17 (`versionCode` 18) ; sept règles faussées exprès sont chacune refusées ; un test instable de la mémoire du scan réparé (une fois sur trois avant, huit sur huit après) | 2026-12-04 |
 | Mise à jour intégrée vers la 1.16, de bout en bout sur émulateur (workflow `verif-mise-a-jour.yml`, exécution n° 12, après publication) | ✅ release `v1.16` réelle proposée à une « version 0.1 » à l'ouverture, au retour et à la réouverture, téléchargée, installée par Android, version installée 1.16, « à jour » ensuite ; six requêtes à l'API pour six ouvertures ou recherches | 2026-12-02 |
 | CI GitHub, release de la 1.16 (exécution n° 22, commit `8085f94`, partie au push) | ✅ tests unitaires (Robolectric compris), APK optimisé déposé dans `release/`, **release `v1.16` publiée** avec `SuivieMAT-1.16-arm64-v8a.apk` (21,4 Mo) ; téléchargement relu depuis la session : taille et SHA-256 identiques à ceux de `release/` et de l'API ; même certificat de signature que la 1.15 publiée | 2026-12-02 |
 | Mise à jour cherchée à chaque ouverture, de bout en bout sur émulateur (workflows `verif-mise-a-jour.yml`, exécutions n° 7 à 11, et `verif-suivi.yml`, n° 11 et 12, **avant publication**) | ✅ n° 10, nouveau code en « version 0.1 » : release `v1.15` proposée à l'ouverture, plus rien en restant dans l'application après « Plus tard », de nouveau au retour depuis l'écran d'accueil et à la réouverture, puis téléchargée et installée. ❌ attendu pour la n° 11, le même parcours sur le code de la 1.15 : pas de proposition au retour. ✅ suivi n° 12 : 1.15 publiée puis 1.16 par-dessus, données gardées, onze constats sans écart. Les n° 7 et 8 étaient deux échecs de l'outil, réparés ; les n° 9 (mise à jour) et 11 (suivi) deux compilations tombées sur le dépôt de dépendances. Détail : `workflow.md` § 7 | 2026-12-02 |
