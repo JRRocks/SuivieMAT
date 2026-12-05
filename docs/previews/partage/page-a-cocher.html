@@ -68,91 +68,57 @@ button:focus-visible,textarea:focus-visible,.opt:focus-within{outline:3px solid 
 <header class="band head">
   <div class="wrap">
     <h1>Importer et partager entre téléphones</h1>
-    <p>Deuxième tour : quatre choix nés de tes précisions à Q9 et Q10. Touche une réponse par question, ajoute une précision si tu veux, puis copie le texte du bas et colle-le dans la conversation. Ma recommandation est déjà cochée.</p>
+    <p>Dernier tour : les écrans quand ça ne passe pas, puis ton feu vert pour coder. Touche une réponse par question, ajoute une précision si tu veux, puis copie le texte du bas et colle-le dans la conversation. Ma recommandation est déjà cochée.</p>
     <div class="done" aria-label="Déjà décidé">
       <div><b>Fonctionnement</b>Q1 un fichier .csv devient un nouveau dossier, avec ses noms · Q2 le dossier entier part · Q3 et Q5 si le nom existe, tu choisis : nouveau dossier ou fusion · Q6 le dernier mouvement gagne · Q4 et Q7 une comparaison se partage depuis Comparer, les verts s'additionnent</div>
-      <div><b>Premier tour</b>Q8 C, une icône dans l'en-tête de Dossiers et de Comparer · Q9 A, avec ta précision « Fusionner Import/export en 1 bouton qui se développe en choix » (Q12, Q13) · Q10 ni A ni B, « le QR Code est un système de liaison » (Q14, Q15) · Q11 oui, les fenêtres d'arrivée</div>
+      <div><b>Disposition</b>Q8 C, une icône dans l'en-tête de Dossiers et de Comparer · Q9 A et Q12 B, un bouton « Importer / exporter » sur la fiche, qui ouvre une feuille · Q13 A, l'icône « Exporter » de la comparaison ouvre deux choix · Q11 et Q15 oui, le partage pas à pas avec un seul code</div><div><b>Liaison</b>Q10 et Q14 A, le QR code relie les deux téléphones, le dossier passe par les services Google « Appareils à proximité », sans Internet</div>
     </div>
     <div class="legend"><span><i class="dash"></i>ce qui est nouveau</span><span>Écrans « Aujourd'hui » : rendus réels de la 1.18 ; données inventées</span></div>
   </div>
 </header>
 
 <main>
-<section class="band q" id="q12"><div class="wrap">
-  <h2>Q12 · Fiche du dossier : un bouton « Importer / exporter » qui se développe</h2>
-  <p class="why">Pourquoi : ta précision à Q9, <q>Fusionner Import/export en 1 bouton qui se développe en choix</q>. « Exporter en .csv », « Importer des noms » et le nouvel envoi à un téléphone deviennent un seul bouton ; « Consulter » prend toute la largeur. Fermé, il est pareil dans les trois cas.</p>
-  <div class="layout">
-    <div class="side">
-      <figure class="now"><figcaption><b>Aujourd'hui</b> · trois boutons séparés.</figcaption><img src="img/q12-maintenant.png" alt="Fiche du dossier de la 1.18" width="384" height="560"></figure>
-      <figure class="now"><figcaption><b>Proposé, fermé</b> · pour A, B et C.</figcaption><img src="img/q12-ferme.png" alt="Fiche avec le bouton Importer / exporter fermé" width="384" height="560" loading="lazy"></figure>
-    </div>
-    <div class="opts">
-      <label class="opt"><div class="opt-top"><input type="radio" name="q12" value="A" id="q12-A" checked><span class="letter">A</span><span class="name">Il se déplie sur place</span><span class="tag">recommandé</span></div><p>Les trois choix apparaissent sous le bouton, la liste descend ; un second appui les replie. C'est ce que dit « se développe ».</p><img src="img/q12-a.png" alt="Variante A, dépliée" width="384" height="660" loading="lazy"></label>
-      <label class="opt"><div class="opt-top"><input type="radio" name="q12" value="B" id="q12-B"><span class="letter">B</span><span class="name">Une feuille monte du bas</span></div><p>Comme la feuille d'import de l'onglet Dossiers (Q8 C) : chaque choix a sa ligne d'explication.</p><img src="img/q12-b.png" alt="Variante B, feuille" width="384" height="560" loading="lazy"></label>
-      <label class="opt"><div class="opt-top"><input type="radio" name="q12" value="C" id="q12-C"><span class="letter">C</span><span class="name">Un petit menu sous le bouton</span></div><p>Comme le menu des trois points : le plus compact, sans explication.</p><img src="img/q12-c.png" alt="Variante C, menu" width="384" height="560" loading="lazy"></label>
-    </div>
-  </div>
-  <label class="prec" for="q12-prec"><span>Précision (facultatif)</span><textarea id="q12-prec" rows="2" placeholder="Un autre nom pour le bouton, un choix à ajouter ou à retirer…"></textarea></label>
-</div></section>
-
-<section class="band q" id="q13"><div class="wrap">
-  <h2>Q13 · Comparaison : « Exporter » et « Envoyer » en une seule icône ?</h2>
-  <p class="why">Pourquoi : la même idée qu'à Q12, en haut d'une comparaison, où « Enregistrer » et « Exporter » sont déjà des icônes (Q9 A y ajoutait une icône de plus).</p>
-  <div class="layout">
-    <div class="side"><figure class="now"><figcaption><b>Aujourd'hui</b> · « Enregistrer », « Exporter », trois points.</figcaption><img src="img/q13-maintenant.png" alt="En-tête d'une comparaison de la 1.18" width="384" height="300" loading="lazy"></figure></div>
-    <div class="opts">
-      <label class="opt"><div class="opt-top"><input type="radio" name="q13" value="A" id="q13-A" checked><span class="letter">A</span><span class="name">L'icône « Exporter » se développe</span><span class="tag">recommandé</span></div><p>Elle ouvre deux choix : « Exporter en .csv » ou « Envoyer à un téléphone ». L'en-tête ne change pas.</p><img src="img/q13-a.png" alt="Variante A" width="384" height="300" loading="lazy"></label>
-      <label class="opt"><div class="opt-top"><input type="radio" name="q13" value="B" id="q13-B"><span class="letter">B</span><span class="name">Deux icônes</span></div><p>« Envoyer à un téléphone » a sa propre icône, comme dans Q9 A. Un appui de moins pour envoyer.</p><img src="img/q13-b.png" alt="Variante B" width="384" height="200" loading="lazy"></label>
-    </div>
-  </div>
-  <label class="prec" for="q13-prec"><span>Précision (facultatif)</span><textarea id="q13-prec" rows="2" placeholder="Un détail à changer…"></textarea></label>
-</div></section>
-
-<section class="band q" id="q14"><div class="wrap">
-  <h2>Q14 · Par où passe le dossier une fois le code lu ?</h2>
-  <p class="why">Pourquoi : ta précision à Q10, <q>le QR Code est un système de liaison, les fichiers ne sont pas écrits dans le QR code</q>. Le code ne fait que relier les deux téléphones ; le dossier passe ensuite par une liaison. Ce qui change pour toi : ce qu'il faut allumer, ce qu'Android demande, et quels téléphones peuvent partager.</p>
-  <div class="opts">
-    <label class="opt"><div class="opt-top"><input type="radio" name="q14" value="A" id="q14-A" checked><span class="letter">A</span><span class="name">De téléphone à téléphone, par les services Google</span><span class="tag">recommandé</span></div><p>Bluetooth puis Wi-Fi direct, sans réseau ni Internet : quelques secondes. Android demande une seule fois l'autorisation « Appareils à proximité ». Il faut les services Google sur les deux téléphones (le S25 les a) ; Bluetooth et Wi-Fi allumés.</p><img src="img/q14-a.png" alt="Autorisation Appareils à proximité" width="384" height="760" loading="lazy"></label>
-    <label class="opt"><div class="opt-top"><input type="radio" name="q14" value="B" id="q14-B"><span class="letter">B</span><span class="name">Par un Wi-Fi créé par le téléphone qui envoie</span></div><p>Sans les services Google. Android demande à chaque partage de confirmer la connexion ; certains téléphones ou réglages d'entreprise bloquent ce Wi-Fi. Plus long à construire.</p><img src="img/q14-b.png" alt="Confirmation de connexion Wi-Fi" width="384" height="760" loading="lazy"></label>
-    <label class="opt"><div class="opt-top"><input type="radio" name="q14" value="C" id="q14-C"><span class="letter">C</span><span class="name">Par le Wi-Fi du magasin</span></div><p>Rien à autoriser, mais les deux téléphones doivent être sur le même Wi-Fi, et beaucoup de Wi-Fi d'entreprise empêchent deux appareils de se parler.</p><img src="img/q14-c.png" alt="Avertissement Wi-Fi" width="384" height="560" loading="lazy"></label>
-    <label class="opt"><div class="opt-top"><input type="radio" name="q14" value="D" id="q14-D"><span class="letter">D</span><span class="name">Par Internet</span></div><p>Le code porterait un lien de téléchargement. Il faudrait un serveur, que l'application n'a pas : hors périmètre aujourd'hui (pas de compte, pas de nuage).</p></label>
-  </div>
-  <p class="note">Allure des fenêtres d'Android approchée : chaque marque de téléphone les dessine un peu autrement.</p>
-  <label class="prec" for="q14-prec"><span>Précision (facultatif)</span><textarea id="q14-prec" rows="2" placeholder="Les téléphones des magasiniers ont-ils les services Google ?"></textarea></label>
-</div></section>
-
-<section class="band q" id="q15"><div class="wrap">
-  <h2>Q15 · Le partage pas à pas, avec un seul code</h2>
-  <p class="why">Pourquoi : un seul QR code, lu une fois ; ensuite les téléphones se parlent. Remplace l'écran 1 de Q11, où les codes défilaient ; les fenêtres d'arrivée 2 à 5, que tu as validées, ne changent pas. Une seule proposition.</p>
+<section class="band q" id="q16"><div class="wrap">
+  <h2>Q16 · Quand ça ne passe pas</h2>
+  <p class="why">Pourquoi : quatre écrans que les aperçus ne montraient pas encore. Même disposition que l'écran « caméra refusée » de l'appli : une icône, une phrase, un bouton. Une seule proposition.</p>
   <div class="parts">
-    <figure class="part"><figcaption><b>1 · Celui qui envoie.</b> Un seul code, peu dense, et l'attente de l'autre téléphone.</figcaption><img src="img/q15-1-envoi.png" alt="Écran Envoyer à un téléphone, en attente" width="384" height="760" loading="lazy"></figure>
-    <figure class="part"><figcaption><b>2 · Relié.</b> Le code laisse place à l'avancement, puis « Envoyé ».</figcaption><img src="img/q15-2-envoi-en-cours.png" alt="Écran Envoyer à un téléphone, envoi en cours" width="384" height="760" loading="lazy"></figure>
-    <figure class="part"><figcaption><b>3 · Celui qui reçoit.</b> L'icône de Dossiers (Q8 C) ; « Autre téléphone » lit désormais un seul code.</figcaption><img src="img/q15-3-feuille.png" alt="Feuille Importer un dossier" width="384" height="560" loading="lazy"></figure>
-    <figure class="part"><figcaption><b>4 · La lecture.</b> Dès que le code est lu, la liaison s'établit seule.</figcaption><img src="img/q15-4-reception.png" alt="Écran Recevoir, visée" width="384" height="760" loading="lazy"></figure>
-    <figure class="part"><figcaption><b>5 · La réception.</b> Le nom du dossier et l'avancement ; ensuite le résumé avant d'écrire.</figcaption><img src="img/q15-5-reception-en-cours.png" alt="Écran Recevoir, réception en cours" width="384" height="760" loading="lazy"></figure>
+    <figure class="part"><figcaption><b>1 · Autorisation refusée.</b> Refusée pour de bon, le bouton devient « Ouvrir les réglages », comme pour la caméra.</figcaption><img src="img/q16-1-autorisation.png" alt="Autorisation Appareils à proximité refusée" width="384" height="560" loading="lazy"></figure>
+    <figure class="part"><figcaption><b>2 · Bluetooth ou Wi-Fi éteint.</b> Seulement si Android ne les allume pas tout seul.</figcaption><img src="img/q16-2-radios.png" alt="Bluetooth ou Wi-Fi éteint" width="384" height="560" loading="lazy"></figure>
+    <figure class="part"><figcaption><b>3 · Liaison coupée.</b> Téléphones trop éloignés ou partage annulé : rien n'est écrit, on recommence.</figcaption><img src="img/q16-3-coupee.png" alt="Liaison coupée" width="384" height="560" loading="lazy"></figure>
+    <figure class="part"><figcaption><b>4 · Versions différentes.</b> Un téléphone resté sur une ancienne version de SuivieMAT.</figcaption><img src="img/q16-4-versions.png" alt="Versions différentes" width="384" height="560" loading="lazy"></figure>
   </div>
   <div class="opts">
-    <label class="opt"><div class="opt-top"><input type="radio" name="q15" value="oui" id="q15-oui" checked><span class="name">Oui, tel quel</span><span class="tag">recommandé</span></div><p>Ces cinq écrans seront codés comme montrés, avec la liaison choisie à Q14.</p></label>
-    <label class="opt"><div class="opt-top"><input type="radio" name="q15" value="à revoir" id="q15-revoir"><span class="name">À revoir</span></div><p>Dis dans la précision quel écran (1 à 5) et ce qui change.</p></label>
+    <label class="opt"><div class="opt-top"><input type="radio" name="q16" value="oui" id="q16-oui" checked><span class="name">Oui, tel quel</span><span class="tag">recommandé</span></div><p>Ces quatre écrans seront codés comme montrés.</p></label>
+    <label class="opt"><div class="opt-top"><input type="radio" name="q16" value="à revoir" id="q16-revoir"><span class="name">À revoir</span></div><p>Dis dans la précision quel écran (1 à 4) et ce qui change.</p></label>
   </div>
-  <label class="prec" for="q15-prec"><span>Précision (facultatif)</span><textarea id="q15-prec" rows="2" placeholder="Exemple : 2, ne pas montrer « Ce qui part »"></textarea></label>
+  <label class="prec" for="q16-prec"><span>Précision (facultatif)</span><textarea id="q16-prec" rows="2" placeholder="Exemple : 4, ajouter « Rechercher une mise à jour »"></textarea></label>
+</div></section>
+
+<section class="band q" id="q17"><div class="wrap">
+  <h2>Q17 · Je commence ?</h2>
+  <p class="why">Pourquoi : tout est décidé. Le plan tient en douze tâches, livrées ensemble dans la version 1.19 : lire un .csv comme un dossier, le format d'échange, la fusion, l'écriture de l'arrivée, la liaison, puis les écrans validés, chacun rendu et placé à côté de son aperçu avant la livraison. La liaison elle-même ne pourra s'essayer que sur deux téléphones Android avec les services Google : le tien et un second.</p>
+  <div class="opts">
+    <label class="opt"><div class="opt-top"><input type="radio" name="q17" value="go" id="q17-go" checked><span class="name">Oui, commence la 1.19</span><span class="tag">recommandé</span></div><p>Je code, je teste, je livre l'APK avec ce qu'il te restera à essayer.</p></label>
+    <label class="opt"><div class="opt-top"><input type="radio" name="q17" value="pas encore" id="q17-attente"><span class="name">Pas encore</span></div><p>Dis dans la précision ce qui doit changer avant.</p></label>
+  </div>
+  <label class="prec" for="q17-prec"><span>Précision (facultatif)</span><textarea id="q17-prec" rows="2" placeholder="Un ordre différent, une partie à livrer d'abord…"></textarea></label>
 </div></section>
 
 <section class="band q" id="reponse"><div class="wrap">
   <h2>Ta réponse</h2>
-  <p class="why">Copie ce texte et colle-le dans la conversation. Une ligne écrite à la main marche aussi : « Q12 A, Q13 A, Q14 A, Q15 oui ».</p>
-  <textarea id="out" rows="4" readonly aria-label="Texte à copier">Q12 A, Q13 A, Q14 A, Q15 oui</textarea>
+  <p class="why">Copie ce texte et colle-le dans la conversation. Une ligne écrite à la main marche aussi : « Q16 oui, Q17 go ».</p>
+  <textarea id="out" rows="4" readonly aria-label="Texte à copier">Q16 oui, Q17 go</textarea>
   <div class="actions"><button type="button" class="primary" id="copy">Copier le texte</button><button type="button" class="secondary" id="reco">Tout recommandé</button><span id="flash" role="status"></span></div>
 </div></section>
 </main>
 
-<div class="bar"><span id="bartext">Q12 A, Q13 A, Q14 A, Q15 oui</span><button type="button" id="copy2">Copier</button></div>
+<div class="bar"><span id="bartext">Q16 oui, Q17 go</span><button type="button" id="copy2">Copier</button></div>
 
 <script>
 {
-  const QS = ['q12', 'q13', 'q14', 'q15'];
-  const REC = { q12: 'A', q13: 'A', q14: 'A', q15: 'oui' };
-  const KEY = 'suiviemat-partage-qr-2';
+  const QS = ['q16', 'q17'];
+  const REC = { q16: 'oui', q17: 'go' };
+  const KEY = 'suiviemat-partage-qr-3';
   const out = document.getElementById('out');
   const bar = document.getElementById('bartext');
   const flash = document.getElementById('flash');

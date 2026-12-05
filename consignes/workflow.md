@@ -605,35 +605,38 @@ Pastille du mode ─► menu des quatre modes ─► Routes.scanAgain ─► le 
 | Pastille et menu | `ui/scan/ModeChip.kt` (`ModeLine`), logée dans `ScanListScaffold(subtitleContent = …)` |
 | Navigation | `Routes.scanAgain`, `ScanListNavHost` (`onReopen`) ; `FolderResumeModeScreen` et `TrackingModeScreen` sont supprimés |
 
-## 4 quater. Import et partage par QR code (décisions 44 et 45) — plan, rien n'est codé
+## 4 quater. Import et partage par QR code (décisions 44 à 46) — plan, rien n'est codé
 
-> Écrit le 2026-12-05 à la fin du cadrage, revu le même jour après la décision 45 (le QR
-> code ne fait que relier les téléphones). T1, T2, T4 et T5 ne dépendent d'aucune
-> question ouverte ; T3, T6 et T8 à T10 attendent Q12 à Q15. **Le code commence sur le
-> feu vert de l'utilisateur**, pas avant. Quand la phase sera livrée, ce plan devient la
-> description de ce qui est construit, comme le § 4 ter.
+> Écrit le 2026-12-05 à la fin du cadrage, revu le même jour après les décisions 45 et
+> 46. Plus rien n'est ouvert, sauf Q16 (les écrans d'échec, T11). **Le code commence
+> sur le feu vert de l'utilisateur** (Q17), pas avant. Quand la phase sera livrée, ce
+> plan devient la description de ce qui est construit, comme le § 4 ter.
 
-**Ce que l'utilisateur verra** (décisions 44 et 45) : dans Dossiers, une icône de
-l'en-tête ouvre « Fichier .csv » ou « Autre téléphone » (de même dans Comparer) ; un
-fichier .csv devient un dossier, avec ses noms. Sur la fiche d'un dossier, ou depuis
-une comparaison, le téléphone qui envoie affiche **un seul** QR code ; l'autre le lit,
-les deux téléphones se relient, le dossier passe, puis l'autre téléphone montre un
-résumé et crée le dossier (ou la comparaison), ou fusionne si le nom existe déjà et
-que l'utilisateur le choisit.
+**Ce que l'utilisateur verra** (décisions 44 à 46). Dans Dossiers comme dans Comparer,
+une icône de l'en-tête ouvre une feuille : « Fichier .csv » ou « Autre téléphone ». Un
+fichier .csv devient un dossier, avec ses noms. Sur la fiche d'un dossier, « Importer /
+exporter » ouvre une feuille : « Exporter en .csv », « Envoyer à un téléphone »,
+« Importer des noms » ; sur une comparaison, l'icône « Exporter » ouvre « Exporter en
+.csv » ou « Envoyer à un téléphone ». Le téléphone qui envoie affiche **un seul** QR
+code ; l'autre le lit, les deux se relient par les services Google « Appareils à
+proximité » (Bluetooth puis Wi-Fi direct, sans Internet), le dossier passe, puis
+l'autre téléphone montre un résumé et crée le dossier (ou la comparaison), ou fusionne
+si le nom existe déjà et que l'utilisateur le choisit.
 
 | Tâche | Ce qu'elle fait | Critère qu'il peut observer |
 |---|---|---|
 | T1 | Lire un .csv comme un dossier (sans écran) : l'export de l'appli (`valeur;nom;mode;symbologie;date_scan`), l'inventaire (`valeur;etat;nom;date`) et une simple liste (numéros en première colonne) ; encodages de `CsvText`, classeur refusé avec un message | Un export de la 1.18 réimporté redonne les mêmes numéros et les mêmes noms |
 | T2 | Créer le dossier : nom du fichier sans `.csv` (« (2) » s'il existe), numéros normalisés à l'écriture, noms écrits avec leur ligne de journal (origine `IMPORT`) dans la même transaction, comme « Importer des noms » | Le dossier importé montre ses noms, et son Suivi les montre perçus |
-| T3 | Format d'échange : le dossier entier (ou la comparaison) en un bloc d'octets versionné et compressé, avec son empreinte ; il part par la liaison, plus par les codes — **la liaison attend Q14** | Tests : aller-retour sur 1, 300, 1 000 et 3 000 numéros, bloc faussé refusé |
+| T3 | Format d'échange : le dossier entier (numéros, noms, journal, mode et formules) ou la comparaison (liste, rouges et verts, formule), en un bloc versionné, compressé, avec son empreinte | Tests : aller-retour sur 1, 300, 1 000 et 3 000 numéros, bloc faussé refusé, version inconnue refusée |
 | T4 | Fusion, en Kotlin pur et testée sans Android. Dossier : numéros nouveaux ajoutés ; journaux réunis sans doublon (même numéro, même sens, même nom, même instant) ; chaque article suit son mouvement le plus récent ; un résumé avant d'écrire (numéros nouveaux, mouvements ajoutés, articles qui changent de main). Comparaison : vert d'un côté, vert à l'arrivée | Tests, dont des règles faussées exprès qui doivent échouer |
 | T5 | Écrire l'arrivée en une transaction : nouveau dossier, ou fusion ; le journal ne fait que s'allonger (aucune mise à jour ni suppression) ; un nom ne change qu'avec le mouvement reçu qui le change | Tests sur une base en mémoire (Robolectric) |
-| T6 | La liaison (**Q14**) : un QR code qui ne porte que de quoi relier les deux téléphones (un jeton tiré au hasard, valable pour ce seul partage), puis le transfert, son avancement et ses échecs (téléphone éloigné, annulation) ; bibliothèque ZXing `core` (Apache 2.0) pour dessiner le code, ML Kit pour le lire | Le code se relit (décodeur ZXing en test JVM) ; le transfert se teste sur deux téléphones |
-| T7 | Icône de l'en-tête et feuille « Importer un dossier » dans Dossiers et Comparer (Q8 C, validé) | Rendu Robolectric à côté de l'aperçu validé |
-| T8 | Le bouton « Importer / exporter » de la fiche (**Q12**) et l'icône de la comparaison (**Q13**) | Idem |
-| T9 | Écran qui envoie : un seul code, l'attente, l'avancement, « Envoyé » ; écran au plus clair et sans veille tant qu'il montre le code (**Q15**) | Idem |
-| T10 | Écran qui reçoit (caméra, liaison, avancement) (**Q15**) et fenêtres d'arrivée (Q11, validées) | Idem |
-| T11 | Version 1.19, tests, `assembleOptimise`, publication par la CI, recette | La mise à jour proposée à l'ouverture |
+| T6 | La liaison : bibliothèque `play-services-nearby` (dernière version vue : 19.5.1, à figer dans `outils.md`) ; le QR code (dessiné par ZXing `core`, dernière version vue : 3.5.4) ne porte qu'un jeton tiré au hasard pour ce seul partage ; le téléphone qui envoie n'accepte que celui qui présente ce jeton ; transfert avec avancement ; autorisations « Appareils à proximité » (et la position sur Android 12 et avant, ce qu'exige Google) | Le code se relit (décodeur ZXing en test JVM) ; la liaison ne se voit que sur deux téléphones |
+| T7 | Icône de l'en-tête et feuille « Importer un dossier » dans Dossiers et Comparer (Q8 C) | Rendu Robolectric à côté de l'aperçu validé |
+| T8 | Le bouton « Importer / exporter » et sa feuille sur la fiche (Q12 B) ; l'icône « Exporter » de la comparaison et ses deux choix (Q13 A) | Idem |
+| T9 | Écran qui envoie : un seul code, l'attente, l'avancement, « Envoyé » ; écran au plus clair et sans veille tant qu'il montre le code (Q15) | Idem |
+| T10 | Écran qui reçoit (caméra, liaison, avancement) (Q15) et fenêtres d'arrivée (Q11) ; un code qui n'est pas un partage SuivieMAT ne fait rien (décision 7) | Idem |
+| T11 | Écrans d'échec : autorisation refusée (comme la caméra refusée), Bluetooth ou Wi-Fi éteint, liaison coupée (rien n'est écrit), versions différentes — **attend Q16** | Idem |
+| T12 | Version 1.19 : tests, `assembleOptimise`, publication par la CI, `CLAUDE.md` et `outils.md` à jour (la liaison entre téléphones, deuxième connexion de l'application), recette | La mise à jour proposée à l'ouverture |
 
 **Choix du développeur, à revoir s'il le demande** : un fichier sans colonne `mode`
 donne un dossier en Code 2D, que la pastille change (pas de migration de la base) ;
@@ -642,10 +645,12 @@ téléphone est ignoré et compté dans le résumé ; un nom posé avant la 1.14
 de journal, part tel quel, sans mouvement inventé ; le jeton du QR code ne sert qu'à
 un partage et n'est jamais gardé.
 
-**Ce que seul le téléphone montrera** (à la recette, avec deux téléphones en 1.19) :
-la lecture du code d'un écran à l'autre, la liaison elle-même (autorisation, distance,
-durée), et un dossier, une comparaison et une fusion passés de bout en bout.
-L'émulateur n'a ni Bluetooth ni Wi-Fi direct.
+**Ce que seul le téléphone montrera** (à la recette, avec **deux** téléphones Android
+en 1.19, services Google compris) : la lecture du code d'un écran à l'autre,
+l'autorisation « Appareils à proximité », la liaison elle-même (distance, durée,
+coupure), et un dossier, une comparaison et une fusion passés de bout en bout.
+L'émulateur n'a ni Bluetooth ni Wi-Fi direct : tout ce qui précède la liaison et tout
+ce qui la suit se vérifie avant, sur la JVM et en rendu d'écran.
 
 ## 5. Format CSV
 
@@ -750,7 +755,7 @@ UTF-8 seulement (constat C2 de `plan-suivimat.md`, toujours ouvert).
 | 18 | **Formule OCR : ce que gardent les parenthèses** | Lire une étiquette « lettre, espace, chiffres » et une étiquette collée avec une seule formule, et enregistrer le numéro sans espace | ✅ Fait (1.17, 2026-12-04). Vérifié par les tests et sur émulateur avant publication ; reste la recette R23, la lecture réelle sur le téléphone |
 | 19 | **Regex Auto : plusieurs exemples, une formule** | Des exemples écrits avec et sans séparateur, ou de formats différents, donnent une formule commune au lieu du refus « pas le même format » | 🔄 Trois questions posées le 2026-12-05 sur aperçu (`docs/previews/regex-auto/`), **toujours sans réponse** : à reposer telles quelles — Q1 ce que garde la formule (A sans l'espace, recommandé / B tel que lu), Q2 des formats différents (A une formule pour tous, recommandé / B garder le refus), Q3 la ligne « Enregistre » (oui, recommandé / non). Aucun code |
 | 20 | **Nouveau logo, simple, en SVG** | Remplacer l'image détaillée du logo (rayonnage, cartons, presse-papiers) par un dessin simple, vectoriel, aux couleurs de l'appli | ✅ Fait (1.18, 2026-12-05) : E « Liste au vert », dessin bleu sur fond clair (décision 43). Vérifié par les tests et par le rendu d'Android (Robolectric), à côté de l'aperçu validé ; reste la recette R24, l'écran d'accueil du S25 |
-| 21 | **Import dans Dossiers et partage par QR code** (décisions 44 et 45) | Un fichier .csv crée un dossier depuis l'onglet Dossiers ; un QR code relie deux téléphones, qui se passent un dossier, ou une comparaison depuis Comparer ; au choix, nouveau dossier ou fusion si le nom existe | 🔄 Fonctionnement décidé (Q1 à Q7, décision 44) ; premier tour de la disposition répondu (Q8 à Q11, décision 45). **Deuxième tour en attente** : Q12 à Q15 posées le 2026-12-05 sur la même page à cocher <https://claude.ai/artifact/4itiZWSid7uTQN8tFyoxxT> (version 2), **toujours sans réponse** : à reposer telles quelles — Q12 forme du bouton « Importer / exporter » de la fiche (A se déplie sur place, recommandé ; B feuille ; C menu), Q13 « Exporter » et « Envoyer » en une icône sur la comparaison (A oui, recommandé ; B deux icônes), Q14 la liaison (A services Google « Appareils à proximité », recommandé ; B Wi-Fi créé par le téléphone qui envoie ; C Wi-Fi du magasin ; D Internet, hors périmètre), Q15 le partage pas à pas avec un seul code (oui, ou à revoir). Plan au § 4 quater. Aucun code |
+| 21 | **Import dans Dossiers et partage par QR code** (décisions 44 à 46) | Un fichier .csv crée un dossier depuis l'onglet Dossiers ; un QR code relie deux téléphones (services Google « Appareils à proximité »), qui se passent un dossier, ou une comparaison depuis Comparer ; au choix, nouveau dossier ou fusion si le nom existe | 🔄 Fonctionnement et disposition décidés (décisions 44 à 46). **En attente**, posés le 2026-12-05 sur la page à cocher <https://claude.ai/artifact/4itiZWSid7uTQN8tFyoxxT> (version 3), **sans réponse** : Q16, les quatre écrans d'échec (autorisation refusée, Bluetooth ou Wi-Fi éteint, liaison coupée, versions différentes ; oui ou à revoir), et Q17, le feu vert sur le plan du § 4 quater (douze tâches, livrées ensemble en 1.19). Aucun code |
 
 ## 6 bis. Recette sur le téléphone
 
@@ -791,6 +796,7 @@ de livraison n'en cite que trois, les plus risqués.
 
 | Date | Évolution | Fichiers de consignes impactés |
 |---|---|---|
+| 2026-12-05 | **Import et partage : deuxième tour répondu, plan arrêté, feu vert demandé.** *Entrée écrite par Claude (session cloud).* **Sa réponse** au deuxième tour, recopiée dans la décision 46 : « Q12 B, Q13 A, Q14 A, Q15 oui » — la fiche reçoit un bouton « Importer / exporter » qui ouvre une feuille, l'icône « Exporter » de la comparaison ouvre deux choix, la liaison passe par les services Google « Appareils à proximité ». Plan du § 4 quater arrêté : douze tâches, une seule livraison (1.19). Bibliothèques repérées, non ajoutées : `play-services-nearby` 19.5.1, ZXing `core` 3.5.4. **Troisième tour** sur la même page (version 3) : Q16, les quatre écrans d'échec que les aperçus ne montraient pas encore (images `docs/previews/partage/img/q16-…`, même disposition que l'écran « caméra refusée »), et Q17, le feu vert. Contrôle « dépôt public » fait avant le commit. **Prochaine étape** : sa réponse ; sur son feu vert, T1. | `contexte.md`, `workflow.md` |
 | 2026-12-05 | **Import et partage : premier tour de la disposition répondu, deuxième tour posé, aucun code.** *Entrée écrite par Claude (session cloud).* **Sa réponse** au premier tour (Q8 à Q11), recopiée dans la décision 45 : Q8 C (icône dans l'en-tête), Q9 A avec la précision « Fusionner Import/export en 1 bouton qui se développe en choix », Q10 « Ni A, Ni B, le QR Code est un système de liaison, les fichiers ne sont pas écrite dans le QR code », Q11 oui. La précision de Q10 change l'architecture prévue : un seul QR code, qui relie, et une liaison entre les téléphones — ce qui touche aussi la règle « le réseau ne sert qu'à la mise à jour » (décision 34), à réécrire avec lui selon Q14. **Deuxième tour** sur la même page (version 2, même adresse) : Q12 forme du bouton « Importer / exporter » de la fiche, Q13 une icône ou deux sur la comparaison, Q14 la liaison (services Google « Appareils à proximité », Wi-Fi créé par le téléphone, Wi-Fi du magasin, ou Internet), Q15 le partage pas à pas avec un seul code ; images `docs/previews/partage/img/q12-…` à `q15-…`, sans texte coupé, page vérifiée à 400, 720 et 1 280 px. Plan du § 4 quater revu en conséquence (T3 et T6). Contrôle « dépôt public » fait avant le commit. **Prochaine étape** : ses réponses à Q12 à Q15, puis son feu vert sur le plan. | `contexte.md`, `workflow.md` |
 | 2026-12-05 | **Import dans Dossiers et partage par QR code : fonctionnement décidé, disposition des écrans en questions, aucun code.** *Entrée écrite par Claude (session cloud).* Demandé par l'utilisateur : « Permet l'import de dossier depuis "Dossiers" en plus de "Comparer". Permet un partage rapide entre 2 téléphone ayant l'application. Par QR code toute procédure via l'application ». **Ses réponses Q1 à Q7** (outil de questions, en deux fois, la seconde née de ses réponses « Choix » et « Si partage depuis "Comparer" ») : décision 44. **Aperçus** : les écrans d'aujourd'hui rendus par Robolectric (test temporaire, retiré avant le commit : `docs/previews/partage/actuel-*.png`), les propositions dessinées par-dessus à la vraie largeur (384 dp, police 115 %), aucun texte coupé (contrôle automatique) ; quatre planches `docs/previews/partage/q8-importer-recevoir.png` à `q11-recevoir.png`, envoyées en image. L'outil de questions a été interrompu par un redémarrage de la session ; l'utilisateur a demandé ensuite : « Refait moi la présentation visuel avec question sur HTML comme les consignes dans https://github.com/JRRocks/Library ». Fait selon `cadrage` § 2 (Library au commit `1eed783`, le même que la copie installée) : page privée à cocher <https://claude.ai/artifact/4itiZWSid7uTQN8tFyoxxT>, recommandation cochée d'avance, une image par choix, une précision libre par question, « Tout recommandé », texte à copier ; source dans `docs/previews/partage/page-a-cocher.html`. Vérifiée à 400, 720 et 1 280 px : aucun débordement, aucune erreur de script, le texte suit les choix. Contrôle « dépôt public » fait avant le commit (données inventées seulement). **En attente** : ses réponses à Q8 à Q11 (§ 6, ligne 21). **Prochaine étape** : ses réponses, puis son feu vert sur le plan du § 4 quater (onze tâches ; la première, T1, lire un .csv comme un dossier). | `contexte.md`, `workflow.md` |
 | 2026-12-05 | **Version 1.18 publiée, puis contrôlée après publication.** *Entrée écrite par Claude (session cloud).* CI, exécution n° 24 (commit `26dda4a`, partie d'elle-même au push) : tests unitaires, APK optimisé déposé dans `release/` (`64bc39b`), **release `v1.18` publiée** avec `SuivieMAT-1.18-arm64-v8a.apk` (21,4 Mo). Relu depuis la session par le lien public : même taille et même SHA-256 (`99b0f6cd…`) que le fichier de `release/` et que l'annonce de l'API ; `aapt2` lit `versionCode` 19, `versionName` 1.18, et une icône adaptative à calques vectoriels sur fond `#E6EAF4`. **Mise à jour intégrée vérifiée sur la release réelle** (`verif-mise-a-jour.yml`, exécution n° 14, émulateur Android 14) : une « version 0.1 » se voit proposer la 1.18 à l'ouverture, au retour et à la réouverture, la télécharge, Android l'installe, version installée 1.18. Première tentative morte à la compilation, avant tout essai : le dépôt de dépendances n'a pas servi le plugin KSP à cette machine (piège connu, `outils.md` § 6 bis) ; relancée une fois, elle réussit. **Reste à faire par l'utilisateur, sur le Galaxy S25** : installer la 1.18 par la mise à jour proposée et regarder le logo sur l'écran d'accueil (R24). | `outils.md`, `workflow.md` |
