@@ -979,6 +979,8 @@ def partage():
     adb("shell", "content", "call", "--uri", "content://media", "--method", "scan_file",
         "--arg", f"/sdcard/Download/{FICHIER_DOSSIER}", check=False)
 
+    # L'application reste sur l'ecran de scan de l'etape precedente : on la relance a neuf.
+    adb("shell", "am", "force-stop", APP)
     launch()
     tap("Dossiers")
     tap_description("Importer")
