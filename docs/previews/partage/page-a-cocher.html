@@ -1,0 +1,197 @@
+<title>Partage QR SuivieMAT</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Source+Code+Pro:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE work : un bon de choix, sobre, pour décider vite au téléphone
+   IDEA la fiche de choix de l'application elle-même : en-tête bleu de SuivieMAT, cartes cochées
+   PICTURE les écrans du téléphone, grands, dans chaque choix
+   COLOUR fond nuit #0F1422 / clair #F2F4F9, encre, bleu de l'en-tête, vert « recommandé », jaune des nouveautés
+   TYPE Source Sans 3 (la police de l'appli) + Source Code Pro pour le texte à copier
+   LAYOUT téléphone : une colonne, barre de réponse en bas ; ordinateur : aujourd'hui à gauche, choix en colonnes */
+:root{color-scheme:light dark;--bg:light-dark(#F2F4F9,#0F1422);--surface:light-dark(#FFFFFF,#171D2E);--ink:light-dark(#121A2E,#E6EAF4);--muted:light-dark(#4A5470,#A9B3CC);--line:light-dark(#DCE1EC,#2C3550);--primary:light-dark(#22386F,#AFC2F5);--onprimary:light-dark(#FFFFFF,#10224D);--head:light-dark(#22386F,#1C2C5A);--headink:#FFFFFF;--headmuted:light-dark(#C9D3EE,#B9C5E6);--rec:#1F6F3C;--new:#F2C14E;--chosen:light-dark(#E1E7F5,#22325E)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+.band{padding-block:clamp(24px,4vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.head{background:var(--head);color:var(--headink);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 2.4rem)}
+h1{font-weight:700;font-size:clamp(32px,6vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px}
+.head p{margin:0;max-width:62ch;color:var(--headmuted);font-size:17px}
+.done{margin-top:18px;display:grid;gap:6px;max-width:80ch}
+.done div{color:var(--headink);font-size:15px}
+.done b{font-weight:600;color:var(--headmuted);margin-right:6px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:18px;font-size:15px;color:var(--headmuted)}
+.dash{display:inline-block;width:26px;height:14px;border:2px dashed var(--new);border-radius:5px;vertical-align:-2px;margin-right:6px}
+.q{border-top:1px solid var(--line)}
+.q h2{font-size:clamp(24px,4vw,32px);line-height:1.1;letter-spacing:-.01em;margin:0 0 8px}
+.why{margin:0 0 18px;color:var(--muted);max-width:75ch}
+.layout{display:grid;gap:20px}
+.now{margin:0}
+.now figcaption,.part figcaption{font-size:15px;color:var(--muted);margin-bottom:8px}
+.now figcaption b,.part figcaption b{color:var(--ink);font-weight:600}
+img{display:block;width:100%;max-width:384px;height:auto;border-radius:12px}
+.opts{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));align-items:start}
+.opt{display:block;background:var(--surface);border:2px solid var(--line);border-radius:18px;padding:14px;cursor:pointer}
+.opt:has(input:checked){border-color:var(--primary);background:var(--chosen)}
+.opt-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.opt input{width:22px;height:22px;margin:0;accent-color:var(--primary);flex:none}
+.letter{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;padding:0 8px;border-radius:15px;background:var(--ink);color:var(--bg);font-weight:700}
+.name{font-weight:700;font-size:18px;line-height:1.25;flex:1 1 140px}
+.tag{background:var(--rec);color:#fff;font-weight:600;font-size:13px;padding:2px 9px;border-radius:10px;white-space:nowrap}
+.opt p{margin:8px 0 12px;color:var(--muted)}
+.prec{display:block;margin-top:16px;max-width:760px}
+.prec span{display:block;font-weight:600;margin-bottom:6px}
+textarea{width:100%;font:16px/1.45 "Source Sans 3",system-ui,sans-serif;color:var(--ink);background:var(--surface);border:1px solid var(--muted);border-radius:12px;padding:10px 12px;resize:vertical}
+.note{margin:14px 0 0;color:var(--muted);font-size:15px;max-width:75ch}
+.parts{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-items:start;margin-bottom:18px}
+.part{margin:0;background:var(--surface);border-radius:18px;padding:14px}
+.part figcaption{margin-bottom:10px}
+#reponse h2{font-size:clamp(24px,4vw,32px);margin:0 0 8px}
+#out{font:500 15px/1.5 "Source Code Pro",ui-monospace,monospace;min-height:96px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+button{font:600 16px/1 "Source Sans 3",system-ui,sans-serif;border-radius:16px;padding:0 18px;min-height:48px;border:0;cursor:pointer}
+.primary{background:var(--primary);color:var(--onprimary)}
+.secondary{background:var(--chosen);color:var(--ink)}
+button:focus-visible,textarea:focus-visible,.opt:focus-within{outline:3px solid var(--new);outline-offset:2px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--head);color:var(--headink);display:flex;align-items:center;gap:12px;padding:10px max(5vw,16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(5vw,16px,env(safe-area-inset-left,0px));box-shadow:0 -2px 10px rgba(0,0,0,.25)}
+.bar span{flex:1;font:500 15px/1.3 "Source Code Pro",ui-monospace,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar button{background:#AFC2F5;color:#10224D;min-height:44px}
+#flash{color:var(--muted);font-size:15px;align-self:center}
+@media(min-width:900px){.layout{grid-template-columns:minmax(0,300px) minmax(0,1fr);align-items:start}.now{position:sticky;top:16px}}
+</style>
+
+<header class="band head">
+  <div class="wrap">
+    <h1>Importer et partager entre téléphones</h1>
+    <p>Quatre choix avant de coder. Touche une réponse par question, ajoute une précision si tu veux, puis copie le texte du bas et colle-le dans la conversation. Ta recommandation est déjà cochée.</p>
+    <div class="done" aria-label="Déjà décidé">
+      <div><b>Déjà décidé</b>Q1 un fichier .csv devient un nouveau dossier, avec ses noms · Q2 le partage envoie le dossier entier (numéros, noms, journal, mode et formule)</div>
+      <div><b>Arrivée</b>Q3 et Q5 si le nom existe déjà, tu choisis : nouveau dossier ou fusion · Q6 en fusion, le dernier mouvement gagne · Q4 et Q7 une comparaison se partage depuis Comparer, en fusion les verts s'additionnent</div>
+    </div>
+    <div class="legend"><span><i class="dash"></i>ce qui est nouveau</span><span>Écrans « Aujourd'hui » : rendus réels de la 1.18 ; données inventées</span></div>
+  </div>
+</header>
+
+<main>
+<section class="band q" id="q8"><div class="wrap">
+  <h2>Q8 · Importer et recevoir : où sont les boutons ?</h2>
+  <p class="why">Pourquoi : l'onglet Dossiers doit créer un dossier depuis un fichier .csv (Q1) ou depuis un autre téléphone, et Comparer recevoir une comparaison (Q4).</p>
+  <div class="layout">
+    <figure class="now"><figcaption><b>Aujourd'hui</b> · Dossiers, puis Comparer. Seul Comparer importe, un fichier .csv seulement.</figcaption><img src="img/q8-maintenant.png" alt="Onglets Dossiers et Comparer de la 1.18" width="384" height="592"></figure>
+    <div class="opts">
+      <label class="opt"><div class="opt-top"><input type="radio" name="q8" value="A" id="q8-A" checked><span class="letter">A</span><span class="name">Deux boutons en haut de chaque liste</span><span class="tag">recommandé</span></div><p>Un appui : « Importer un .csv » ou « Recevoir (QR) ». Dans Comparer, ils remplacent « Importer un fichier .csv ». Visibles même sans aucun dossier.</p><img src="img/q8-a.png" alt="Variante A" width="384" height="592" loading="lazy"></label>
+      <label class="opt"><div class="opt-top"><input type="radio" name="q8" value="B" id="q8-B"><span class="letter">B</span><span class="name">Un bouton, puis le choix de la source</span></div><p>Un appui de plus, mais chaque source s'explique. Même feuille dans Comparer, sous « Importer une liste ».</p><img src="img/q8-b.png" alt="Variante B" width="384" height="822" loading="lazy"></label>
+      <label class="opt"><div class="opt-top"><input type="radio" name="q8" value="C" id="q8-C"><span class="letter">C</span><span class="name">Une icône dans l'en-tête bleu</span></div><p>Les listes ne bougent pas ; l'icône ouvre la même feuille qu'en B. Moins visible.</p><img src="img/q8-c.png" alt="Variante C" width="384" height="822" loading="lazy"></label>
+    </div>
+  </div>
+  <label class="prec" for="q8-prec"><span>Précision (facultatif)</span><textarea id="q8-prec" rows="2" placeholder="Un détail à changer, un mélange de variantes…"></textarea></label>
+</div></section>
+
+<section class="band q" id="q9"><div class="wrap">
+  <h2>Q9 · Partager : d'où part le partage ?</h2>
+  <p class="why">Pourquoi : sur le téléphone qui envoie, le partage part de la fiche du dossier, ou d'une comparaison quand on est dans Comparer (Q4).</p>
+  <div class="layout">
+    <figure class="now"><figcaption><b>Aujourd'hui</b> · la fiche d'un dossier, puis une comparaison.</figcaption><img src="img/q9-maintenant.png" alt="Fiche du dossier et comparaison de la 1.18" width="384" height="682" loading="lazy"></figure>
+    <div class="opts">
+      <label class="opt"><div class="opt-top"><input type="radio" name="q9" value="A" id="q9-A" checked><span class="letter">A</span><span class="name">Un bouton sur la fiche, une icône sur la comparaison</span><span class="tag">recommandé</span></div><p>Chaque écran garde sa manière : la fiche a ses boutons, la comparaison ses icônes en haut. La liste de la fiche descend d'une ligne.</p><img src="img/q9-a.png" alt="Variante A" width="384" height="682" loading="lazy"></label>
+      <label class="opt"><div class="opt-top"><input type="radio" name="q9" value="B" id="q9-B"><span class="letter">B</span><span class="name">Dans le menu des trois points</span></div><p>Rien ne bouge à l'écran, mais le partage est caché derrière un appui de plus.</p><img src="img/q9-b.png" alt="Variante B" width="384" height="742" loading="lazy"></label>
+      <label class="opt"><div class="opt-top"><input type="radio" name="q9" value="C" id="q9-C"><span class="letter">C</span><span class="name">Une icône dans l'en-tête, partout</span></div><p>La fiche garde ses boutons tels quels ; même icône que la comparaison en A.</p><img src="img/q9-c.png" alt="Variante C" width="384" height="470" loading="lazy"></label>
+    </div>
+  </div>
+  <label class="prec" for="q9-prec"><span>Précision (facultatif)</span><textarea id="q9-prec" rows="2" placeholder="Un détail à changer, un mélange de variantes…"></textarea></label>
+</div></section>
+
+<section class="band q" id="q10"><div class="wrap">
+  <h2>Q10 · Le téléphone qui envoie : comment passent les codes ?</h2>
+  <p class="why">Pourquoi : un QR code lisible d'un téléphone à l'autre porte environ 1 Ko. Il en faut environ 4 pour 300 numéros avec leurs noms et leur journal, environ 12 pour 1 000 (estimation sur des numéros inventés, à mesurer sur le S25).</p>
+  <div class="opts">
+    <label class="opt"><div class="opt-top"><input type="radio" name="q10" value="A" id="q10-A" checked><span class="letter">A</span><span class="name">Les codes défilent seuls</span><span class="tag">recommandé</span></div><p>Tu poses le téléphone ; l'autre le vise jusqu'à « Reçu », sans rien toucher. Un code manqué repasse au tour suivant.</p><img src="img/q10-a.png" alt="Variante A" width="384" height="832" loading="lazy"></label>
+    <label class="opt"><div class="opt-top"><input type="radio" name="q10" value="B" id="q10-B"><span class="letter">B</span><span class="name">Page par page</span></div><p>Un code à la fois ; tu touches « Suivant » quand l'autre l'a lu. Plus lent, deux mains occupées.</p><img src="img/q10-b.png" alt="Variante B" width="384" height="832" loading="lazy"></label>
+  </div>
+  <p class="note">Dans les deux cas : l'écran s'éclaire au maximum et ne se met pas en veille tant qu'il montre les codes ; un petit dossier tient dans un seul code, sans compteur. Rien ne passe par Internet : seulement l'écran et la caméra.</p>
+  <label class="prec" for="q10-prec"><span>Précision (facultatif)</span><textarea id="q10-prec" rows="2" placeholder="Un détail à changer…"></textarea></label>
+</div></section>
+
+<section class="band q" id="q11"><div class="wrap">
+  <h2>Q11 · Le téléphone qui reçoit : la lecture, puis l'arrivée</h2>
+  <p class="why">Pourquoi : voir ce que fait celui qui reçoit, et ce qu'on lui demande avant d'écrire quoi que ce soit (Q3, Q5, Q6, Q7). Une seule proposition, en cinq écrans.</p>
+  <div class="parts">
+    <figure class="part"><figcaption><b>1 · La lecture.</b> Le nom du dossier dès le premier code lu, puis l'avancement.</figcaption><img src="img/q11-1-lecture.png" alt="Écran Recevoir" width="384" height="760" loading="lazy"></figure>
+    <figure class="part"><figcaption><b>2 · Aucun dossier du même nom.</b> Un résumé avant d'écrire, comme « Importer des noms ».</figcaption><img src="img/q11-2-arrivee.png" alt="Fenêtre Dossier reçu" width="384" height="330" loading="lazy"></figure>
+    <figure class="part"><figcaption><b>3 · Un dossier du même nom existe.</b> Tu coches, puis un seul bouton ; rien n'est coché d'avance (ici, après « Fusionner »).</figcaption><img src="img/q11-3-meme-nom.png" alt="Fenêtre dossier existant" width="384" height="500" loading="lazy"></figure>
+    <figure class="part"><figcaption><b>4 · Une comparaison du même nom existe.</b> En fusion, ce qui est vert d'un côté passe au vert.</figcaption><img src="img/q11-4-comparaison.png" alt="Fenêtre comparaison existante" width="384" height="470" loading="lazy"></figure>
+    <figure class="part"><figcaption><b>5 · Dossiers › « Importer un .csv ».</b> Le dossier prend le nom du fichier ; tu peux le renommer ensuite.</figcaption><img src="img/q11-5-fichier.png" alt="Fenêtre Importer un fichier" width="384" height="330" loading="lazy"></figure>
+  </div>
+  <div class="opts">
+    <label class="opt"><div class="opt-top"><input type="radio" name="q11" value="oui" id="q11-oui" checked><span class="name">Oui, tel quel</span><span class="tag">recommandé</span></div><p>Ces cinq écrans seront codés comme montrés.</p></label>
+    <label class="opt"><div class="opt-top"><input type="radio" name="q11" value="à revoir" id="q11-revoir"><span class="name">À revoir</span></div><p>Dis dans la précision quel écran (1 à 5) et ce qui change.</p></label>
+  </div>
+  <label class="prec" for="q11-prec"><span>Précision (facultatif)</span><textarea id="q11-prec" rows="2" placeholder="Exemple : 3, cocher « Nouveau dossier » d'avance"></textarea></label>
+</div></section>
+
+<section class="band q" id="reponse"><div class="wrap">
+  <h2>Ta réponse</h2>
+  <p class="why">Copie ce texte et colle-le dans la conversation. Une ligne écrite à la main marche aussi : « Q8 A, Q9 A, Q10 A, Q11 oui ».</p>
+  <textarea id="out" rows="4" readonly aria-label="Texte à copier">Q8 A, Q9 A, Q10 A, Q11 oui</textarea>
+  <div class="actions"><button type="button" class="primary" id="copy">Copier le texte</button><button type="button" class="secondary" id="reco">Tout recommandé</button><span id="flash" role="status"></span></div>
+</div></section>
+</main>
+
+<div class="bar"><span id="bartext">Q8 A, Q9 A, Q10 A, Q11 oui</span><button type="button" id="copy2">Copier</button></div>
+
+<script>
+{
+  const QS = ['q8', 'q9', 'q10', 'q11'];
+  const REC = { q8: 'A', q9: 'A', q10: 'A', q11: 'oui' };
+  const KEY = 'suiviemat-partage-qr';
+  const out = document.getElementById('out');
+  const bar = document.getElementById('bartext');
+  const flash = document.getElementById('flash');
+  const chosen = (q) => { const el = document.querySelector('input[name="' + q + '"]:checked'); return el ? el.value : '?'; };
+  const prec = (q) => document.getElementById(q + '-prec').value.trim();
+  const state = () => ({ choix: Object.fromEntries(QS.map((q) => [q, chosen(q)])), prec: Object.fromEntries(QS.map((q) => [q, prec(q)])) });
+  const texte = () => {
+    const tete = QS.map((q) => q.toUpperCase() + ' ' + chosen(q)).join(', ');
+    const lignes = QS.filter((q) => prec(q)).map((q) => q.toUpperCase() + ' précision : ' + prec(q));
+    return [tete].concat(lignes).join('\n');
+  };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state())); } catch (e) {} };
+  const update = () => { const t = texte(); out.value = t; bar.textContent = t.split('\n')[0] + (t.includes('\n') ? ' …' : ''); save(); };
+  const apply = (data) => {
+    if (!data || !data.choix) return;
+    QS.forEach((q) => {
+      const v = data.choix[q];
+      const el = v && document.querySelector('input[name="' + q + '"][value="' + CSS.escape(v) + '"]');
+      if (el) el.checked = true;
+      const p = data.prec && data.prec[q];
+      if (typeof p === 'string') document.getElementById(q + '-prec').value = p;
+    });
+  };
+  const copy = () => {
+    const t = texte();
+    const done = (msg) => { flash.textContent = msg; };
+    try {
+      navigator.clipboard.writeText(t).then(() => done('Copié : colle-le dans la conversation.'), () => { out.focus(); out.select(); done('Sélectionné : copie-le à la main.'); });
+    } catch (e) { out.focus(); out.select(); done('Sélectionné : copie-le à la main.'); }
+  };
+  const start = (data) => {
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+    apply(data && data.choix ? data : saved);
+    document.addEventListener('change', update);
+    document.addEventListener('input', (e) => { if (e.target.tagName === 'TEXTAREA' && e.target.id !== 'out') update(); });
+    document.getElementById('copy').addEventListener('click', copy);
+    document.getElementById('copy2').addEventListener('click', copy);
+    document.getElementById('reco').addEventListener('click', () => {
+      QS.forEach((q) => { const el = document.querySelector('input[name="' + q + '"][value="' + REC[q] + '"]'); if (el) el.checked = true; });
+      update();
+      flash.textContent = 'Recommandations cochées.';
+    });
+    update();
+  };
+  window.claude?.hot?.snapshot?.(() => state());
+  if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data ?? {});
+}
+</script>

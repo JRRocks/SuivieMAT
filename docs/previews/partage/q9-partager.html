@@ -1,0 +1,69 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=384"><title>Q9 · Partager</title>
+<style>
+@font-face{font-family:SourceSans3;src:url('../../../app/src/main/res/font/source_sans_3.ttf');font-weight:200 900;}
+@font-face{font-family:SourceCodePro;src:url('../../../app/src/main/res/font/source_code_pro.ttf');font-weight:200 900;}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#05070d}
+.t{min-width:0}
+.t-headlineLarge{font-family:SourceSans3;font-weight:700;font-size:34.000px;line-height:40.000px;padding-block:4.208px;}
+.t-headlineMedium{font-family:SourceSans3;font-weight:700;font-size:30.000px;line-height:36.000px;padding-block:3.360px;}
+.t-headlineSmall{font-family:SourceSans3;font-weight:700;font-size:26.000px;line-height:31.200px;padding-block:2.912px;}
+.t-titleLarge{font-family:SourceSans3;font-weight:700;font-size:23.500px;line-height:29.909px;padding-block:1.777px;}
+.t-titleMedium{font-family:SourceSans3;font-weight:600;font-size:19.800px;line-height:26.400px;padding-block:0.898px;}
+.t-titleSmall{font-family:SourceSans3;font-weight:700;font-size:17.250px;line-height:23.000px;padding-block:0.782px;}
+.t-bodyLarge{font-family:SourceSans3;font-weight:400;font-size:18.950px;line-height:25.638px;padding-block:0.673px;}
+.t-bodyMedium{font-family:SourceSans3;font-weight:400;font-size:17.250px;line-height:24.150px;padding-block:0.207px;}
+.t-bodySmall{font-family:SourceSans3;font-weight:400;font-size:16.400px;line-height:22.257px;padding-block:0.548px;}
+.t-labelLarge{font-family:SourceSans3;font-weight:600;font-size:18.100px;line-height:22.625px;padding-block:1.575px;}
+.t-labelMedium{font-family:SourceSans3;font-weight:600;font-size:16.400px;line-height:21.086px;padding-block:1.134px;}
+.t-labelSmall{font-family:SourceSans3;font-weight:600;font-size:13.800px;line-height:18.400px;padding-block:0.626px;}
+.t-scanValue{font-family:SourceCodePro;font-weight:600;font-size:20.800px;line-height:28.463px;margin-block:-1.159px;}
+.t-pattern{font-family:SourceCodePro;font-weight:500;font-size:18.950px;line-height:26.753px;margin-block:-1.466px;}
+.t-nameBold{font-family:SourceSans3;font-weight:700;font-size:19.800px;line-height:26.400px;padding-block:0.898px;}
+.t-valueSmall{font-family:SourceCodePro;font-weight:500;font-size:16.400px;line-height:22.257px;margin-block:-0.821px;}
+
+.screen{width:384px;background:var(--background);color:var(--onSurface);position:relative;overflow:hidden;font-family:SourceSans3}
+.col{display:flex;flex-direction:column}
+.row{display:flex;flex-direction:row}
+.shell{background:var(--shell);color:var(--shellContent)}
+.iconrow{height:56px;padding:0 4px;display:flex;align-items:center}
+.iconbtn{width:48px;height:48px;display:flex;align-items:center;justify-content:center}
+.btn{display:flex;align-items:center;justify-content:center;border-radius:16px}
+.btn .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn-primary{min-height:56px;padding:0 16px;background:var(--primary);color:var(--onPrimary)}
+.btn-secondary{min-height:50px;padding:0 12px;background:var(--secondaryContainer);color:var(--onSecondaryContainer)}
+.card{background:var(--surface);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
+.divider{height:1px;background:var(--outlineVariant)}
+.textbtn{min-height:48px;padding:0 12px;display:flex;align-items:center;color:var(--primary)}
+
+.planche{width:384px;background:#000;color:#fff;font-family:SourceSans3}
+.pq{padding:20px 16px 14px;background:#000}
+.pq h1{font:700 23px/28px SourceSans3;margin-bottom:6px}
+.pq p{font:400 15.5px/21px SourceSans3;color:#c3c9d6}
+.pv{padding:18px 16px 8px;background:#000}
+.pv .let{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;padding:0 9px;border-radius:15px;background:#fff;color:#000;font:700 17px/1 SourceSans3;margin-right:9px;vertical-align:middle}
+.pv .let.now{background:#3a4152;color:#fff;font-size:13px;letter-spacing:.04em}
+.pv .nom{font:700 18px/24px SourceSans3;vertical-align:middle}
+.pv .rec{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:10px;background:#1f6f3c;color:#fff;font:700 12.5px/18px SourceSans3;vertical-align:middle}
+.pv p{font:400 15px/20px SourceSans3;color:#c3c9d6;margin-top:7px}
+.frag{background:var(--background);color:var(--onSurface);padding:14px 16px;position:relative}
+.frag.plein{padding:0}
+.fin{height:18px;background:#000}
+.note{padding:10px 16px 0;background:#000;font:400 14px/19px SourceSans3;color:#9aa3b5}
+.semi .t-labelLarge{font-weight:600}body{margin:0}</style>
+<div id="cap" class="planche" style="--background:#0F1422;--surface:#171D2E;--onSurface:#E6EAF4;--onSurfaceVariant:#A9B3CC;--primary:#AFC2F5;--onPrimary:#10224D;--primaryContainer:#2B3F75;--onPrimaryContainer:#DCE3F8;--secondaryContainer:#2B3F75;--onSecondaryContainer:#DCE3F8;--outline:#8790A8;--outlineVariant:#2C3550;--shell:#1C2C5A;--shellContent:#FFFFFF;--shellVariant:#B9C5E6;--surfaceContainerLow:#141A2A;--surfaceContainer:#171D2E;--surfaceContainerHigh:#1E2537;--surfaceContainerHighest:#252D42;--error:#FFB4AB;--scrim:rgba(0,0,0,0.32);--inverseSurface:#E6EAF4;--inverseOnSurface:#121A2E;--shadow:0 1px 2px rgba(0,0,0,.5);--fieldBg:var(--background);"><div class="pq"><h1>Q9 · Partager : d’où part le partage ?</h1><p>Pourquoi : sur le téléphone qui envoie, le partage part de la fiche du dossier, ou d’une comparaison quand on est dans Comparer (ta réponse Q4).</p></div>
+<div class="pv"><span class="let now">MAINTENANT</span><span class="nom">Fiche du dossier, puis comparaison</span><p>Rendus réels de la 1.18.</p></div>
+<div class="frag plein" style=""><div style="height:470.0px;background:url('actuel-fiche.png') 0 0.0px / 384px 832px no-repeat;"></div></div>
+<div class="frag plein" style=""><div style="height:200.0px;background:url('actuel-comparaison.png') 0 0.0px / 384px 832px no-repeat;"></div></div>
+<div class="pv"><span class="let">A</span><span class="nom">Un bouton sur la fiche, une icône sur la comparaison</span><span class="rec">recommandé</span><p>Chaque écran garde sa manière : la fiche a ses boutons, la comparaison ses icônes en haut (à côté de « Enregistrer » et « Exporter »). La liste de la fiche descend d’une ligne.</p></div>
+<div class="frag plein" style=""><div class="screen col" style="height:470px"><div style="height:409.0px;background:url('actuel-fiche.png') 0 0.0px / 384px 832px no-repeat;"></div><div style="padding:8px 16px 0"><div style="outline:2px dashed #F2C14E;outline-offset:3px;border-radius:18px"><div class="btn btn-secondary" style="padding:0 12px"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M3 11h8V3H3v8zm2-6h4v4H5V5zM3 21h8v-8H3v8zm2-6h4v4H5v-4zM13 3v8h8V3h-8zm6 6h-4V5h4v4zM19 19h2v2h-2zM13 13h2v2h-2zM15 15h2v2h-2zM13 17h2v2h-2zM15 19h2v2h-2zM17 17h2v2h-2zM17 13h2v2h-2zM19 15h2v2h-2z"/></svg><div style="width:8px;flex:none"></div><div class="t t-labelLarge" style="">Partager par QR code</div></div></div></div><div style="height:3.0px;background:url('actuel-fiche.png') 0 -409.0px / 384px 832px no-repeat;"></div></div></div>
+<div class="frag plein" style=""><div class="screen" style="height:200px;position:relative"><div style="height:200.0px;background:url('actuel-comparaison.png') 0 0.0px / 384px 832px no-repeat;"></div><div style="position:absolute;top:4px;right:4px;width:192px;height:48px;background:var(--shell);display:flex;color:#fff">
+    <div class="iconbtn" style="outline:2px dashed #F2C14E;outline-offset:-4px;border-radius:24px;"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M3 11h8V3H3v8zm2-6h4v4H5V5zM3 21h8v-8H3v8zm2-6h4v4H5v-4zM13 3v8h8V3h-8zm6 6h-4V5h4v4zM19 19h2v2h-2zM13 13h2v2h-2zM15 15h2v2h-2zM13 17h2v2h-2zM15 19h2v2h-2zM17 17h2v2h-2zM17 13h2v2h-2zM19 15h2v2h-2z"/></svg></div><div class="iconbtn" style=""><svg class="ic" width="24" height="24" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M20 6h-8l-2-2H4c-1.11 0-1.99.89-1.99 2L2 18c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-1 8h-3v3h-2v-3h-3v-2h3V9h2v3h3v2z"/></svg></div><div class="iconbtn" style=""><svg class="ic" width="24" height="24" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M16 5l-1.42 1.42-1.59-1.59V16h-1.98V4.83L9.42 6.42 8 5l4-4 4 4zm4 5v11c0 1.1-.9 2-2 2H6c-1.11 0-2-.9-2-2V10c0-1.11.89-2 2-2h3v2H6v11h12V10h-3V8h3c1.1 0 2 .89 2 2z"/></svg></div><div class="iconbtn" style=""><svg class="ic" width="24" height="24" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg></div></div></div></div>
+<div class="pv"><span class="let">B</span><span class="nom">Dans le menu des trois points</span><p>Rien ne bouge à l’écran, mais le partage est caché derrière un appui de plus.</p></div>
+<div class="frag plein" style=""><div class="screen" style="height:470px;position:relative"><div style="height:470.0px;background:url('actuel-fiche.png') 0 0.0px / 384px 832px no-repeat;"></div><div style="position:absolute;right:8px;top:52px;background:var(--surfaceContainer);border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.55);padding:8px 0;min-width:240px;z-index:3">
+    <div class="row" style="height:48px;padding:0 14px;align-items:center;gap:14px;"><div style="color:var(--onSurfaceVariant);display:flex"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></div><div class="t t-labelLarge" style="color:var(--onSurface);">Renommer le dossier</div></div><div class="row" style="height:48px;padding:0 14px;align-items:center;gap:14px;outline:2px dashed #F2C14E;outline-offset:-3px;border-radius:6px;"><div style="color:var(--onSurfaceVariant);display:flex"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M3 11h8V3H3v8zm2-6h4v4H5V5zM3 21h8v-8H3v8zm2-6h4v4H5v-4zM13 3v8h8V3h-8zm6 6h-4V5h4v4zM19 19h2v2h-2zM13 13h2v2h-2zM15 15h2v2h-2zM13 17h2v2h-2zM15 19h2v2h-2zM17 17h2v2h-2zM17 13h2v2h-2zM19 15h2v2h-2z"/></svg></div><div class="t t-labelLarge" style="color:var(--onSurface);">Partager par QR code</div></div><div class="row" style="height:48px;padding:0 14px;align-items:center;gap:14px;"><div style="color:var(--onSurfaceVariant);display:flex"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></div><div class="t t-labelLarge" style="color:var(--onSurface);">Supprimer le dossier</div></div></div></div></div>
+<div class="frag plein" style=""><div class="screen" style="height:260px;position:relative"><div style="height:260.0px;background:url('actuel-comparaison.png') 0 0.0px / 384px 832px no-repeat;"></div><div style="position:absolute;right:8px;top:52px;background:var(--surfaceContainer);border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.55);padding:8px 0;min-width:240px;z-index:3">
+    <div class="row" style="height:48px;padding:0 14px;align-items:center;gap:14px;outline:2px dashed #F2C14E;outline-offset:-3px;border-radius:6px;"><div style="color:var(--onSurfaceVariant);display:flex"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M3 11h8V3H3v8zm2-6h4v4H5V5zM3 21h8v-8H3v8zm2-6h4v4H5v-4zM13 3v8h8V3h-8zm6 6h-4V5h4v4zM19 19h2v2h-2zM13 13h2v2h-2zM15 15h2v2h-2zM13 17h2v2h-2zM15 19h2v2h-2zM17 17h2v2h-2zM17 13h2v2h-2zM19 15h2v2h-2z"/></svg></div><div class="t t-labelLarge" style="color:var(--onSurface);">Partager par QR code</div></div><div class="row" style="height:48px;padding:0 14px;align-items:center;gap:14px;"><div style="color:var(--onSurfaceVariant);display:flex"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></div><div class="t t-labelLarge" style="color:var(--onSurface);">Supprimer la comparaison</div></div></div></div></div>
+<div class="pv"><span class="let">C</span><span class="nom">Une icône dans l’en-tête, partout</span><p>La fiche garde ses boutons tels quels ; même icône que la comparaison en A.</p></div>
+<div class="frag plein" style=""><div class="screen" style="height:470px;position:relative"><div style="height:470.0px;background:url('actuel-fiche.png') 0 0.0px / 384px 832px no-repeat;"></div><div style="position:absolute;top:4px;right:4px;width:96px;height:48px;background:var(--shell);display:flex;color:#fff">
+    <div class="iconbtn" style="outline:2px dashed #F2C14E;outline-offset:-4px;border-radius:24px;"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M3 11h8V3H3v8zm2-6h4v4H5V5zM3 21h8v-8H3v8zm2-6h4v4H5v-4zM13 3v8h8V3h-8zm6 6h-4V5h4v4zM19 19h2v2h-2zM13 13h2v2h-2zM15 15h2v2h-2zM13 17h2v2h-2zM15 19h2v2h-2zM17 17h2v2h-2zM17 13h2v2h-2zM19 15h2v2h-2z"/></svg></div><div class="iconbtn" style=""><svg class="ic" width="24" height="24" viewBox="0 0 24 24" style="flex:none;fill:currentColor"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg></div></div></div></div><div class="fin"></div></div></html>
