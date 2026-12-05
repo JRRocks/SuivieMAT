@@ -70,8 +70,29 @@ jobs:
           yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
           "$SDKMANAGER" "platforms;android-36" "build-tools;35.0.0" "build-tools;36.1.0"
 
+      # Robolectric telecharge lui-meme, hors de Gradle et sans reprise, l'Android simule
+      # des tests (un jar de plus de 100 Mo). Le 2026-12-05 (execution n° 25), Maven
+      # Central l'a refuse a la CI (429, trop de requetes) : les 108 tests Robolectric
+      # sont tombes avant leur premiere ligne. On le garde donc d'une execution a
+      # l'autre, et on le prend au miroir de Google, comme en session cloud
+      # (consignes/outils.md § 6 quater).
+      - name: Garder l'Android simule des tests
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: robolectric-
+
       - name: Lancer les tests unitaires
-        run: ./gradlew testDebugUnitTest --stacktrace
+        run: |
+          cat > "$RUNNER_TEMP/robolectric.init.gradle" <<'EOF'
+          allprojects {
+              tasks.withType(Test).configureEach {
+                  systemProperty "robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2/"
+              }
+          }
+          EOF
+          ./gradlew --init-script "$RUNNER_TEMP/robolectric.init.gradle" testDebugUnitTest --stacktrace
 
       # apk.phoneOnly : arm64 seul, l'APK depose est destine au telephone, pas a
       # l'emulateur (voir app/build.gradle.kts).
