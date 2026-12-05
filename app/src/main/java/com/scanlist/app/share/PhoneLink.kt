@@ -1,6 +1,7 @@
 package com.scanlist.app.share
 
 import android.content.Context
+import android.util.Log
 import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.nearby.Nearby
 import com.google.android.gms.nearby.connection.AdvertisingOptions
@@ -241,6 +242,8 @@ class NearbyPhoneLink @Inject constructor(
         /** Propre a SuivieMAT : une autre application qui s'annonce n'est jamais vue. */
         const val SERVICE_ID = "com.suiviemat.app.partage"
 
+        const val TAG = "SuivieMAT-partage"
+
         /**
          * MISSING_SETTING_LOCATION_MUST_BE_ON, marque obsolete par Google mais encore
          * renvoye par les Android d'avant la version 12 quand la localisation est coupee.
@@ -250,7 +253,14 @@ class NearbyPhoneLink @Inject constructor(
         /** Un telephone en relie un autre : le plus rapide, en Wi-Fi direct des que possible. */
         val STRATEGY: Strategy = Strategy.P2P_POINT_TO_POINT
 
-        fun failureOf(error: Exception): LinkFailure = when ((error as? ApiException)?.statusCode) {
+        fun failureOf(error: Exception): LinkFailure {
+            // Pour le diagnostic seulement : le code exact des services Google se lit
+            // dans le journal d'Android (verif-suivi l'affiche).
+            Log.w(TAG, "liaison refusee : ${(error as? ApiException)?.statusCode} ${error.message}")
+            return failureCode((error as? ApiException)?.statusCode)
+        }
+
+        fun failureCode(code: Int?): LinkFailure = when (code) {
             ConnectionsStatusCodes.MISSING_PERMISSION_NEARBY_WIFI_DEVICES,
             ConnectionsStatusCodes.MISSING_PERMISSION_BLUETOOTH,
             ConnectionsStatusCodes.MISSING_PERMISSION_BLUETOOTH_ADMIN,

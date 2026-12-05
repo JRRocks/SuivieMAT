@@ -1031,6 +1031,12 @@ def partage():
         time.sleep(1)
     show("Ecran du telephone qui envoie")
     capture("28-envoyer")
+    etats = adb("shell", "dumpsys", "package", APP, check=False)
+    for permission in PERMISSIONS_PROXIMITE:
+        ligne = next((l.strip() for l in etats.splitlines() if permission + ":" in l), "absente")
+        print(f"Autorisation {permission} : {ligne}", flush=True)
+    journal = adb("shell", "logcat", "-d", "-s", "SuivieMAT-partage:*", "NearbyConnections:*", "NearbyMediums:*", check=False)
+    print("Journal de la liaison : " + " | ".join(journal.strip().splitlines()[-12:]), flush=True)
     if etat is None:
         fail("l'ecran d'envoi ne montre ni l'attente ni un echec de la liaison")
     if adb("shell", "pidof", APP, check=False).strip() == "":

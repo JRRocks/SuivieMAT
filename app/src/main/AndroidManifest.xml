@@ -30,12 +30,10 @@
       « Appareils a proximite » (Android 12 et apres) ou la position (avant), et
       seulement quand il partage ou recoit.
     -->
-    <uses-permission
-        android:name="android.permission.ACCESS_WIFI_STATE"
-        android:maxSdkVersion="32" />
-    <uses-permission
-        android:name="android.permission.CHANGE_WIFI_STATE"
-        android:maxSdkVersion="32" />
+    <!-- Sans limite de version : permissions normales, sans fenetre, que la 19.3.0 des
+         services Google peut encore demander apres Android 12. -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <uses-permission
         android:name="android.permission.BLUETOOTH"
         android:maxSdkVersion="30" />
