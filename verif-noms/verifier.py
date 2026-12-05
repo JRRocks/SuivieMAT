@@ -346,21 +346,58 @@ def main():
     capture("07-consulter")
     back()
 
-    # 8. L'export porte la colonne des noms.
+    # 8. L'export porte les noms. Depuis la 1.14, un nom s'ecrit avec son mouvement :
+    # le dossier a donc un journal, et s'exporte en deux fichiers, l'inventaire (qui a
+    # quoi) et le journal. Ce controle attendait encore l'export simple de la 1.13.
     tap_text("Importer / exporter")
     tap_text("Exporter en .csv")
     expect("Envoyer par email")
     show("Ecran d'export")
-    if find("Colonnes : valeur, nom, mode, symbologie, date_scan") is None:
-        fail("l'ecran d'export n'annonce pas la colonne nom")
+    today = adb("shell", "date", "+%Y-%m-%d").strip()
+    inventory_name = f"Radios inventaire {today}.csv"
+    journal_name = f"Radios journal {today}.csv"
+    for label in ("2 fichiers : 3 articles, 6 mouvements", inventory_name, journal_name):
+        if find(label) is None:
+            fail(f"l'ecran d'export ne montre pas « {label} »")
     tap_text("Envoyer par email")
     time.sleep(4)
-    exported = adb("shell", f"cat {DATA}/cache/exports/*.csv", check=False)
-    print("Fichier exporte :", flush=True)
-    print(exported, flush=True)
-    for expected_line in ("valeur;nom;mode;symbologie;date_scan", f"{NUMEROS[0]};MARTIN Zoé;OCR", f"{NUMEROS[1]};MOREAU Léa;OCR", f"{NUMEROS[2]};;OCR"):
-        if expected_line not in exported:
-            fail(f"le fichier exporte ne contient pas « {expected_line} »")
+    names = adb("shell", f"ls {DATA}/cache/exports/", check=False).strip().splitlines()
+    files = {name: adb("shell", f"cat '{DATA}/cache/exports/{name}'", check=False) for name in names}
+    for name, content in files.items():
+        print(f"Fichier exporte « {name} » :", flush=True)
+        print(content, flush=True)
+    if sorted(files) != sorted([inventory_name, journal_name]):
+        fail(f"l'export devait ecrire {inventory_name} et {journal_name}, pas {sorted(files)}")
+
+    def rows(name):
+        return [line for line in files[name].replace("﻿", "").replace("\r", "").split("\n") if line]
+
+    date = r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}"
+    expected_inventory = [
+        r"valeur;etat;nom;date",
+        # Du premier scanne au dernier ; jamais nomme, donc sans date.
+        rf"{NUMEROS[2]};EN STOCK;;",
+        rf"{NUMEROS[1]};PERCU;MOREAU Léa;{date}",
+        rf"{NUMEROS[0]};PERCU;MARTIN Zoé;{date}",
+    ]
+    lines = rows(inventory_name)
+    if len(lines) != len(expected_inventory) or not all(re.fullmatch(p, l) for p, l in zip(expected_inventory, lines)):
+        fail("l'inventaire exporte n'est pas celui attendu")
+    # Les noms poses a la main, retires, puis importes : chacun a laisse sa ligne. L'ordre
+    # des lignes d'un meme import n'est pas ce que ce controle garde.
+    journal = rows(journal_name)
+    if journal[:1] != ["date;mouvement;valeur;nom"] or not all(re.match(rf"{date};", l) for l in journal[1:]):
+        fail("le journal exporte n'a pas la forme attendue")
+    expected_moves = [
+        f"PERCEPTION;{NUMEROS[0]};DURAND Paul",
+        f"PERCEPTION;{NUMEROS[1]};DURAND Paul",
+        f"REINTEGRATION;{NUMEROS[0]};DURAND Paul",
+        f"PERCEPTION;{NUMEROS[0]};MARTIN Zoé",
+        f"REINTEGRATION;{NUMEROS[1]};DURAND Paul",
+        f"PERCEPTION;{NUMEROS[1]};MOREAU Léa",
+    ]
+    if sorted(l.split(";", 1)[1] for l in journal[1:]) != sorted(expected_moves):
+        fail("le journal exporte n'est pas celui attendu")
 
     # 9. Comparer n'a pas change : la liste de reference porte les numeros, pas les noms.
     adb("shell", "input", "keyevent", "KEYCODE_HOME")
