@@ -1,6 +1,7 @@
 package com.scanlist.app.ui.common
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -78,6 +79,9 @@ fun ScanListScaffold(
     subtitleContent: (@Composable () -> Unit)? = null,
     headerTrailing: (@Composable () -> Unit)? = null,
     headerBottom: (@Composable ColumnScope.() -> Unit)? = null,
+    // Une icone en haut a droite d'un ecran racine (onglet), sans la rangee d'icones
+    // des ecrans secondaires : le grand titre de l'onglet ne change pas (decision 45).
+    rootAction: (@Composable () -> Unit)? = null,
     bottomBar: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
@@ -93,6 +97,7 @@ fun ScanListScaffold(
                 actions = actions,
                 trailing = headerTrailing,
                 bottom = headerBottom,
+                rootAction = rootAction,
             )
         },
         containerColor = MaterialTheme.colorScheme.background,
@@ -109,11 +114,13 @@ private fun ShellHeader(
     actions: (@Composable RowScope.() -> Unit)?,
     trailing: (@Composable () -> Unit)?,
     bottom: (@Composable ColumnScope.() -> Unit)?,
+    rootAction: (@Composable () -> Unit)? = null,
 ) {
     val shell = shellColors
     val hasIconRow = onBack != null || actions != null
 
     Surface(color = shell.container, contentColor = shell.content) {
+        Box {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -157,6 +164,9 @@ private fun ShellHeader(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         title,
+                        // L'icone d'un onglet est a hauteur du titre : seul le titre lui
+                        // laisse la place, le sous-titre passe dessous (apercu Q8 C).
+                        modifier = if (rootAction != null && !hasIconRow) Modifier.padding(end = 36.dp) else Modifier,
                         // Ecran racine sans fleche de retour : le titre est le nom de
                         // l'application, il prend la taille du dessus.
                         style = if (hasIconRow) {
@@ -193,6 +203,22 @@ private fun ShellHeader(
                     content = bottom,
                 )
             }
+        }
+        if (rootAction != null && !hasIconRow) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .windowInsetsPadding(
+                        WindowInsets.statusBars
+                            .union(WindowInsets.displayCutout)
+                            .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                    )
+                    // A hauteur du grand titre, au bord droit (apercu Q8 C).
+                    .padding(top = 10.dp, end = 8.dp),
+            ) {
+                rootAction()
+            }
+        }
         }
     }
 }

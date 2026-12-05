@@ -410,4 +410,108 @@
     <string name="action_confirm">Valider</string>
     <string name="action_delete">Supprimer</string>
     <string name="action_close">Fermer</string>
+
+    <!-- Import d'un dossier et partage entre deux téléphones (décisions 44 à 46) -->
+    <string name="import_action">Importer</string>
+    <string name="import_folder_title">Importer un dossier</string>
+    <string name="import_list_title">Importer une liste</string>
+    <string name="import_source_csv">Fichier .csv</string>
+    <string name="import_source_csv_folder_hint">Un export de SuivieMAT ou une liste de numéros</string>
+    <string name="import_source_csv_list_hint">La liste de numéros à contrôler</string>
+    <string name="import_source_phone">Autre téléphone</string>
+    <string name="import_source_phone_hint">Lire le QR code qu’il affiche</string>
+    <string name="folder_import_title">Importer un fichier</string>
+    <string name="folder_import_new">Nouveau dossier « %1$s »</string>
+    <string name="folder_import_empty">Aucun numéro dans ce fichier.</string>
+
+    <string name="folder_action_import_export">Importer / exporter</string>
+    <string name="folder_export_hint">Le fichier, envoyé par mail</string>
+    <string name="share_send_action">Envoyer à un téléphone</string>
+    <string name="share_send_hint">L’autre téléphone lit un QR code</string>
+    <string name="names_import_hint">Depuis le .csv rempli dans un tableur</string>
+
+    <string name="share_waiting">En attente de l’autre téléphone…</string>
+    <string name="share_send_instructions">Sur l’autre téléphone : Dossiers, l’icône %1$s en haut, puis « Autre téléphone ». Vise ce code.</string>
+    <string name="share_linked">Relié à l’autre téléphone</string>
+    <string name="share_sending">Envoi · %1$d %%</string>
+    <string name="share_sent">Envoyé</string>
+    <string name="share_sending_hint">Garde les deux téléphones près l’un de l’autre. À la fin : « Envoyé », puis l’autre téléphone montre son résumé.</string>
+    <string name="share_content_title">Ce qui part</string>
+    <string name="share_mode_with_formula">mode %1$s et sa formule</string>
+    <string name="share_mode">mode %1$s</string>
+
+    <string name="share_receive_title">Recevoir</string>
+    <string name="share_receive_subtitle">Vise le QR code de l’autre téléphone</string>
+    <string name="share_receive_aim">Vise le code de l’autre téléphone</string>
+    <string name="share_receive_aim_hint">Dès qu’il est lu, les deux téléphones se relient et le transfert démarre tout seul.</string>
+    <string name="share_receiving">Réception · %1$d %%</string>
+    <string name="share_receiving_hint">Garde les deux téléphones près l’un de l’autre. Ensuite, le résumé avant d’écrire.</string>
+
+    <string name="share_arrival_folder_title">Dossier reçu</string>
+    <string name="share_arrival_comparison_title">Comparaison reçue</string>
+    <string name="share_arrival_mode_with_formula">Mode %1$s, avec sa formule</string>
+    <string name="share_arrival_mode">Mode %1$s</string>
+    <string name="share_exists_title">« %1$s » existe déjà</string>
+    <string name="share_received_folder">Reçu : %1$s, %2$s, %3$s.</string>
+    <string name="share_received_comparison">Reçue : %1$s, %2$s.</string>
+    <string name="share_choice_new_folder">Nouveau dossier</string>
+    <string name="share_choice_new_folder_hint">Arrive à côté, sous « %1$s ». Rien d’existant n’est touché.</string>
+    <string name="share_choice_new_comparison">Nouvelle comparaison</string>
+    <string name="share_choice_merge">Fusionner</string>
+    <string name="share_merge_folder_hint">%1$s · %2$s · %3$s (le dernier mouvement gagne)</string>
+    <string name="share_merge_comparison_hint">%1$s ; il en reste %2$d à valider.</string>
+
+    <string name="share_permission_required">SuivieMAT a besoin de l’accès aux appareils à proximité pour relier les deux téléphones.</string>
+    <string name="share_permission_grant">Autoriser</string>
+    <string name="share_permission_blocked">L’accès aux appareils à proximité a été refusé. Autorise-le dans les réglages de l’application, rubrique Autorisations.</string>
+    <string name="share_radio_off">Allume le Bluetooth et le Wi-Fi : la liaison en a besoin, même sans réseau.</string>
+    <string name="share_cut">La liaison s’est coupée avant la fin. Rien n’a été écrit sur ce téléphone.</string>
+    <string name="share_send_failed">La liaison n’a pas pu s’établir. Rapproche les téléphones et recommence.</string>
+    <string name="share_retry">Recommencer</string>
+    <string name="share_other_version">L’autre téléphone n’a pas la même version de SuivieMAT. Mettez-les à jour tous les deux, puis recommencez.</string>
+
+    <plurals name="share_numbers">
+        <item quantity="one">%d numéro</item>
+        <item quantity="other">%d numéros</item>
+    </plurals>
+    <plurals name="share_numbers_named">
+        <item quantity="one">dont %d avec un nom</item>
+        <item quantity="other">dont %d avec un nom</item>
+    </plurals>
+    <plurals name="share_names">
+        <item quantity="one">%d nom</item>
+        <item quantity="other">%d noms</item>
+    </plurals>
+    <plurals name="share_movements">
+        <item quantity="one">%d mouvement</item>
+        <item quantity="other">%d mouvements</item>
+    </plurals>
+    <plurals name="share_movements_logged">
+        <item quantity="one">%d mouvement au journal</item>
+        <item quantity="other">%d mouvements au journal</item>
+    </plurals>
+    <plurals name="share_validated">
+        <item quantity="one">dont %d validé</item>
+        <item quantity="other">dont %d validés</item>
+    </plurals>
+    <plurals name="share_new_comparison_hint">
+        <item quantity="one">Arrive à côté, avec son %d validé.</item>
+        <item quantity="other">Arrive à côté, avec ses %d validés.</item>
+    </plurals>
+    <plurals name="share_merge_new_numbers">
+        <item quantity="one">%d numéro nouveau</item>
+        <item quantity="other">%d numéros nouveaux</item>
+    </plurals>
+    <plurals name="share_merge_new_movements">
+        <item quantity="one">%d mouvement ajouté</item>
+        <item quantity="other">%d mouvements ajoutés</item>
+    </plurals>
+    <plurals name="share_merge_holder_changes">
+        <item quantity="one">%d article change de main</item>
+        <item quantity="other">%d articles changent de main</item>
+    </plurals>
+    <plurals name="share_merge_turned_green">
+        <item quantity="one">%d numéro passe au vert</item>
+        <item quantity="other">%d numéros passent au vert</item>
+    </plurals>
 </resources>

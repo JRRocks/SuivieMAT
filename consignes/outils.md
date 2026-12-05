@@ -192,6 +192,8 @@ qui n'existait pas le 2026-11-09).
 | CameraX | `androidx.camera:camera-view` | `PreviewView` |
 | ML Kit | `com.google.mlkit:barcode-scanning` | QR + codes-barres (bundled) |
 | ML Kit | `com.google.mlkit:text-recognition` | OCR latin (bundled) |
+| Services Google | `com.google.android.gms:play-services-nearby` **19.3.0** | Liaison entre deux téléphones (décision 46, 1.19) : Nearby Connections, Bluetooth puis Wi-Fi direct, sans Internet. **Pas plus récent** : la 19.4.0 et après sont compilées pour Kotlin 2.4 (« incompatible version of Kotlin… metadata is 2.4.0, expected 2.0.0 », vu le 2026-12-05 avec la 19.5.1) ; à revoir au passage de Kotlin |
+| ZXing | `com.google.zxing:core` **3.5.4** | Dessiner le QR code d'un partage (la lecture reste à ML Kit) ; Java pur, Apache 2.0 |
 | Room | `androidx.room:room-runtime` | Base SQLite |
 | Room | `androidx.room:room-ktx` | Coroutines / Flow |
 | Room | `androidx.room:room-compiler` (KSP) | Génération des DAO |
@@ -250,6 +252,8 @@ prises en charge).
 | `android.permission.REQUEST_INSTALL_PACKAGES` | Ouvrir l'installateur d'Android sur l'APK téléchargé | Depuis la 1.12. Android demande à l'utilisateur de l'accorder (« installer des applications inconnues »), une fois, puis de confirmer chaque installation |
 | `android.permission.ACCESS_NETWORK_STATE` | Aucun usage par l'application : apportée par ML Kit | Voir ci-dessous |
 | Aucune permission stockage | Import CSV via `ACTION_OPEN_DOCUMENT`, export via `FileProvider` (Storage Access Framework) | — |
+| `BLUETOOTH_ADVERTISE`, `BLUETOOTH_CONNECT`, `BLUETOOTH_SCAN` (Android 12+), `NEARBY_WIFI_DEVICES` (Android 13+) | Partage entre deux téléphones (décision 46, 1.19) : la liste de la documentation des services Google pour Nearby Connections, `BLUETOOTH_SCAN` et `NEARBY_WIFI_DEVICES` en `neverForLocation` | Demandées à l'exécution, seulement en partageant ou en recevant : une fenêtre « Appareils à proximité » (`NearbyPermissionGate`) |
+| `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` (jusqu'à Android 12), `BLUETOOTH`, `BLUETOOTH_ADMIN` (jusqu'à Android 11), `ACCESS_WIFI_STATE`, `CHANGE_WIFI_STATE` (jusqu'à Android 12) | Même liaison, sur les Android plus anciens | La position est demandée à l'exécution avant Android 12 ; les autres sont normales |
 
 > `<uses-feature android:name="android.hardware.nfc" android:required="false" />` :
 > un appareil sans puce NFC installe quand même l'application ; le mode NFC affiche
@@ -637,6 +641,7 @@ préférences d'envoi, scan OCR (formule rechargée, bibliothèque, Regex Auto),
 
 | Vérification | Résultat | Date |
 |---|---|---|
+| `testDebugUnitTest` + `assembleOptimise` (session cloud), import dans Dossiers et partage par QR code (décisions 44 à 47) | ✅ **504 tests, 0 échec** (47 nouveaux : `ShareCodecTest`, `ShareMergeTest`, `FolderCsvTest`, `ShareRepositoryTest`, `ShareFlowTest` — deux téléphones simulés —, `capture/ShareCapturesTest`), sans avertissement ; cinq règles faussées exprès refusées ; `versionName` 1.19 (`versionCode` 20) ; `aapt2` : permissions « Appareils à proximité » en `neverForLocation`, position limitée à Android 12 | 2026-12-05 |
 | Mise à jour intégrée vers la 1.18, de bout en bout sur émulateur (workflow `verif-mise-a-jour.yml`, exécution n° 14, après publication) | ✅ release `v1.18` réelle proposée à une « version 0.1 » à l'ouverture, au retour et à la réouverture, téléchargée, installée par Android, version installée 1.18. Première tentative rouge avant tout essai (plugin KSP non servi par le dépôt de dépendances, piège du § 6 bis), relancée une fois | 2026-12-05 |
 | CI GitHub, release de la 1.18 (exécution n° 24, commit `26dda4a`, partie au push) | ✅ tests unitaires (Robolectric compris), APK optimisé déposé dans `release/`, **release `v1.18` publiée** avec `SuivieMAT-1.18-arm64-v8a.apk` (21,4 Mo) ; téléchargement relu depuis la session : taille et SHA-256 identiques au fichier de `release/` et à l'annonce de l'API, `versionCode` 19 | 2026-12-05 |
 | `testDebugUnitTest` + `assembleOptimise` (session cloud), nouveau logo (décision 43) | ✅ **457 tests, 0 échec** (4 nouveaux : `capture/LauncherIconTest`, le logo dessiné par Android), sans avertissement ; `versionName` 1.18 (`versionCode` 19) ; trois logos faussés exprès sont chacun refusés | 2026-12-05 |

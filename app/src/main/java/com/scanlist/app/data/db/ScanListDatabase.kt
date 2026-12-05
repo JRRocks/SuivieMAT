@@ -10,6 +10,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import com.scanlist.app.data.db.dao.ComparisonDao
 import com.scanlist.app.data.db.dao.FolderDao
 import com.scanlist.app.data.db.dao.MovementDao
+import com.scanlist.app.data.db.dao.ShareDao
 import com.scanlist.app.data.db.dao.RegexRuleDao
 import com.scanlist.app.data.db.dao.ScanItemDao
 import com.scanlist.app.data.db.entity.ComparisonSessionEntity
@@ -43,6 +44,9 @@ abstract class ScanListDatabase : RoomDatabase() {
     abstract fun comparisonDao(): ComparisonDao
 
     abstract fun movementDao(): MovementDao
+
+    /** Dossiers recus d'un autre telephone ou importes d'un fichier (decisions 44 a 46). */
+    abstract fun shareDao(): ShareDao
 
     companion object {
         const val NAME = "scanlist.db"

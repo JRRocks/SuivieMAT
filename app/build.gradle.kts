@@ -22,8 +22,8 @@ android {
         applicationId = "com.suiviemat.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 19
-        versionName = "1.18"
+        versionCode = 20
+        versionName = "1.19"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -175,6 +175,12 @@ dependencies {
     // ML Kit (modeles embarques => scan hors-ligne)
     implementation(libs.mlkit.barcode.scanning)
     implementation(libs.mlkit.text.recognition)
+
+    // Partage entre deux telephones (decisions 44 a 46) : un QR code dessine par ZXing
+    // relie les telephones, le dossier passe par les services Google « Appareils a
+    // proximite » (Bluetooth puis Wi-Fi direct), jamais par Internet.
+    implementation(libs.play.services.nearby)
+    implementation(libs.zxing.core)
 
     // Tests
     testImplementation(libs.junit)

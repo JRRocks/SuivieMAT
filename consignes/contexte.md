@@ -191,6 +191,33 @@ le bandeau étant à durée 0, une lecture hors liste ne se signale plus du tout
   numéro et « En stock ».
 - Nouveau scan, « Reprendre le scan » et Comparer **ne changent pas**.
 
+### 3.5 quater Import d'un dossier et partage entre deux téléphones *(ajouté le 2026-12-05, décisions 44 à 47)*
+
+- **Importer** : dans Dossiers comme dans Comparer, une icône en haut à droite de
+  l'en-tête ouvre une feuille : « Fichier .csv » ou « Autre téléphone ».
+- **Fichier .csv dans Dossiers** : il devient un nouveau dossier, au nom du fichier,
+  avec ses numéros et ses noms s'il en a — l'export d'un dossier, l'inventaire d'un
+  dossier suivi ou une simple liste de numéros. Les noms entrent au journal comme par
+  « Importer des noms ». Un résumé précède l'écriture.
+- **Envoyer à un téléphone** : depuis la fiche d'un dossier (bouton « Importer /
+  exporter », qui ouvre « Exporter en .csv », « Envoyer à un téléphone » et « Importer
+  des noms »), ou depuis une comparaison (l'icône « Exporter » ouvre « Exporter en
+  .csv » ou « Envoyer à un téléphone »). Le téléphone affiche **un seul QR code**, qui
+  ne porte que de quoi relier les deux téléphones ; l'autre le lit par « Autre
+  téléphone », les deux se relient par les services Google « Appareils à proximité »
+  (Bluetooth puis Wi-Fi direct, sans Internet), et le dossier passe.
+- **Ce qui part** : le dossier entier — numéros, noms, journal des mouvements, mode et
+  formules ; ou la comparaison avec ses rouges et ses verts, son mode et sa formule.
+- **À l'arrivée** : un résumé, rien n'est écrit avant « Importer ». Si le nom existe
+  déjà, le téléphone fait choisir, sans rien cocher d'avance : « Nouveau dossier » (à
+  côté, « Nom (2) ») ou « Fusionner ». En fusion, les numéros nouveaux entrent, les deux
+  journaux sont réunis sans doublon et chaque article suit son mouvement le plus
+  récent ; pour une comparaison, ce qui est vert d'un côté passe au vert.
+- **Quand ça ne passe pas** : autorisation refusée, Bluetooth ou Wi-Fi éteint, liaison
+  coupée (rien n'est écrit), versions différentes — un écran, une phrase, un bouton.
+- Il faut les services Google sur les deux téléphones ; Android demande une fois
+  l'autorisation « Appareils à proximité » (la position avant Android 12).
+
 ### 3.6 Export
 
 - Export de n'importe quel dossier au format **`.csv`**.
@@ -281,6 +308,16 @@ MENU PRINCIPAL
 > « Suivi » est le bouton principal de la fiche ; « Reprendre le scan » prend la couleur
 > des autres commandes. Les trois entrées de la spécification sont inchangées.
 
+> **Depuis le 2026-12-05 (décisions 44 à 47), l'import et le partage :** DOSSIERS et
+> COMPARER portent une icône en haut à droite de l'en-tête, qui ouvre « Fichier .csv »
+> ou « Autre téléphone » ; dans COMPARER, elle remplace le bouton « Importer un fichier
+> .csv ». La fiche d'un dossier remplace « Exporter en .csv » et « Importer des noms »
+> par un seul bouton, « Importer / exporter », qui ouvre « Exporter en .csv »,
+> « Envoyer à un téléphone » et « Importer des noms » ; « Consulter » prend toute la
+> largeur. Sur une comparaison, l'icône « Exporter » ouvre « Exporter en .csv » ou
+> « Envoyer à un téléphone ». Choix de l'utilisateur sur aperçus, en connaissance de
+> cause : c'est une modification de la hiérarchie imposée ci-dessus.
+
 ## 5. Décisions validées avec l'utilisateur
 
 | # | Question | Décision retenue | Date |
@@ -332,6 +369,7 @@ MENU PRINCIPAL
 | 44 | **Import d'un dossier dans l'onglet Dossiers, et partage par QR code entre deux téléphones** *(le fonctionnement ; la disposition des écrans attend les questions Q8 à Q11)* | Demandé par l'utilisateur le 2026-12-05 : « Permet l'import de dossier depuis "Dossiers" en plus de "Comparer". Permet un partage rapide entre 2 téléphone ayant l'application. Par QR code toute procédure via l'application ». **Ses réponses**, par l'outil de questions : Q1 **« Nouveau dossier + noms »** (la recommandation) — un fichier .csv importé dans Dossiers devient un nouveau dossier, avec ses numéros et, s'il en a, ses noms, écrits au journal comme par « Importer des noms » ; Q2 **« Le dossier entier »** (la recommandation) — le téléphone qui reçoit a les numéros, les noms, le journal des mouvements, le mode et la formule ; Q3 **« Choix »**, précisé par Q5 **« Si le nom existe déjà »** (la recommandation) — si le téléphone qui reçoit a déjà un dossier du même nom, il demande « Nouveau dossier » (à côté, « Nom (2) ») ou « Fusionner » ; sinon le dossier arrive sans question ; Q6 **« Le dernier mouvement gagne »** (la recommandation) — en fusion, les deux journaux sont réunis par date et chaque article suit son mouvement le plus récent ; Q4 **« Si partage depuis "Comparer" »** — une comparaison se partage aussi, depuis Comparer, avec ses rouges et ses verts ; Q7 **« Choix, verts additionnés »** (la recommandation) — même choix à l'arrivée, et en fusion ce qui est vert sur l'un des deux téléphones passe au vert. Rien ne passe par Internet : l'écran de l'un, la caméra de l'autre ; la décision 34 reste vraie, le réseau ne sert qu'à la mise à jour. **Écartés** : Q1 numéros seuls, ajout à un dossier existant ; Q2 numéros et noms sans le journal, numéros seuls ; Q3 toujours un nouveau dossier, toujours la fusion ; Q5 le choix à chaque réception, dans n'importe quel dossier ; Q6 « ce qui existait ne change pas » ; Q7 toujours une nouvelle comparaison. | 2026-12-05 |
 | 45 | **Import et partage : la disposition, et le QR code qui ne fait que relier** *(révise, dans la décision 44, « l'écran de l'un, la caméra de l'autre » : le dossier ne passe plus par les codes)* | Réponse de l'utilisateur le 2026-12-05 au premier tour d'aperçus (page à cocher https://claude.ai/artifact/4itiZWSid7uTQN8tFyoxxT, planches `docs/previews/partage/q8-…` à `q11-…`), recopiée telle quelle : « Q8 C, Q9 A, Q10 A, Q11 oui / Q9 précision : Fusionner Import/export en 1 bouton qui se développe en choix / Q10 précision : Ni A, Ni B, le QR Code est un système de liaison, les fichiers ne sont pas écrite dans le QR code ». Donc : **Q8 C** — dans Dossiers comme dans Comparer, une icône dans l'en-tête bleu ouvre une feuille « Fichier .csv » ou « Autre téléphone » ; le bouton « Importer un fichier .csv » de Comparer disparaît au profit de l'icône (la recommandation était A, deux boutons). **Q9 A** — le partage part de la fiche du dossier et d'une comparaison, avec sa précision : import et export en un seul bouton qui se développe en choix (forme posée en Q12 et Q13). **Q10** — ni A (codes qui défilent) ni B (page par page) : le QR code relie les deux téléphones, le dossier passe ensuite par une liaison (posée en Q14 et Q15). **Q11 oui** — les fenêtres d'arrivée 2 à 5 (résumé, choix nouveau dossier ou fusion, comparaison, fichier .csv) ; l'écran 1, qui montrait des codes en série, est remplacé par Q15. **Écartés** : Q8 A et B ; Q10 A et B, les données écrites dans les QR codes. | 2026-12-05 |
 | 46 | **Import et partage : la fiche, la comparaison et la liaison entre téléphones** *(complète la décision 45 ; nuance la décision 34 : une liaison locale entre deux téléphones, jamais Internet)* | Réponse de l'utilisateur le 2026-12-05 au deuxième tour (même page à cocher, version 2), recopiée telle quelle : « Q12 B, Q13 A, Q14 A, Q15 oui ». **Q12 B** — sur la fiche d'un dossier, « Exporter en .csv » et « Importer des noms » deviennent un seul bouton « Importer / exporter », sous « Consulter » qui prend toute la largeur ; il ouvre une feuille du bas à trois choix : « Exporter en .csv », « Envoyer à un téléphone », « Importer des noms » (la recommandation était A, se déplier sur place). **Q13 A** — sur une comparaison, l'icône « Exporter » ouvre deux choix : « Exporter en .csv » ou « Envoyer à un téléphone ». **Q14 A** — le dossier passe d'un téléphone à l'autre par les services Google « Appareils à proximité » (Nearby Connections : Bluetooth, puis Wi-Fi direct), sans réseau ni Internet ; Android demande une fois l'autorisation « Appareils à proximité » ; il faut les services Google sur les deux téléphones. Internet ne sert toujours qu'à la mise à jour (décision 34) : la liaison entre téléphones est la seule autre connexion de l'application, et elle reste locale. **Q15 oui** — un seul QR code, peu dense, qui relie ; l'écran qui envoie montre l'attente, puis l'avancement et « Envoyé » ; celui qui reçoit lit le code, se relie seul, montre l'avancement, puis les fenêtres d'arrivée de Q11. **Écartés** : Q12 A (sur place) et C (menu) ; Q13 B (deux icônes) ; Q14 B (Wi-Fi créé par le téléphone qui envoie), C (Wi-Fi du magasin), D (Internet). | 2026-12-05 |
+| 47 | **Import et partage : écrans d'échec validés, feu vert, livraison 1.19** | Réponse de l'utilisateur le 2026-12-05 au dernier tour (page à cocher, version 3), recopiée telle quelle : « Q16 oui, Q17 go ». **Q16 oui** — les quatre écrans d'échec, disposition de l'écran « caméra refusée » : autorisation « Appareils à proximité » refusée (« Autoriser », puis « Ouvrir les réglages » si elle l'est pour de bon), Bluetooth ou Wi-Fi éteint (« Ouvrir les réglages », la liaison se retente au retour), liaison coupée (« Rien n'a été écrit sur ce téléphone », « Recommencer »), versions différentes (« Fermer »). **Q17 go** — feu vert sur le plan (`workflow.md` § 4 quater), livré en 1.19. **Choix du développeur, non montrés en aperçu, à revoir s'il le demande** : sur le téléphone qui envoie, une liaison qui ne s'établit pas affiche « La liaison n'a pas pu s'établir. Rapproche les téléphones et recommence. » avec « Recommencer » (même disposition) ; une coupure en cours d'envoi y ramène simplement le QR code ; la fenêtre « Comparaison reçue » reprend celle de « Dossier reçu » ; un fichier sans colonne de mode donne un dossier en Code 2D ; la bibliothèque des services Google est en version 19.3.0, les suivantes étant compilées pour un Kotlin plus récent que celui du projet. | 2026-12-05 |
 
 ## 6. Hors périmètre (non demandé)
 

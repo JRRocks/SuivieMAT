@@ -816,6 +816,7 @@ def main():
     tap("Gilets")
     expect("Reprendre le scan")
     expect("0 perçu")
+    tap("Importer / exporter")
     tap("Exporter en .csv")
     expect("Envoyer par email")
     show("Ecran d'export d'un dossier sans mouvement")
@@ -894,8 +895,10 @@ def main():
     back()
     expect("Lancer le scan")
     back()
-    expect("Importer un fichier .csv")
-    tap("Importer un fichier .csv")
+    # Depuis la 1.19, l'import de Comparer est une icone de l'en-tete, puis une feuille.
+    tap_description("Importer")
+    expect("Importer une liste")
+    tap("Fichier .csv")
     time.sleep(2)
     pick_file(FICHIER_REFERENCE)
     expect("Lancer le scan")
@@ -931,6 +934,11 @@ def main():
     if not shown("Code-barres"):
         fail("la comparaison du fichier ne s'est pas rouverte dans son mode")
 
+    # 17. Import et partage (decisions 44 a 47, 1.19) : un fichier devient un dossier,
+    # puis l'envoi et la reception se montrent. La liaison elle-meme ne se joue pas ici :
+    # l'emulateur n'a pas de Bluetooth, il ne peut que montrer l'attente ou l'echec.
+    partage()
+
     # Le bilan des constats, une fois tout le parcours joue.
     for ecart in ECARTS:
         print(f"ECART : {ecart}", flush=True)
@@ -940,9 +948,100 @@ def main():
     print(
         "VERIFICATION REUSSIE : mise a jour sans perte, suivi, historique, export, "
         "mode et formule retenus par dossier et par comparaison, camera et veille tenues "
-        "au changement de mode",
+        "au changement de mode, import d'un fichier comme dossier, ecrans du partage",
         flush=True,
     )
+
+
+# Un fichier invente : le journal d'une execution est public.
+FICHIER_DOSSIER = "Inventaire_essai.csv"
+PERMISSIONS_PROXIMITE = (
+    "android.permission.BLUETOOTH_ADVERTISE",
+    "android.permission.BLUETOOTH_CONNECT",
+    "android.permission.BLUETOOTH_SCAN",
+    "android.permission.NEARBY_WIFI_DEVICES",
+)
+
+
+def partage():
+    # Le fichier : un numero nomme, un sans nom, un autre nomme.
+    local = os.path.join(noms.TRAVAIL, FICHIER_DOSSIER)
+    with open(local, "wb") as csv:
+        csv.write("valeur;nom\r\nM-1001;DUBOIS Hugo\r\nM-1002;\r\nM-1003;MARTIN Zoé\r\n".encode("utf-8"))
+    adb("push", local, f"/sdcard/Download/{FICHIER_DOSSIER}")
+    adb("shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE",
+        "-d", f"file:///sdcard/Download/{FICHIER_DOSSIER}", check=False)
+    adb("shell", "content", "call", "--uri", "content://media", "--method", "scan_file",
+        "--arg", f"/sdcard/Download/{FICHIER_DOSSIER}", check=False)
+
+    launch()
+    tap("Dossiers")
+    tap_description("Importer")
+    expect("Importer un dossier")
+    for label in ("Fichier .csv", "Autre téléphone"):
+        expect(label)
+    show("Feuille d'import de l'onglet Dossiers")
+    capture("24-importer-un-dossier")
+    tap("Fichier .csv")
+    time.sleep(2)
+    pick_file(FICHIER_DOSSIER)
+    expect("Importer un fichier")
+    show("Resume de l'import d'un fichier comme dossier")
+    for label in ("3 numéros", "dont 2 avec un nom", "Inventaire_essai"):
+        if not shown(label):
+            fail(f"le resume de l'import ne dit pas « {label} »")
+    capture("25-resume-import-dossier")
+    # Le bouton seul, pas le titre « Importer un fichier » qui le precede.
+    bouton = next((n for n in ui.nodes(screen()) if n.get("text") == "Importer"), None)
+    if bouton is None:
+        fail("le bouton « Importer » du resume est absent")
+    ui.tap(bouton)
+    time.sleep(1)
+    expect("Reprendre le scan")
+    expect("DUBOIS Hugo")
+    expect("2 perçus")
+    show("Fiche du dossier importe")
+    capture("26-dossier-importe")
+
+    # La fiche : « Importer / exporter » et sa feuille.
+    tap("Importer / exporter")
+    for label in ("Exporter en .csv", "Envoyer à un téléphone", "Importer des noms"):
+        expect(label)
+    capture("27-feuille-importer-exporter")
+
+    # Le telephone qui envoie : autorisation donnee d'avance, puis l'ecran du code.
+    for permission in PERMISSIONS_PROXIMITE:
+        adb("shell", "pm", "grant", APP, permission, check=False)
+    tap("Envoyer à un téléphone")
+    deadline = time.time() + 30
+    etat = None
+    while etat is None and time.time() < deadline:
+        for label, nom in (("En attente de l", "attente"), ("Allume le Bluetooth", "radio eteinte"),
+                           ("La liaison n", "liaison impossible"), ("appareils à proximité", "autorisation")):
+            if shown(label):
+                etat = nom
+                break
+        time.sleep(1)
+    show("Ecran du telephone qui envoie")
+    capture("28-envoyer")
+    if etat is None:
+        fail("l'ecran d'envoi ne montre ni l'attente ni un echec de la liaison")
+    if adb("shell", "pidof", APP, check=False).strip() == "":
+        fail("l'application s'est arretee en ouvrant la liaison")
+    print(f"Envoi sur l'emulateur : {etat}", flush=True)
+    back()
+
+    # Le telephone qui recoit, depuis Comparer : la camera et le cadre de visee.
+    back()
+    tap("Comparer")
+    tap_description("Importer")
+    expect("Importer une liste")
+    tap("Autre téléphone")
+    expect("Vise le code de l")
+    show("Ecran du telephone qui recoit")
+    capture("29-recevoir")
+    constat("reception d'un partage", camera=True, awake=True)
+    back()
 
 
 if __name__ == "__main__":

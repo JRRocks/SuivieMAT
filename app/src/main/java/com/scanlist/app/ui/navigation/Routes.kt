@@ -62,6 +62,13 @@ object Routes {
     const val SCAN =
         "scan/{mode}?folderId={folderId}&sessionId={sessionId}&tracking={tracking}&holder={holder}"
 
+    // --- Partage entre deux telephones (decisions 44 a 46) ---
+    /** Le telephone qui envoie : un dossier ([folderId]) ou une comparaison ([sessionId]). */
+    const val SHARE_SEND = "share/send?folderId={folderId}&sessionId={sessionId}"
+
+    /** Le telephone qui recoit : depuis Dossiers ou Comparer, il accepte l'un ou l'autre. */
+    const val SHARE_RECEIVE = "share/receive"
+
     // --- Reglages ---
     const val EMAIL_PREFS = "settings/email"
 
@@ -87,6 +94,10 @@ object Routes {
     fun folderTracking(folderId: Long) = "folders/$folderId/tracking"
 
     fun folderTrackingHistory(folderId: Long) = "folders/$folderId/tracking/history"
+
+    fun shareFolder(folderId: Long) = "share/send?folderId=$folderId&sessionId=$NO_ID"
+
+    fun shareSession(sessionId: Long) = "share/send?folderId=$NO_ID&sessionId=$sessionId"
 
     fun compareSession(sessionId: Long) = "compare/$sessionId/session"
 

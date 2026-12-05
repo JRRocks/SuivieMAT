@@ -76,6 +76,11 @@ import com.scanlist.app.domain.model.ScanMode
 import com.scanlist.app.ui.common.EmptyState
 import com.scanlist.app.ui.common.HeaderCounter
 import com.scanlist.app.ui.common.LocalSnackbarHostState
+import com.scanlist.app.ui.share.ChoiceSheet
+import com.scanlist.app.ui.share.FolderImportDialog
+import com.scanlist.app.ui.share.ImportExportButton
+import com.scanlist.app.ui.share.ShareIcons
+import com.scanlist.app.ui.share.SheetChoice
 import com.scanlist.app.ui.common.MenuCard
 import com.scanlist.app.ui.common.PrimaryButton
 import com.scanlist.app.ui.common.ScanListScaffold
@@ -107,15 +112,46 @@ private val DAY_FORMAT = SimpleDateFormat("dd/MM/yyyy 'à' HH'h'mm", Locale.FRAN
 fun FolderListScreen(
     subtitle: String,
     onFolderSelected: (Long) -> Unit,
+    onReceive: () -> Unit = {},
     viewModel: FolderListViewModel = hiltViewModel(),
+    importViewModel: FolderImportViewModel = hiltViewModel(),
 ) {
     val folders by viewModel.folders.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
     val hasAnyFolder by viewModel.hasAnyFolder.collectAsStateWithLifecycle()
+    val review by importViewModel.review.collectAsStateWithLifecycle()
+    val importError by importViewModel.error.collectAsStateWithLifecycle()
+    val created by importViewModel.created.collectAsStateWithLifecycle()
+    var choosing by remember { mutableStateOf(false) }
+
+    val pickCsv = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) importViewModel.open(uri)
+    }
+    val snackbarHost = LocalSnackbarHostState.current
+    val importErrorText = importError?.let { stringResource(it) }
+    LaunchedEffect(importErrorText) {
+        importErrorText?.let {
+            snackbarHost.showSnackbar(it)
+            importViewModel.consumeError()
+        }
+    }
+    // Le dossier importe s'ouvre aussitot, comme un dossier recu d'un telephone.
+    LaunchedEffect(created) {
+        created?.let {
+            importViewModel.consumeCreated()
+            onFolderSelected(it)
+        }
+    }
 
     ScanListScaffold(
         title = stringResource(R.string.folders_title),
         subtitle = subtitle,
+        // Une icone en haut a droite, la liste ne bouge pas (decision 45, Q8 C).
+        rootAction = {
+            IconButton(onClick = { choosing = true }) {
+                Icon(ShareIcons.Import, contentDescription = stringResource(R.string.import_action))
+            }
+        },
     ) { padding ->
         Column(
             modifier = Modifier
@@ -190,6 +226,31 @@ fun FolderListScreen(
             }
         }
     }
+
+    if (choosing) {
+        ChoiceSheet(
+            title = stringResource(R.string.import_folder_title),
+            choices = listOf(
+                SheetChoice(
+                    icon = ShareIcons.File,
+                    title = stringResource(R.string.import_source_csv),
+                    hint = stringResource(R.string.import_source_csv_folder_hint),
+                    onClick = { pickCsv.launch(NAME_FILE_TYPES) },
+                ),
+                SheetChoice(
+                    icon = ShareIcons.QrScan,
+                    title = stringResource(R.string.import_source_phone),
+                    hint = stringResource(R.string.import_source_phone_hint),
+                    onClick = onReceive,
+                ),
+            ),
+            onDismiss = { choosing = false },
+        )
+    }
+
+    review?.let {
+        FolderImportDialog(review = it, onConfirm = importViewModel::confirm, onDismiss = importViewModel::dismiss)
+    }
 }
 
 /** Une ligne de la liste des dossiers : le mode du dossier, ou une comparaison. */
@@ -247,6 +308,7 @@ fun FolderActionsScreen(
     onExport: () -> Unit,
     onResume: (ScanMode) -> Unit,
     onTracking: () -> Unit,
+    onSend: () -> Unit = {},
     viewModel: FolderDetailViewModel = hiltViewModel(),
     importViewModel: NameImportViewModel = hiltViewModel(),
 ) {
@@ -262,6 +324,7 @@ fun FolderActionsScreen(
     var renaming by remember { mutableStateOf(false) }
     var confirmingDelete by remember { mutableStateOf(false) }
     var naming by remember { mutableStateOf<ScanItemEntity?>(null) }
+    var exchanging by remember { mutableStateOf(false) }
 
     val pickNames = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) importViewModel.open(uri)
@@ -323,34 +386,15 @@ fun FolderActionsScreen(
                 enabled = items.isNotEmpty(),
                 onClick = onTracking,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                // Marges reduites : "Exporter en .csv" et son icone doivent tenir dans
-                // une demi-largeur de S25 sans etre tronques.
-                SecondaryButton(
-                    text = stringResource(R.string.folder_action_consult),
-                    icon = Icons.Default.Visibility,
-                    onClick = onConsult,
-                    contentPadding = PaddingValues(horizontal = 8.dp),
-                    modifier = Modifier.weight(1f),
-                )
-                SecondaryButton(
-                    text = stringResource(R.string.folder_action_export),
-                    icon = Icons.Default.IosShare,
-                    onClick = onExport,
-                    contentPadding = PaddingValues(horizontal = 8.dp),
-                    modifier = Modifier.weight(1f),
-                )
-            }
             SecondaryButton(
-                text = stringResource(R.string.names_import),
-                icon = Icons.Default.FileDownload,
-                // Les memes types que l'import de reference : un tableur ne declare pas
-                // toujours text/csv pour le fichier qu'il enregistre.
-                onClick = { pickNames.launch(NAME_FILE_TYPES) },
-                // Sans numero, il n'y a rien a nommer.
-                enabled = items.isNotEmpty(),
+                text = stringResource(R.string.folder_action_consult),
+                icon = Icons.Default.Visibility,
+                onClick = onConsult,
                 modifier = Modifier.fillMaxWidth(),
             )
+            // Exporter, envoyer a un telephone et importer des noms en un seul bouton,
+            // qui ouvre une feuille (decision 46, Q12 B).
+            ImportExportButton(onClick = { exchanging = true })
 
             if (items.isEmpty()) {
                 EmptyState(
@@ -389,6 +433,35 @@ fun FolderActionsScreen(
                 naming = null
             },
             onDismiss = { naming = null },
+        )
+    }
+
+    if (exchanging) {
+        ChoiceSheet(
+            title = stringResource(R.string.folder_action_import_export),
+            choices = listOf(
+                SheetChoice(
+                    icon = ShareIcons.Export,
+                    title = stringResource(R.string.folder_action_export),
+                    hint = stringResource(R.string.folder_export_hint),
+                    onClick = onExport,
+                ),
+                SheetChoice(
+                    icon = ShareIcons.Qr,
+                    title = stringResource(R.string.share_send_action),
+                    hint = stringResource(R.string.share_send_hint),
+                    onClick = onSend,
+                ),
+                SheetChoice(
+                    icon = ShareIcons.Names,
+                    title = stringResource(R.string.names_import),
+                    hint = stringResource(R.string.names_import_hint),
+                    // Sans numero, il n'y a rien a nommer.
+                    enabled = items.isNotEmpty(),
+                    onClick = { pickNames.launch(NAME_FILE_TYPES) },
+                ),
+            ),
+            onDismiss = { exchanging = false },
         )
     }
 

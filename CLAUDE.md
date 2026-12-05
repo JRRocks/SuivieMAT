@@ -159,13 +159,16 @@ ui/          Compose : un écran = un composable + un ViewModel Hilt
 domain/      logique pure, testable sans Android (CompareEngine, RegexRuleEngine,
              RegexSuggester, ScanValue, FolderSearch, FolderTimeline, CompareOverview,
              NfcValue, AppVersion, ReleaseParser, UpdateResolver, AssignedName,
-             NameImport, NameSuggestions, StockEngine, ScanMemoryResolver) — c'est là
-             que vivent les tests
+             NameImport, NameSuggestions, StockEngine, ScanMemoryResolver,
+             ShareCodec, ShareFrames, ShareInvites, FolderMerge, ComparisonMerge) —
+             c'est là que vivent les tests
 data/        Room (entités = modèles métier), DataStore, CsvCodec, CsvText, NameCsv,
-             InventoryCsvBuilder, JournalCsvBuilder, repositories
+             FolderCsv, InventoryCsvBuilder, JournalCsvBuilder, ShareDao, repositories
 scanner/     CameraX + ML Kit + NFC, aucune dépendance à l'UI
 export/      écriture du .csv en cache + Intent de partage
-update/      mise à jour par les releases GitHub : le seul code qui touche au réseau
+update/      mise à jour par les releases GitHub : le seul code qui touche à Internet
+share/       liaison entre deux téléphones (services Google « Appareils à proximité »)
+             et dessin du QR code : la seule autre connexion, locale
 ```
 
 Hors de l'application, à la racine du dépôt : `ocrbench/` (banc de mesure des moteurs
@@ -243,9 +246,11 @@ actuel est le meilleur compromis mesuré.
 
 Depuis la décision 36, chaque numéro peut porter un nom (`scan_items.assignedName`,
 « qui a quoi ») ; depuis la décision 38, ce nom est **celui qui détient l'article** :
-nommé = perçu, sans nom = en stock. Il s'écrit par trois chemins — le scan du suivi, la
-main de l'utilisateur, un `.csv` importé — et **toujours avec sa ligne du journal**, dans
-la même transaction (`MovementDao.move`). Ne jamais écrire `assignedName` autrement.
+nommé = perçu, sans nom = en stock. Il s'écrit par quatre chemins — le scan du suivi, la
+main de l'utilisateur, un `.csv` importé, un dossier reçu d'un autre téléphone — et
+**toujours avec sa ligne du journal**, dans la même transaction (`MovementDao.move`,
+ou `ShareDao` pour un dossier créé d'un fichier, reçu ou fusionné). Ne jamais écrire
+`assignedName` autrement.
 Remplir un dossier et Comparer ne connaissent toujours que les numéros — limite posée
 par l'utilisateur. Le nom est mis en forme à l'écriture (`AssignedName.normalize`),
 comme les valeurs. Un import montre toujours son résumé avant d'écrire, et un numéro du
@@ -296,11 +301,14 @@ La base est en version 4 depuis la 1.15. Toute évolution du schéma passe par u
 migration écrite dans `ScanListDatabase.MIGRATIONS`, sans repli destructif, et par
 `DatabaseMigrationTest` : les dossiers du téléphone sont les seules copies.
 
-### Le réseau ne sert qu'à la mise à jour
+### Internet ne sert qu'à la mise à jour
 
 L'application reste utilisable hors-ligne de bout en bout. `update/UpdateRepository` est
-le seul code qui ouvre une connexion, vers GitHub uniquement (décision 34) ; il échoue en
-silence sans réseau. Rien ne doit jamais s'afficher par-dessus la caméra : la fenêtre de
+le seul code qui ouvre une connexion à Internet, vers GitHub uniquement (décision 34) ; il
+échoue en silence sans réseau. Depuis la décision 46, la seule autre connexion est la
+liaison **locale** entre deux téléphones qui se partagent un dossier
+(`share/PhoneLink`, services Google « Appareils à proximité » : Bluetooth puis Wi-Fi
+direct), jamais Internet. Rien ne doit jamais s'afficher par-dessus la caméra : la fenêtre de
 mise à jour n'apparaît que sur les trois onglets. Rien ne s'installe sans un appui, et
 c'est Android qui installe.
 
@@ -311,6 +319,26 @@ a pas été proposée. Ne remettre ni cadence ni mémoire de « Plus tard » san
 `UpdateViewModelTest` et `UpdateHostTest` le gardent. Limite connue : une requête à
 l'API de GitHub par ouverture, soixante par heure et par adresse sans compte
 (`plan-suivimat.md` § 0).
+
+### Le partage : un QR code relie, rien ne s'écrit avant le résumé
+
+Depuis les décisions 44 à 47 (1.19), un dossier, ou une comparaison depuis Comparer,
+passe d'un téléphone à l'autre. Règles de l'utilisateur, détaillées dans
+`workflow.md` § 4 quater :
+
+- **le QR code ne porte pas le dossier** (« le QR Code est un système de liaison ») :
+  un jeton tiré au hasard et le nom ; le dossier passe ensuite par la liaison ;
+- **rien n'est écrit sur le téléphone qui reçoit avant « Importer » ou « Valider »** ;
+  une liaison coupée ne laisse rien ;
+- **un nom déjà pris fait choisir** : nouveau dossier à côté (« (2) ») ou fusion, rien
+  de coché d'avance ; en fusion, le dernier mouvement gagne et le journal ne fait que
+  s'allonger ; dans une comparaison, ce qui est vert d'un côté passe au vert ;
+- deux versions qui ne se comprennent pas se le disent : changer le format, c'est
+  monter `ShareInvites.VERSION` et `ShareCodec.FORMAT_VERSION`.
+
+La liaison elle-même ne s'essaie que sur deux vrais téléphones : `ShareFlowTest`
+simule les deux téléphones (vrais ViewModels, deux bases) avec un « air » à la place de
+la radio, et des règles faussées exprès y échouent.
 
 ### Une formule OCR garde ce qui est entre parenthèses
 
@@ -431,7 +459,10 @@ des mouvements et export de l'inventaire et du journal** (décision 38, phase 15
 jour se cherche à chaque ouverture** (décision 41, phase 17). Depuis la 1.17
 (2026-12-04) : **une formule OCR garde ce qui est entre parenthèses, mis bout à bout**
 (décision 42, phase 18). Depuis la 1.18 (2026-12-05) : **nouveau logo, la liste qui passe
-au vert, en vectoriel** (décision 43, phase 20 ; source `docs/logo/suiviemat.svg`). Nombre
+au vert, en vectoriel** (décision 43, phase 20 ; source `docs/logo/suiviemat.svg`).
+Depuis la 1.19 (2026-12-05) : **import d'un dossier depuis l'onglet Dossiers, et partage
+d'un dossier ou d'une comparaison entre deux téléphones par QR code** (décisions 44 à
+47, phase 21). Nombre
 de tests et état de la chaîne : tableau du § 8 de `consignes/outils.md`, qui fait foi. **Piège de navigation** : une route fixe ne doit
 jamais correspondre au modèle d'une autre (`scan/new` ouvrait l'écran `scan/{mode}`,
 correctif 1.9) — `RoutesTest` le vérifie. Aucune coquille ne subsiste dans l'application.

@@ -25,7 +25,6 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.IosShare
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.QrCodeScanner
-import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -63,11 +62,13 @@ import com.scanlist.app.domain.model.FolderKind
 import com.scanlist.app.domain.model.ReferenceState
 import com.scanlist.app.domain.model.ScanMode
 import com.scanlist.app.ui.common.EmptyState
+import com.scanlist.app.ui.share.ChoiceSheet
+import com.scanlist.app.ui.share.ShareIcons
+import com.scanlist.app.ui.share.SheetChoice
 import com.scanlist.app.ui.common.LocalSnackbarHostState
 import com.scanlist.app.ui.common.PrimaryButton
 import com.scanlist.app.ui.common.ScanListScaffold
 import com.scanlist.app.ui.common.ScanModePicker
-import com.scanlist.app.ui.common.SecondaryButton
 import com.scanlist.app.ui.common.SectionTitle
 import com.scanlist.app.ui.common.TimelineRow
 import com.scanlist.app.ui.common.icon
@@ -89,14 +90,23 @@ fun CompareHomeScreen(
     onImportCsv: () -> Unit,
     onNewFromFolder: (Long) -> Unit,
     onOpenSession: (Long) -> Unit,
+    onReceive: () -> Unit = {},
     viewModel: CompareHomeViewModel = hiltViewModel(),
 ) {
     val entries by viewModel.entries.collectAsStateWithLifecycle()
     var pending by remember { mutableStateOf<CompareEntry.FromFolder<FolderSummary>?>(null) }
+    var choosing by remember { mutableStateOf(false) }
 
     ScanListScaffold(
         title = stringResource(R.string.compare_title),
         subtitle = stringResource(R.string.compare_subtitle),
+        // Le bouton « Importer un fichier .csv » devient une icone de l'en-tete, qui
+        // ouvre « Fichier .csv » ou « Autre telephone » (decision 45, Q8 C).
+        rootAction = {
+            IconButton(onClick = { choosing = true }) {
+                Icon(ShareIcons.Import, contentDescription = stringResource(R.string.import_action))
+            }
+        },
     ) { padding ->
         val list = entries
         // Fige a chaque changement de la liste, comme l'onglet Dossiers.
@@ -111,14 +121,6 @@ fun CompareHomeScreen(
                 .padding(padding),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
         ) {
-            item(key = "import") {
-                SecondaryButton(
-                    text = stringResource(R.string.compare_import_csv),
-                    icon = Icons.Default.UploadFile,
-                    onClick = onImportCsv,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
             if (list != null && list.isEmpty()) {
                 item(key = "vide") {
                     EmptyState(
@@ -154,6 +156,27 @@ fun CompareHomeScreen(
                 }
             }
         }
+    }
+
+    if (choosing) {
+        ChoiceSheet(
+            title = stringResource(R.string.import_list_title),
+            choices = listOf(
+                SheetChoice(
+                    icon = ShareIcons.File,
+                    title = stringResource(R.string.import_source_csv),
+                    hint = stringResource(R.string.import_source_csv_list_hint),
+                    onClick = onImportCsv,
+                ),
+                SheetChoice(
+                    icon = ShareIcons.QrScan,
+                    title = stringResource(R.string.import_source_phone),
+                    hint = stringResource(R.string.import_source_phone_hint),
+                    onClick = onReceive,
+                ),
+            ),
+            onDismiss = { choosing = false },
+        )
     }
 
     pending?.let { entry ->
@@ -325,6 +348,7 @@ fun CompareScanModeScreen(
 fun CompareSessionScreen(
     onBack: () -> Unit,
     onLaunchScan: (ScanMode?) -> Unit,
+    onSend: () -> Unit = {},
     viewModel: CompareSessionViewModel = hiltViewModel(),
 ) {
     val session by viewModel.session.collectAsStateWithLifecycle()
@@ -364,24 +388,45 @@ fun CompareSessionScreen(
                     contentDescription = stringResource(R.string.compare_save_session),
                 )
             }
-            IconButton(
-                onClick = {
-                    viewModel.buildShareIntent { intent ->
-                        // Aucune application de messagerie n'est garantie presente :
-                        // l'echec reste un message, pas un plantage.
-                        try {
-                            context.startActivity(intent)
-                        } catch (e: ActivityNotFoundException) {
-                            viewModel.reportNoApp()
-                        }
-                    }
-                },
-                enabled = references.isNotEmpty(),
-            ) {
-                Icon(
-                    Icons.Default.IosShare,
-                    contentDescription = stringResource(R.string.compare_export),
-                )
+            // « Exporter » ouvre deux choix : le .csv par mail, ou l'envoi a un autre
+            // telephone (decision 46, Q13 A).
+            Box {
+                var exporting by remember { mutableStateOf(false) }
+                IconButton(
+                    onClick = { exporting = true },
+                    enabled = references.isNotEmpty(),
+                ) {
+                    Icon(
+                        Icons.Default.IosShare,
+                        contentDescription = stringResource(R.string.compare_export),
+                    )
+                }
+                DropdownMenu(expanded = exporting, onDismissRequest = { exporting = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.folder_action_export)) },
+                        leadingIcon = { Icon(ShareIcons.Export, contentDescription = null) },
+                        onClick = {
+                            exporting = false
+                            viewModel.buildShareIntent { intent ->
+                                // Aucune application de messagerie n'est garantie presente :
+                                // l'echec reste un message, pas un plantage.
+                                try {
+                                    context.startActivity(intent)
+                                } catch (e: ActivityNotFoundException) {
+                                    viewModel.reportNoApp()
+                                }
+                            }
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.share_send_action)) },
+                        leadingIcon = { Icon(ShareIcons.Qr, contentDescription = null) },
+                        onClick = {
+                            exporting = false
+                            onSend()
+                        },
+                    )
+                }
             }
             SessionOverflowMenu(onDelete = { confirmingDelete = true })
         },

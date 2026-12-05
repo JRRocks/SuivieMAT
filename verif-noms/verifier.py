@@ -248,7 +248,8 @@ def main():
             fail(f"{value} a disparu a la mise a jour")
     if count("Ajouter un nom") != len(NUMEROS):
         fail("chaque numero sans nom devrait proposer « Ajouter un nom »")
-    expect("Importer des noms")
+    # Depuis la 1.19, l'import des noms est dans la feuille « Importer / exporter ».
+    expect("Importer / exporter")
     print("Schema de la base apres la mise a jour : "
           + adb("shell", f"sqlite3 {DB} \"PRAGMA user_version; SELECT name FROM sqlite_master WHERE type='table' ORDER BY name;\"").replace("\n", " "),
           flush=True)
@@ -315,6 +316,7 @@ def main():
     adb("shell", "content", "call", "--uri", "content://media", "--method", "scan_file",
         "--arg", f"/sdcard/Download/{FICHIER}", check=False)
     time.sleep(2)
+    tap_text("Importer / exporter")
     tap_text("Importer des noms")
     time.sleep(2)
     pick_file()
@@ -345,6 +347,7 @@ def main():
     back()
 
     # 8. L'export porte la colonne des noms.
+    tap_text("Importer / exporter")
     tap_text("Exporter en .csv")
     expect("Envoyer par email")
     show("Ecran d'export")

@@ -92,7 +92,8 @@ class FolderRepository @Inject constructor(
     fun defaultName(mode: ScanMode, at: Long = System.currentTimeMillis()): String =
         "Scan ${mode.label} ${TIMESTAMP_FORMAT.format(Date(at))}"
 
-    private suspend fun uniqueName(base: String): String {
+    /** « Batteries », ou « Batteries (2) » si le nom est pris : un nom ne bloque jamais. */
+    suspend fun uniqueName(base: String): String {
         if (folderDao.findName(base) == null) return base
         var suffix = 2
         while (folderDao.findName("$base ($suffix)") != null) suffix++

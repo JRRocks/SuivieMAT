@@ -40,6 +40,9 @@ import com.scanlist.app.ui.folders.FolderListScreen
 import com.scanlist.app.ui.scan.NewScanModeScreen
 import com.scanlist.app.ui.scan.ScanScreen
 import com.scanlist.app.ui.settings.EmailPrefsScreen
+import com.scanlist.app.ui.share.ReceiveScreen
+import com.scanlist.app.ui.share.SendScreen
+import com.scanlist.app.data.repository.ShareDestination
 import com.scanlist.app.ui.tracking.TrackingHistoryScreen
 import com.scanlist.app.ui.tracking.TrackingScreen
 import com.scanlist.app.ui.update.UpdateHost
@@ -122,6 +125,7 @@ private fun ScanListGraph(navController: NavHostController, updateViewModel: Upd
             FolderListScreen(
                 subtitle = stringResource(R.string.menu_folders_subtitle),
                 onFolderSelected = { navController.navigate(Routes.folderActions(it)) },
+                onReceive = { navController.navigate(Routes.SHARE_RECEIVE) },
             )
         }
 
@@ -136,6 +140,7 @@ private fun ScanListGraph(navController: NavHostController, updateViewModel: Upd
                 onExport = { navController.navigate(Routes.folderExport(folderId)) },
                 onResume = { mode -> navController.navigate(Routes.scanIntoFolder(mode, folderId)) },
                 onTracking = { navController.navigate(Routes.folderTracking(folderId)) },
+                onSend = { navController.navigate(Routes.shareFolder(folderId)) },
             )
         }
 
@@ -196,6 +201,40 @@ private fun ScanListGraph(navController: NavHostController, updateViewModel: Upd
             )
         }
 
+        // ------------------------- Partage entre deux telephones (decisions 44 a 46)
+        composable(
+            route = Routes.SHARE_SEND,
+            arguments = listOf(
+                navArgument(Routes.ARG_FOLDER_ID) {
+                    type = NavType.LongType
+                    defaultValue = Routes.NO_ID
+                },
+                navArgument(Routes.ARG_SESSION_ID) {
+                    type = NavType.LongType
+                    defaultValue = Routes.NO_ID
+                },
+            ),
+        ) {
+            SendScreen(onBack = navController::popBackStack)
+        }
+
+        composable(Routes.SHARE_RECEIVE) {
+            ReceiveScreen(
+                onBack = navController::popBackStack,
+                // Ce qui vient d'arriver s'ouvre a la place de l'ecran de reception :
+                // le retour mene a la liste, pas a une camera.
+                onArrived = { destination ->
+                    val route = when (destination) {
+                        is ShareDestination.Folder -> Routes.folderActions(destination.folderId)
+                        is ShareDestination.Comparison -> Routes.compareSession(destination.sessionId)
+                    }
+                    navController.navigate(route) {
+                        popUpTo(Routes.SHARE_RECEIVE) { inclusive = true }
+                    }
+                },
+            )
+        }
+
         // ----------------------------------------------------- Branche Comparer
         composable(Routes.COMPARE_SOURCE) {
             val viewModel: CompareStartViewModel = hiltViewModel()
@@ -239,6 +278,7 @@ private fun ScanListGraph(navController: NavHostController, updateViewModel: Upd
                 onOpenSession = { sessionId ->
                     navController.navigate(Routes.compareSession(sessionId))
                 },
+                onReceive = { navController.navigate(Routes.SHARE_RECEIVE) },
             )
         }
 
@@ -249,6 +289,7 @@ private fun ScanListGraph(navController: NavHostController, updateViewModel: Upd
             val sessionId = entry.sessionId()
             CompareSessionScreen(
                 onBack = navController::popBackStack,
+                onSend = { navController.navigate(Routes.shareSession(sessionId)) },
                 onLaunchScan = { mode ->
                     navController.navigate(
                         if (mode != null) {

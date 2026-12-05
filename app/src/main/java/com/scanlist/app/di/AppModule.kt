@@ -5,6 +5,9 @@ import com.scanlist.app.data.db.ScanListDatabase
 import com.scanlist.app.data.db.dao.ComparisonDao
 import com.scanlist.app.data.db.dao.FolderDao
 import com.scanlist.app.data.db.dao.MovementDao
+import com.scanlist.app.data.db.dao.ShareDao
+import com.scanlist.app.share.NearbyPhoneLink
+import com.scanlist.app.share.PhoneLink
 import com.scanlist.app.data.db.dao.RegexRuleDao
 import com.scanlist.app.data.db.dao.ScanItemDao
 import com.scanlist.app.update.UpdateRepository
@@ -39,6 +42,13 @@ object AppModule {
 
     @Provides
     fun provideMovementDao(db: ScanListDatabase): MovementDao = db.movementDao()
+
+    @Provides
+    fun provideShareDao(db: ScanListDatabase): ShareDao = db.shareDao()
+
+    /** La liaison entre deux telephones : les services Google, sauf en test. */
+    @Provides
+    fun providePhoneLink(link: NearbyPhoneLink): PhoneLink = link
 
     @Provides
     fun provideUpdateSource(repository: UpdateRepository): UpdateSource = repository
