@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Logo (decision 43) : la liste qui passe au vert. Grille de 108 dp, dessin dans la zone
+     sure (cercle de 66 dp). Fond : @color/ic_launcher_background. Source : docs/logo/suiviemat.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FF2F9A55"
+        android:fillType="evenOdd"
+        android:pathData="M34,41a6,6 0 1,0 12,0a6,6 0 1,0 -12,0ZM37.978,40.422L39.2,41.644L42.222,38.622A1.1,1.1 0 0,1 43.778,40.178L39.978,43.978A1.1,1.1 0 0,1 38.422,43.978L36.422,41.978A1.1,1.1 0 0,1 37.978,40.422Z" />
+    <path
+        android:fillColor="#FF2F9A55"
+        android:fillType="evenOdd"
+        android:pathData="M34,54a6,6 0 1,0 12,0a6,6 0 1,0 -12,0ZM37.978,53.422L39.2,54.644L42.222,51.622A1.1,1.1 0 0,1 43.778,53.178L39.978,56.978A1.1,1.1 0 0,1 38.422,56.978L36.422,54.978A1.1,1.1 0 0,1 37.978,53.422Z" />
+    <path
+        android:fillColor="#FF22386F"
+        android:fillType="evenOdd"
+        android:pathData="M33.9,67a6.1,6.1 0 1,0 12.2,0a6.1,6.1 0 1,0 -12.2,0ZM36.3,67a3.7,3.7 0 1,0 7.4,0a3.7,3.7 0 1,0 -7.4,0Z" />
+    <path
+        android:fillColor="#FF22386F"
+        android:pathData="M54,38H73a3,3 0 0,1 0,6H54a3,3 0 0,1 0,-6ZM54,51H68a3,3 0 0,1 0,6H54a3,3 0 0,1 0,-6ZM54,64H71a3,3 0 0,1 0,6H54a3,3 0 0,1 0,-6Z" />
+</vector>

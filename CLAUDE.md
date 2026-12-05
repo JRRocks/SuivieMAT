@@ -430,7 +430,8 @@ des mouvements et export de l'inventaire et du journal** (décision 38, phase 15
 écran de choix** (décision 40, phase 16). Depuis la 1.16 (2026-12-02) : **la mise à
 jour se cherche à chaque ouverture** (décision 41, phase 17). Depuis la 1.17
 (2026-12-04) : **une formule OCR garde ce qui est entre parenthèses, mis bout à bout**
-(décision 42, phase 18). Nombre
+(décision 42, phase 18). Depuis la 1.18 (2026-12-05) : **nouveau logo, la liste qui passe
+au vert, en vectoriel** (décision 43, phase 20 ; source `docs/logo/suiviemat.svg`). Nombre
 de tests et état de la chaîne : tableau du § 8 de `consignes/outils.md`, qui fait foi. **Piège de navigation** : une route fixe ne doit
 jamais correspondre au modèle d'une autre (`scan/new` ouvrait l'écran `scan/{mode}`,
 correctif 1.9) — `RoutesTest` le vérifie. Aucune coquille ne subsiste dans l'application.
