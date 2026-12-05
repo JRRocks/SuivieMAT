@@ -425,6 +425,11 @@ def main():
     adb("wait-for-device")
     time.sleep(3)
     prepare_screen()
+    # Plus aucune fenetre « ... isn't responding » : celle du lanceur de l'emulateur a
+    # couvert l'application a l'execution n° 14 sans que uiautomator la voie (la lecture
+    # montrait l'application dessous, l'appui tombait sur la fenetre). Le reglage cache
+    # ces fenetres ; un arret de l'application se verrait quand meme a l'ecran.
+    adb("shell", "settings", "put", "global", "hide_error_dialogs", "1", check=False)
     adb("shell", "input", "keyevent", "KEYCODE_HOME")
     settle(25)
     today = adb("shell", "date", "+%Y-%m-%d").strip()
