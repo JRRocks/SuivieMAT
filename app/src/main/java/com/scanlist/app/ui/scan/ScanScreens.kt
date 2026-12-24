@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -306,134 +307,144 @@ fun ScanScreen(
             }
         },
     ) { padding ->
-        BottomSheetScaffold(
-            scaffoldState = drawerState,
-            sheetPeekHeight = drawerPeek,
-            sheetShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-            sheetContainerColor = MaterialTheme.colorScheme.surface,
-            sheetShadowElevation = 8.dp,
-            sheetDragHandle = { DrawerHandle() },
-            sheetContent = {
-                ScanDrawer(
-                    title = stringResource(
-                        when {
-                            isTracking -> R.string.tracking_drawer_title
-                            isCompare -> R.string.scan_drawer_reference
-                            else -> R.string.scan_drawer_captures
+        // Seul le haut est pris a l'en-tete : le tiroir descend jusqu'au bord de l'ecran,
+        // sous la barre de navigation systeme. La marge est sur un cadre a part et non sur
+        // BottomSheetScaffold, qui ne l'applique qu'a l'image : deplie sur une longue
+        // liste, le tiroir passait sous l'en-tete avec « Replier » et les dernieres lignes.
+        Box(modifier = Modifier.padding(top = padding.calculateTopPadding())) {
+            BottomSheetScaffold(
+                scaffoldState = drawerState,
+                sheetPeekHeight = drawerPeek,
+                sheetShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                sheetContainerColor = MaterialTheme.colorScheme.surface,
+                sheetShadowElevation = 8.dp,
+                sheetDragHandle = { DrawerHandle() },
+                sheetContent = {
+                    ScanDrawer(
+                        title = stringResource(
+                            when {
+                                isTracking -> R.string.tracking_drawer_title
+                                isCompare -> R.string.scan_drawer_reference
+                                else -> R.string.scan_drawer_captures
+                            },
+                        ),
+                        expanded = drawerExpanded,
+                        onToggle = {
+                            scope.launch(InstantMotion) {
+                                if (drawerExpanded) {
+                                    drawerState.bottomSheetState.partialExpand()
+                                } else {
+                                    drawerState.bottomSheetState.expand()
+                                }
+                            }
                         },
-                    ),
-                    expanded = drawerExpanded,
-                    onToggle = {
-                        scope.launch(InstantMotion) {
-                            if (drawerExpanded) {
-                                drawerState.bottomSheetState.partialExpand()
+                        bottomInset = navigationInset,
+                        minHeight = drawerPeek,
+                        // En comparaison, rien ne s'ajoute en tete : la liste se vide de son
+                        // rouge, et l'utilisateur y reste ou il lit.
+                        newest = when {
+                            isTracking -> tracked.firstOrNull()?.order
+                            isCompare -> null
+                            else -> items.firstOrNull()?.id
+                        },
+                    ) {
+                        if (isTracking) {
+                            if (tracked.isEmpty()) {
+                                item(key = "empty") {
+                                    DrawerEmptyHint(R.string.tracking_drawer_empty)
+                                }
                             } else {
-                                drawerState.bottomSheetState.expand()
+                                items(tracked, key = { it.order }) { movement ->
+                                    TrackedRow(movement)
+                                    HorizontalDivider()
+                                }
                             }
-                        }
-                    },
-                    bottomInset = navigationInset,
-                    minHeight = drawerPeek,
-                ) {
-                    if (isTracking) {
-                        if (tracked.isEmpty()) {
-                            item(key = "empty") {
-                                DrawerEmptyHint(R.string.tracking_drawer_empty)
-                            }
+                        } else if (isCompare) {
+                            // Les entrees encore rouges en tete : c'est ce qu'il reste a
+                            // trouver, et donc ce que l'utilisateur doit voir sans deplier.
+                            compareSections(missing = missing, found = found)
+                        } else if (items.isEmpty()) {
+                            item(key = "empty") { DrawerEmptyHint() }
                         } else {
-                            items(tracked, key = { it.order }) { movement ->
-                                TrackedRow(movement)
+                            items(items, key = { it.id }) { item ->
+                                CapturedRow(item = item, onDelete = { viewModel.deleteItem(item) })
                                 HorizontalDivider()
                             }
                         }
-                    } else if (isCompare) {
-                        // Les entrees encore rouges en tete : c'est ce qu'il reste a
-                        // trouver, et donc ce que l'utilisateur doit voir sans deplier.
-                        compareSections(missing = missing, found = found)
-                    } else if (items.isEmpty()) {
-                        item(key = "empty") { DrawerEmptyHint() }
-                    } else {
-                        items(items, key = { it.id }) { item ->
-                            CapturedRow(item = item, onDelete = { viewModel.deleteItem(item) })
-                            HorizontalDivider()
-                        }
                     }
-                }
-            },
-            containerColor = if (isNfc) MaterialTheme.colorScheme.background else Color.Black,
-            // Seul le haut est pris a l'en-tete : le tiroir descend jusqu'au bord de
-            // l'ecran, sous la barre de navigation systeme.
-            modifier = Modifier.padding(top = padding.calculateTopPadding()),
-        ) {
-            // clipToBounds obligatoire : PreviewView met son rendu a l'echelle par une
-            // transformation de matrice, qui deborde de ses limites sans decoupe et
-            // viendrait s'afficher sous le tiroir. La zone s'arrete au bord du tiroir
-            // replie, pour que le reticule reste centre dans ce qui est visible.
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(bottom = drawerPeek)
-                    .clipToBounds(),
+                },
+                containerColor = if (isNfc) MaterialTheme.colorScheme.background else Color.Black,
             ) {
-                if (isNfc) {
-                    NfcScanSurface(
-                        onTagRead = viewModel::onNfcTagRead,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                } else if (analyzer != null) {
-                    // Fond noir de la camera : le message d'autorisation, s'il apparait,
-                    // doit s'y lire en clair.
-                    CompositionLocalProvider(LocalContentColor provides Color.White) {
-                        CameraPermissionGate {
-                            CameraPreview(
-                                analyzer = analyzer,
-                                torchEnabled = torch,
-                                modifier = Modifier.fillMaxSize(),
-                                // Les codes 2D (PDF417, Data Matrix) ont des modules bien
-                                // plus fins : ils demandent plus de pixels que le 1D.
-                                analysisResolution = analysisResolutionFor(mode),
-                                // Comparaison : le consensus ne s'y applique pas (portee
-                                // validee), le reticule reste dans son etat d'origine.
-                                consensusProgress = {
-                                    if (isCompare) 0f else consensusProgress.value
-                                },
-                                onError = viewModel::onCameraError,
-                            )
+                // clipToBounds obligatoire : PreviewView met son rendu a l'echelle par une
+                // transformation de matrice, qui deborde de ses limites sans decoupe et
+                // viendrait s'afficher sous le tiroir. La zone s'arrete au bord du tiroir
+                // replie, pour que le reticule reste centre dans ce qui est visible.
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(bottom = drawerPeek)
+                        .clipToBounds(),
+                ) {
+                    if (isNfc) {
+                        NfcScanSurface(
+                            onTagRead = viewModel::onNfcTagRead,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else if (analyzer != null) {
+                        // Fond noir de la camera : le message d'autorisation, s'il apparait,
+                        // doit s'y lire en clair.
+                        CompositionLocalProvider(LocalContentColor provides Color.White) {
+                            CameraPermissionGate {
+                                CameraPreview(
+                                    analyzer = analyzer,
+                                    torchEnabled = torch,
+                                    modifier = Modifier.fillMaxSize(),
+                                    // Les codes 2D (PDF417, Data Matrix) ont des modules bien
+                                    // plus fins : ils demandent plus de pixels que le 1D.
+                                    analysisResolution = analysisResolutionFor(mode),
+                                    // Comparaison : le consensus ne s'y applique pas (portee
+                                    // validee), le reticule reste dans son etat d'origine.
+                                    consensusProgress = {
+                                        if (isCompare) 0f else consensusProgress.value
+                                    },
+                                    onError = viewModel::onCameraError,
+                                )
+                            }
                         }
                     }
-                }
 
-                if (hasPattern) {
-                    PatternPill(
-                        isOcr = isOcr,
-                        pattern = pattern,
-                        validation = validation,
-                        onClick = { editorOpen = true },
-                        modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .fillMaxWidth()
-                            .padding(12.dp),
-                    )
-                }
+                    if (hasPattern) {
+                        PatternPill(
+                            isOcr = isOcr,
+                            pattern = pattern,
+                            validation = validation,
+                            onClick = { editorOpen = true },
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .fillMaxWidth()
+                                .padding(12.dp),
+                        )
+                    }
 
-                LastEventBanner(
-                    event = event,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        // En OCR, le bouton de capture occupe deja le bas de l'image.
-                        .padding(bottom = if (isOcr) 88.dp else 12.dp),
-                )
-
-                if (isOcr) {
-                    CaptureToggleButton(
-                        capturing = capturing,
-                        canCapture = validation is RegexRuleEngine.Validation.Valid,
-                        onToggleCapture = viewModel::toggleCapture,
-                        onEditPattern = { editorOpen = true },
+                    LastEventBanner(
+                        event = event,
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
-                            .padding(bottom = 16.dp),
+                            // En OCR, le bouton de capture occupe deja le bas de l'image.
+                            .padding(bottom = if (isOcr) 88.dp else 12.dp),
                     )
+
+                    if (isOcr) {
+                        CaptureToggleButton(
+                            capturing = capturing,
+                            canCapture = validation is RegexRuleEngine.Validation.Valid,
+                            onToggleCapture = viewModel::toggleCapture,
+                            onEditPattern = { editorOpen = true },
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(bottom = 16.dp),
+                        )
+                    }
                 }
             }
         }
@@ -621,6 +632,10 @@ private fun DrawerHandle() {
 /**
  * Contenu du tiroir : un en-tete qui le deplie ou le replie d'un appui — le glisser
  * n'est pas le seul geste, on scanne parfois avec des gants — puis la liste.
+ *
+ * [newest] designe la derniere lecture, posee en tete de liste. Sans lui, `LazyColumn`
+ * reste accrochee a la ligne qu'elle montrait : chaque lecture arrive au-dessus, hors de
+ * vue, et le tiroir replie finit par montrer les plus anciennes (decision 48).
  */
 @Composable
 private fun ScanDrawer(
@@ -629,8 +644,15 @@ private fun ScanDrawer(
     onToggle: () -> Unit,
     bottomInset: Dp,
     minHeight: Dp,
+    newest: Any?,
     content: LazyListScope.() -> Unit,
 ) {
+    val listState = rememberLazyListState()
+    // A chaque lecture, et quand le tiroir se replie sur une liste qu'on a parcourue : les
+    // deux dernieres lignes sont toujours celles qu'on voit sous la camera.
+    LaunchedEffect(newest, expanded) {
+        if (newest != null) listState.requestScrollToItem(0)
+    }
     // Jamais plus court que sa hauteur repliee : un tiroir presque vide laisserait voir
     // le fond noir de la camera sous lui.
     Column(
@@ -656,6 +678,7 @@ private fun ScanDrawer(
             )
         }
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(bottom = bottomInset),
             content = content,

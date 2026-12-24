@@ -462,7 +462,8 @@ jour se cherche à chaque ouverture** (décision 41, phase 17). Depuis la 1.17
 au vert, en vectoriel** (décision 43, phase 20 ; source `docs/logo/suiviemat.svg`).
 Depuis la 1.19 (2026-12-05) : **import d'un dossier depuis l'onglet Dossiers, et partage
 d'un dossier ou d'une comparaison entre deux téléphones par QR code** (décisions 44 à
-47, phase 21). Nombre
+47, phase 21). Depuis la 1.20 (2026-12-24) : **les deux derniers numéros scannés
+restent toujours visibles** (décision 48, phase 22). Nombre
 de tests et état de la chaîne : tableau du § 8 de `consignes/outils.md`, qui fait foi. **Piège de navigation** : une route fixe ne doit
 jamais correspondre au modèle d'une autre (`scan/new` ouvrait l'écran `scan/{mode}`,
 correctif 1.9) — `RoutesTest` le vérifie. Aucune coquille ne subsiste dans l'application.

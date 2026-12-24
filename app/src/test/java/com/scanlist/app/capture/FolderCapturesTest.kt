@@ -23,6 +23,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -66,6 +69,7 @@ import com.scanlist.app.ui.theme.ScanListTheme
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -545,6 +549,102 @@ class FolderCapturesTest {
         attendreBandeau("Réintégré : 000 000 271 604 318 C")
         capturer("23-scan-reintegration")
         compose.mainClock.autoAdvance = true
+    }
+
+    /** L'etat du ViewModel ne fait pas tourner le fil principal : `waitForIdle` s'en charge. */
+    private fun attendreLecture(quoi: String, condition: () -> Boolean) = attendreQue(quoi) {
+        compose.waitForIdle()
+        condition()
+    }
+
+    /** Les deux dernieres lectures se voient dans le tiroir replie, la derniere en tete. */
+    private fun verifierDeuxDernieres(derniere: String, precedente: String) {
+        compose.waitForIdle()
+        compose.onNodeWithText(derniere).assertIsDisplayed()
+        compose.onNodeWithText(precedente).assertIsDisplayed()
+        val haut = { texte: String ->
+            compose.onNodeWithText(texte).fetchSemanticsNode().positionInRoot.y
+        }
+        assertTrue("$derniere doit etre au-dessus de $precedente", haut(derniere) < haut(precedente))
+    }
+
+    /**
+     * Decision 48, demandee depuis l'ecran de scan : la liste restait accrochee a la
+     * ligne qu'elle montrait, et chaque lecture arrivait au-dessus, hors de vue. Douze
+     * lectures : tant que la liste tient dans l'ecran, le defaut ne se montre pas.
+     */
+    @Test
+    fun `les deux dernieres captures restent visibles a chaque lecture`() {
+        val id = runBlocking {
+            db.folderDao().insert(
+                FolderEntity(name = "Plaques", defaultScanMode = ScanMode.NFC, createdAt = 1, updatedAt = 1),
+            )
+        }
+        cadre()
+        val vm = scan(id)
+        afficher { ScanScreen(mode = ScanMode.NFC, onBack = {}, onReopen = {}, viewModel = vm) }
+        attendre("Plaques")
+        val lire = { numero: Int ->
+            vm.onNfcTagRead(DetectedNfcTag("M$numero", "UID"))
+            attendreLecture("M$numero") { vm.items.value.any { it.value == "M$numero" } }
+        }
+
+        lire(2000)
+        for (numero in 2001..2011) {
+            lire(numero)
+            verifierDeuxDernieres("M$numero", "M${numero - 1}")
+        }
+        capturer("25-deux-dernieres-captures")
+
+        // La liste deployee et parcourue jusqu'aux plus anciennes, puis repliee.
+        compose.onNodeWithText("Tout voir").performClick()
+        attendre("Replier")
+        capturer("26-captures-depliees")
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(11)
+        compose.onNodeWithText("M2000").assertIsDisplayed()
+        compose.onNodeWithText("Replier").performClick()
+        attendre("Tout voir")
+        verifierDeuxDernieres("M2011", "M2010")
+
+        // Une lecture qui arrive pendant qu'on parcourt la liste y ramene aussi.
+        compose.onNodeWithText("Tout voir").performClick()
+        attendre("Replier")
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(11)
+        lire(2012)
+        verifierDeuxDernieres("M2012", "M2011")
+    }
+
+    /** Le meme tiroir porte les mouvements du suivi : meme regle. */
+    @Test
+    fun `les deux derniers articles percus restent visibles a chaque lecture`() {
+        val id = runBlocking {
+            val dossier = db.folderDao().insert(
+                FolderEntity(name = "Plaques", defaultScanMode = ScanMode.NFC, createdAt = 1, updatedAt = 1),
+            )
+            for (numero in 2000..2011) {
+                db.scanItemDao().insertIgnore(
+                    ScanItemEntity(
+                        folderId = dossier,
+                        value = "M$numero",
+                        rawValue = "M$numero",
+                        mode = ScanMode.NFC,
+                        scannedAt = numero.toLong(),
+                    ),
+                )
+            }
+            dossier
+        }
+        cadre()
+        val vm = scanDuSuivi(id, MovementKind.PERCEPTION)
+        vm.setHolder("DUBOIS Hugo")
+        afficher { ScanScreen(mode = ScanMode.NFC, onBack = {}, onReopen = {}, viewModel = vm) }
+        attendre("DUBOIS Hugo")
+
+        for (numero in 2000..2011) {
+            vm.onNfcTagRead(DetectedNfcTag("M$numero", "UID"))
+            attendreLecture("M$numero") { vm.tracked.value.any { it.value == "M$numero" } }
+            if (numero > 2000) verifierDeuxDernieres("M$numero", "M${numero - 1}")
+        }
     }
 
     /**
