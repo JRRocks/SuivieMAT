@@ -645,6 +645,7 @@ préférences d'envoi, scan OCR (formule rechargée, bibliothèque, Regex Auto),
 
 | Vérification | Résultat | Date |
 |---|---|---|
+| Écran de scan de la 1.20 sur émulateur (workflow `verif-suivi.yml`, exécution n° 18, **avant publication**) | ✅ 1.18 publiée installée avec ses données, 1.20 par-dessus ; parcours complet, caméra et veille conformes à chaque écran de scan. Le défilement lui-même n'y est pas joué (pas de code réel) : il est couvert par `FolderCapturesTest` | 2026-12-24 |
 | `testDebugUnitTest` (session cloud), deux dernières captures visibles (décision 48, 1.20) | ✅ **506 tests, 0 échec** ; les deux tests neufs échouent sans le correctif | 2026-12-24 |
 | Mise à jour intégrée vers la 1.19, de bout en bout sur émulateur (workflow `verif-mise-a-jour.yml`, exécution n° 15, après publication) | ✅ release `v1.19` réelle proposée à une « version 0.1 » à l'ouverture, au retour et à la réouverture, téléchargée, installée par Android, version installée 1.19 | 2026-12-05 |
 | Noms rejoués en 1.19 (workflow `verif-noms.yml`, exécutions n° 4 et 5) | ✅ n° 5 : 1.12 publiée installée, 1.19 par-dessus ; noms posés, repris, retirés, importés par « Importer / exporter » ; export en deux fichiers relus (inventaire, six mouvements) ; Comparer inchangé. N° 4 : arrêtée sur l'écran d'export, le contrôle attendait l'export simple de la 1.13 (périmé depuis la 1.14), corrigé | 2026-12-05 |
